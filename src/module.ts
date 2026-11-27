@@ -73,6 +73,16 @@ export interface ModuleOptions {
   offline?: boolean
 
   /**
+   * Opt-in: keep only `user`, `isAdmin` and `roles` of the user profile in the session cookie. Without it the cookie holds
+   * the whole profile of the last login or token refresh — every grant and the API key — and a user with many grants
+   * exceeds the browser's ~4 KB cookie limit, so the login silently fails. The module reads grants from the server
+   * (`useMongocampPermissions`), never from the session; only `useMongocampAuth().userGrants` of
+   * `@sfxcode/nuxt-mongocamp-server` comes back empty with it. A larger cookie from before is shrunk on the next start.
+   * Default false.
+   */
+  compactSession?: boolean
+
+  /**
    * Path the session guard navigates to after clearing an expired session — e.g. '/login'. Always
    * treated as allowed by the middleware itself, so it can never cause a redirect loop.
    */
@@ -150,6 +160,7 @@ export default defineNuxtModule<ModuleOptions>({
     sessionGuard: false,
     sessionGuardVerify: false,
     offline: false,
+    compactSession: false,
     loginPath: '/',
     managerRoles: [],
     securedRouteParts: [],

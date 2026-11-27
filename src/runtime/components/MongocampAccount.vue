@@ -108,7 +108,7 @@ loadProfile()
           </div>
           <UBadge
             :label="profile.isAdmin ? t('nuxtUiMongocamp.common.admin') : t('nuxtUiMongocamp.common.standard')"
-            :color="profile.isAdmin ? 'error' : 'neutral'"
+            :color="profile.isAdmin ? 'primary' : 'neutral'"
             variant="subtle"
           />
         </div>

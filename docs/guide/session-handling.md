@@ -80,3 +80,16 @@ Once the server answers again, an expired token is handled as usual: the guard c
 - [Configuration](/guide/configuration) — all module options
 - [`useMongocampSession`](/composables/use-mongocamp-session)
 - [`MongocampErrorAlert`](/components/mongocamp-error-alert)
+
+## Cookie size
+
+The session lives in the `mongocamp-session` cookie (written by `@sfxcode/nuxt-mongocamp-server`), and a login or token refresh stores the user's whole profile there — every grant and the API key. Browsers drop cookies above ~4 KB, so a user with many grants can no longer log in, without an error.
+
+```ts
+nuxtUiMongocamp: {
+  compactSession: true,   // default: false
+}
+```
+
+With `compactSession` the module shrinks the stored profile to `user`, `isAdmin` and `roles` in the same tick the login writes it, and once at start for a cookie written before. Role checks (`useMongocampRoles`) and permission checks (`useMongocampPermissions`, which asks the server) work unchanged; only `useMongocampAuth().userGrants` of the server package is empty — load grants with `useMongocampPermissions` instead.
+

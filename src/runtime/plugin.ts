@@ -7,6 +7,7 @@ import { useMongocampConnection } from './composables/useMongocampConnection'
 import { CONNECTION_CHECK_TIMEOUT_MS, CONNECTION_RETRY_MAX_MS, CONNECTION_RETRY_MS } from './utils/connection'
 import { nextDelay } from './utils/autoRefresh'
 import { createVerifyCache, runSessionGuard } from './utils/sessionGuard'
+import { compactProfile } from './utils/compactSession'
 
 export default defineNuxtPlugin(async (_nuxtApp) => {
   const { systemApi } = useMongocampClientApi()
@@ -41,6 +42,16 @@ export default defineNuxtPlugin(async (_nuxtApp) => {
     : await useAsyncData('version', () => systemApi.version())
 
   if (offline && import.meta.client) watchConnection()
+
+  // Module option `compactSession`: login and token refresh store the whole profile; shrink it in the same tick, before
+  // the cookie is written (utils/compactSession.ts). `immediate` also shrinks a large cookie from before.
+  if (config.public.nuxtUiMongocampOptions.compactSession && import.meta.client) {
+    const storage = useMongocampStorage()
+    watch(() => storage.value?.profile, (profile) => {
+      const compact = compactProfile(profile)
+      if (compact) storage.value.profile = compact
+    }, { immediate: true, flush: 'sync' })
+  }
 
   // Registered before `global-auth` so an expired session is already cleared when that middleware looks at
   // it. Fresh composable calls per navigation, for the same reason as in `global-auth` below. There is no
