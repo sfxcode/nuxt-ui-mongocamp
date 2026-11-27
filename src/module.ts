@@ -6,6 +6,8 @@ import { consola } from 'consola'
 import { optionWarnings } from './optionWarnings'
 import { defaultFormkitConfigFile } from './formkitConfig'
 import type { MongocampPaths } from './runtime/utils/paths'
+import { DEFAULT_UI } from './runtime/utils/uiTheme'
+import type { MongocampUiThemeInput } from './runtime/utils/uiTheme'
 
 // Computed at the top level (needs only `import.meta.url`, not a Nuxt/setup context) so the
 // same absolute paths can be used both in the static `moduleDependencies` config below (for
@@ -143,6 +145,16 @@ export interface ModulePublicRuntimeConfig {
   nuxtUiMongocampOptions: ModuleOptions
 }
 
+// `app.config.ts` key of the module's look (`useMongocampUi()`, docs/guide/theming.md). Every field is optional;
+// what an app leaves out keeps the default.
+declare module '@nuxt/schema' {
+  interface AppConfigInput {
+    nuxtUiMongocamp?: {
+      ui?: MongocampUiThemeInput
+    }
+  }
+}
+
 export default defineNuxtModule<ModuleOptions>({
   meta: {
     name: 'nuxt-ui-mongocamp',
@@ -228,6 +240,11 @@ export default defineNuxtModule<ModuleOptions>({
     })
 
     for (const warning of optionWarnings(options)) consola.warn(warning)
+
+    // Defaults of the module's look; an app's `app.config.ts` is merged over them by Nuxt (deeply, so a
+    // partial role keeps the other fields). `useMongocampUi()` re-checks the merged value.
+    const appConfig = nuxt.options.appConfig as Record<string, unknown>
+    appConfig.nuxtUiMongocamp = defu(appConfig.nuxtUiMongocamp as object | undefined, { ui: structuredClone(DEFAULT_UI) })
 
     // First in the list, so every stylesheet of the app overrides it
     if (options.formkitStyles) nuxt.options.css.unshift(resolve(runtimeDir, 'assets/formkit.css'))

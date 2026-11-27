@@ -119,6 +119,7 @@ export default defineConfig({
             { text: 'useMongocampBreadcrumbs', link: '/composables/use-mongocamp-breadcrumbs' },
             { text: 'useMongocampPaths', link: '/composables/use-mongocamp-paths' },
             { text: 'useMongocampProxyMode', link: '/composables/use-mongocamp-proxy-mode' },
+            { text: 'useMongocampUi', link: '/composables/use-mongocamp-ui' },
             { text: 'useMongocampPermissions', link: '/composables/use-mongocamp-permissions' },
             { text: 'useMongocampFetchAll', link: '/composables/use-mongocamp-fetch-all' },
             { text: 'useMongocampExportAll', link: '/composables/use-mongocamp-export-all' },
