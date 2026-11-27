@@ -1,6 +1,30 @@
 # Changelog
 
 
+## v1.5.8
+
+[compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v1.5.7...v1.5.8)
+
+### 🚀 Enhancements
+
+- **session:** Add compactSession option to reduce cookie size ([0d6f9e9](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/0d6f9e9))
+- **theming:** Add nuxtUiMongocamp.ui app config and useMongocampUi ([560abb0](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/560abb0))
+- **theming:** Stable root classes and data-mongocamp-part attributes ([6e2d3b2](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/6e2d3b2))
+- **theming:** Components take sizes, variants and dialog widths from useMongocampUi ([12ccccc](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/12ccccc))
+
+### 📖 Documentation
+
+- **theming:** Add theming guide ([502b430](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/502b430))
+- **theming:** Module theme, class names and parts in the theming guide ([2a56957](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/2a56957))
+
+### ✅ Tests
+
+- **role-grants:** Type the generic select menu wrapper ([474a11e](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/474a11e))
+
+### ❤️ Contributors
+
+- Sfxcode ([@sfxcode](https://github.com/sfxcode))
+
 ## v1.5.7
 
 [compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v1.5.6...v1.5.7)
