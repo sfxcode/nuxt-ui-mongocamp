@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { DOMWrapper, enableAutoUnmount, flushPromises } from '@vue/test-utils'
+import type { VueWrapper } from '@vue/test-utils'
 import { UApp, USelectMenu } from '#components'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import MongocampRoleGrants from '../../src/runtime/components/MongocampRoleGrants.vue'
@@ -204,7 +205,8 @@ describe('MongocampRoleGrants', () => {
 
       await component.findAll('button').find(b => b.text() === 'Add Grant')?.trigger('click')
       await wait()
-      const select = component.findComponent(USelectMenu)
+      // USelectMenu is generic, so the overload resolves to a DOM wrapper type although it finds the component
+      const select = component.findComponent(USelectMenu) as unknown as VueWrapper
       select.vm.$emit('update:modelValue', 'orders')
       await wait()
       await modal().find('form').trigger('submit')
