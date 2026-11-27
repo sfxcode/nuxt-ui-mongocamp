@@ -46,3 +46,7 @@ All components are auto-imported — no manual import needed once the module is 
 | [`MongocampEmptyState`](/components/mongocamp-empty-state) | Icon + message for empty tables |
 
 `UTable` columns with custom cells (badges, icon buttons, actions) are built with `h()` + `resolveComponent()` rather than `<template>` slots — see the component source for the pattern if you're building your own tables against the same composables.
+
+## Styling
+
+Every component's root element carries `mongocamp-<name>` (e.g. `mongocamp-collection-data`) and its main parts a `data-mongocamp-part` attribute; sizes and variants follow the module theme in `app.config.ts`. See [Theming](/guide/theming).
