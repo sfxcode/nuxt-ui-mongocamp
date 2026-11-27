@@ -57,7 +57,7 @@ watch(() => props.deleting, (now, before) => {
 <template>
   <div
     v-if="count > 0 || counting || note"
-    class="flex flex-col gap-1"
+    class="mongocamp-bulk-delete flex flex-col gap-1"
   >
     <div
       v-if="count > 0"
@@ -123,7 +123,7 @@ watch(() => props.deleting, (now, before) => {
   <UModal
     v-model:open="isOpen"
     :title="t('nuxtUiMongocamp.bulk.deleteTitle', { count }, count)"
-    :ui="{ footer: 'justify-end' }"
+    :ui="{ content: 'mongocamp-bulk-delete', footer: 'justify-end' }"
   >
     <template #body>
       <p>{{ t('nuxtUiMongocamp.bulk.deleteDescription') }}</p>

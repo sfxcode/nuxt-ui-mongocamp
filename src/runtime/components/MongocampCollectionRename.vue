@@ -80,7 +80,7 @@ async function rename() {
     v-model:open="isOpen"
     :title="t('nuxtUiMongocamp.collectionRename.title', { source })"
     :dismissible="!renaming"
-    :ui="{ footer: 'justify-end' }"
+    :ui="{ content: 'mongocamp-collection-rename', footer: 'justify-end' }"
   >
     <template #body>
       <div class="flex flex-col gap-4">

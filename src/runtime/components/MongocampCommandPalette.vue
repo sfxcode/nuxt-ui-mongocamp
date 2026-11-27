@@ -131,7 +131,7 @@ defineShortcuts(computed(() => props.shortcut
     v-model:open="open"
     :title="t('nuxtUiMongocamp.commandPalette.title')"
     :description="t('nuxtUiMongocamp.commandPalette.description')"
-    :ui="{ content: 'sm:max-w-xl' }"
+    :ui="{ content: 'sm:max-w-xl mongocamp-command-palette' }"
   >
     <template #content>
       <UCommandPalette

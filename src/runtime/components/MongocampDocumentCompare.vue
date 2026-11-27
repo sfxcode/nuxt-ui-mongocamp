@@ -35,7 +35,7 @@ const statusLabel = (status: CompareStatus) => t(`nuxtUiMongocamp.documentCompar
 
 <template>
   <div
-    class="flex flex-col gap-3"
+    class="mongocamp-document-compare flex flex-col gap-3"
     data-testid="document-compare"
   >
     <div class="flex flex-wrap items-center justify-between gap-3">

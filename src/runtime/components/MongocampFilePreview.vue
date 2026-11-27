@@ -83,7 +83,7 @@ onBeforeUnmount(() => {
     v-model:open="open"
     :title="file?.filename ?? t('nuxtUiMongocamp.filePreview.title')"
     :description="file ? formatBytes(file.length) : undefined"
-    :ui="{ content: 'max-w-3xl' }"
+    :ui="{ content: 'max-w-3xl mongocamp-file-preview' }"
   >
     <template #body>
       <div

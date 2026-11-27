@@ -278,7 +278,7 @@ function makeActionsColumn(): TableColumn<FileInformation> {
     header: '',
     cell: ({ row }: { row: { original: FileInformation } }) => {
       const file = row.original
-      return h('div', { class: 'flex gap-1 justify-end' }, [
+      return h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, [
         withTooltip(t('nuxtUiMongocamp.bucketFiles.previewTooltip'), h(UButton, {
           'icon': 'i-lucide-eye',
           'color': 'neutral',
@@ -411,7 +411,7 @@ defineExpose({ refresh: init })
 
 <template>
   <div
-    class="relative flex flex-col gap-4"
+    class="mongocamp-bucket-files relative flex flex-col gap-4"
     @dragenter.prevent="onDragEnter"
     @dragover.prevent
     @dragleave.prevent="onDragLeave"
@@ -433,7 +433,10 @@ defineExpose({ refresh: init })
         class="flex-1 max-w-xs"
         @input="onFilterInput"
       />
-      <div class="flex items-center gap-2">
+      <div
+        data-mongocamp-part="toolbar"
+        class="flex items-center gap-2"
+      >
         <span class="text-sm text-muted shrink-0">
           {{ t('nuxtUiMongocamp.bucketFiles.filesCount', { count: total }) }}
         </span>
@@ -515,6 +518,7 @@ defineExpose({ refresh: init })
 
     <UTable
       v-model:sorting="sorting"
+      data-mongocamp-part="table"
       :sorting-options="{ manualSorting: true }"
       :data="files"
       :columns="columns"

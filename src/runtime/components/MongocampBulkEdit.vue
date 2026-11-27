@@ -124,7 +124,7 @@ watch(() => props.saving, (now, before) => {
   <UModal
     v-model:open="isOpen"
     :title="t('nuxtUiMongocamp.bulk.editTitle', { count: selected }, selected)"
-    :ui="{ footer: 'justify-end' }"
+    :ui="{ content: 'mongocamp-bulk-edit', footer: 'justify-end' }"
   >
     <template #body>
       <div class="flex flex-col gap-3">

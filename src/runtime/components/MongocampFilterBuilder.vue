@@ -126,7 +126,7 @@ function clearAll() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 rounded-md border border-default p-3">
+  <div class="mongocamp-filter-builder flex flex-col gap-3 rounded-md border border-default p-3">
     <p
       v-if="fields.length === 0"
       class="text-sm text-dimmed"

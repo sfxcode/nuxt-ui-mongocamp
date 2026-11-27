@@ -27,6 +27,7 @@ const schema = reactive(
       ? []
       : [{
           $el: 'h3',
+          attrs: { 'data-mongocamp-part': 'heading' },
           children: t('nuxtUiMongocamp.login.heading'),
         }]),
     {
@@ -67,7 +68,7 @@ async function actionLogin() {
 </script>
 
 <template>
-  <div class="flex flex-col items-center justify-center gap-4 p-4 w-full">
+  <div class="mongocamp-login flex flex-col items-center justify-center gap-4 p-4 w-full">
     <UPageCard class="w-full max-w-md">
       <!-- above the form: a logo, a title, a hint -->
       <slot name="header" />

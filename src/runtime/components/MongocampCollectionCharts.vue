@@ -126,7 +126,7 @@ const unsupportedType = computed(() => t(`nuxtUiMongocamp.charts.type${(detected
 
 <template>
   <div
-    class="flex flex-col gap-3"
+    class="mongocamp-collection-charts flex flex-col gap-3"
     data-test="collection-chart"
   >
     <div class="flex flex-wrap items-center justify-between gap-2">

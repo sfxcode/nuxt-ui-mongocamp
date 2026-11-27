@@ -285,7 +285,7 @@ const columns = computed<TableColumn<CollectionRow>[]>(() => [
           })),
         )
       }
-      return h('div', { class: 'flex gap-1 justify-end' }, buttons)
+      return h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, buttons)
     },
   },
 ])
@@ -319,15 +319,19 @@ defineExpose({ refresh: fetchCollections })
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="mongocamp-collections flex flex-col gap-4">
     <div class="flex items-center justify-between gap-4">
       <h2
         v-if="!hideHeading"
+        data-mongocamp-part="heading"
         class="text-xl font-semibold"
       >
         {{ t('nuxtUiMongocamp.collections.heading') }}
       </h2>
-      <div class="flex flex-1 items-center gap-2">
+      <div
+        data-mongocamp-part="toolbar"
+        class="flex flex-1 items-center gap-2"
+      >
         <UInput
           v-model="globalFilter"
           icon="i-lucide-search"
@@ -388,6 +392,7 @@ defineExpose({ refresh: fetchCollections })
     <UTable
       v-model:global-filter="globalFilter"
       v-model:sorting="sorting"
+      data-mongocamp-part="table"
       :data="collections"
       :columns="columns"
       :loading="loading"

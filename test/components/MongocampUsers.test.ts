@@ -111,6 +111,16 @@ describe('MongocampUsers', () => {
     expect(hidden.find('button[aria-label="Refresh"]').exists()).toBe(true)
   })
 
+  it('carries its root class and part attributes for app stylesheets', async () => {
+    mockListUsers.mockResolvedValueOnce([{ user: 'bob@example.com', isAdmin: false, roles: [] }])
+    const component = await mountSuspended(withUApp(MongocampUsers), { route: '/' })
+    const root = component.find('.mongocamp-users')
+    expect(root.exists()).toBe(true)
+    for (const part of ['heading', 'toolbar', 'table', 'row-actions']) {
+      expect(root.find(`[data-mongocamp-part="${part}"]`).exists(), part).toBe(true)
+    }
+  })
+
   it('fetches users and roles on mount and renders users from the mocked composable', async () => {
     mockListUsers.mockResolvedValueOnce([
       { user: 'alice@example.com', isAdmin: true, roles: [] },

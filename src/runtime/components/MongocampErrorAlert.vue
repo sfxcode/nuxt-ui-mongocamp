@@ -50,6 +50,8 @@ async function loginAgain() {
 <template>
   <UAlert
     v-if="error"
+    class="mongocamp-error-alert"
+    data-mongocamp-part="error"
     color="error"
     variant="subtle"
     icon="i-lucide-circle-alert"

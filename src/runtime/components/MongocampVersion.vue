@@ -37,7 +37,7 @@ watch(canAsk, async (ask) => {
 </script>
 
 <template>
-  <span class="inline-flex items-center gap-1.5">
+  <span class="mongocamp-version inline-flex items-center gap-1.5">
     <UBadge
       v-if="version"
       color="primary"

@@ -102,7 +102,7 @@ async function start(quick = false) {
     v-model:open="isOpen"
     :title="filter ? t('nuxtUiMongocamp.collectionCopy.titleFiltered', { source }) : t('nuxtUiMongocamp.collectionCopy.title', { source })"
     :dismissible="step !== 'running'"
-    :ui="{ footer: 'justify-end' }"
+    :ui="{ content: 'mongocamp-collection-copy', footer: 'justify-end' }"
   >
     <template #body>
       <div

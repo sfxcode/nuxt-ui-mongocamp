@@ -264,7 +264,7 @@ const columns = computed<TableColumn<Grant>[]>(() => [
     id: 'actions',
     header: '',
     cell: ({ row }) =>
-      h('div', { class: 'flex gap-1 justify-end' }, [
+      h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, [
         withTooltip(t('nuxtUiMongocamp.roleGrants.editGrantTooltip'), h(UButton, {
           'icon': 'i-lucide-pencil',
           'color': 'neutral',
@@ -298,22 +298,27 @@ defineExpose({ refresh: fetchRole })
 <template>
   <MongocampEmptyState
     v-if="blocked"
+    class="mongocamp-role-grants"
     icon="i-lucide-shield-alert"
     :title="message"
     data-test="admin-only"
   />
   <div
     v-else
-    class="flex flex-col gap-4"
+    class="mongocamp-role-grants flex flex-col gap-4"
   >
     <div class="flex items-center justify-between">
       <h2
         v-if="!hideHeading"
+        data-mongocamp-part="heading"
         class="text-xl font-semibold"
       >
         {{ t('nuxtUiMongocamp.roleGrants.heading', { roleName }) }}
       </h2>
-      <div class="ml-auto flex gap-2">
+      <div
+        data-mongocamp-part="toolbar"
+        class="ml-auto flex gap-2"
+      >
         <UTooltip
           v-if="!hideRefresh"
           :text="t('nuxtUiMongocamp.common.refresh')"
@@ -375,6 +380,7 @@ defineExpose({ refresh: fetchRole })
 
     <UTable
       v-else
+      data-mongocamp-part="table"
       :data="grants"
       :columns="columns"
       :loading="loading"

@@ -33,7 +33,7 @@ const categories = computed(() => (chart.value?.valueKeys ?? []).map(key => ({ k
 
 <template>
   <div
-    class="flex flex-col gap-3"
+    class="mongocamp-aggregation-chart flex flex-col gap-3"
     data-testid="aggregation-chart"
   >
     <UAlert

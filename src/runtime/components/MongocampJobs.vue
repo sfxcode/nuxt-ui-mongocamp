@@ -318,7 +318,7 @@ const columns = computed<TableColumn<JobInformation>[]>(() => [
     header: '',
     cell: ({ row }) => {
       const key = jobKey(row.original.group, row.original.name)
-      return h('div', { class: 'flex gap-1 justify-end' }, [
+      return h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, [
         withTooltip(t('nuxtUiMongocamp.jobs.executeNowTooltip'), h(UButton, {
           'icon': 'i-lucide-play',
           'color': 'neutral',
@@ -357,22 +357,27 @@ defineExpose({ refresh: fetchJobs })
 <template>
   <MongocampEmptyState
     v-if="blocked"
+    class="mongocamp-jobs"
     icon="i-lucide-shield-alert"
     :title="message"
     data-test="admin-only"
   />
   <div
     v-else
-    class="flex flex-col gap-4"
+    class="mongocamp-jobs flex flex-col gap-4"
   >
     <div class="flex items-center justify-between gap-4">
       <h2
         v-if="!hideHeading"
+        data-mongocamp-part="heading"
         class="text-xl font-semibold"
       >
         {{ t('nuxtUiMongocamp.jobs.heading') }}
       </h2>
-      <div class="ml-auto flex items-center gap-2">
+      <div
+        data-mongocamp-part="toolbar"
+        class="ml-auto flex items-center gap-2"
+      >
         <UTooltip
           v-if="!hideRefresh"
           :text="t('nuxtUiMongocamp.common.refresh')"
@@ -403,6 +408,7 @@ defineExpose({ refresh: fetchJobs })
     <UTable
       v-model:sorting="sorting"
       v-model:pagination="pagination"
+      data-mongocamp-part="table"
       :pagination-options="paginationOptions"
       :data="jobs"
       :columns="columns"

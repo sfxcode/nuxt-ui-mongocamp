@@ -353,7 +353,7 @@ const exportMenuItems = computed(() => [
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="mongocamp-aggregation-builder flex flex-col gap-4">
     <div
       v-if="appliedFilter"
       class="flex flex-wrap items-center gap-2 text-sm"
@@ -783,6 +783,7 @@ const exportMenuItems = computed(() => [
       />
       <UTable
         v-else
+        data-mongocamp-part="table"
         :data="result.rows"
         :columns="tableColumns"
         :loading="running"

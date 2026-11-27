@@ -191,9 +191,9 @@ const columns = computed<TableColumn<Row>[]>(() => [
     cell: ({ row }) => {
       if (!props.canManage) return null
       if (!canDropIndex(row.original.name)) {
-        return h('div', { class: 'flex justify-end' }, withTooltip(t('nuxtUiMongocamp.indexes.protectedHint'), h('span', { class: 'text-dimmed text-xs' }, '—')))
+        return h('div', { 'class': 'flex justify-end', 'data-mongocamp-part': 'row-actions' }, withTooltip(t('nuxtUiMongocamp.indexes.protectedHint'), h('span', { class: 'text-dimmed text-xs' }, '—')))
       }
-      return h('div', { class: 'flex justify-end' }, withTooltip(t('nuxtUiMongocamp.collectionInfos.deleteIndexTooltip'), h(UButton, {
+      return h('div', { 'class': 'flex justify-end', 'data-mongocamp-part': 'row-actions' }, withTooltip(t('nuxtUiMongocamp.collectionInfos.deleteIndexTooltip'), h(UButton, {
         'icon': 'i-lucide-trash-2',
         'color': 'error',
         'variant': 'ghost',
@@ -302,7 +302,7 @@ async function runDrop() {
 </script>
 
 <template>
-  <UCard>
+  <UCard class="mongocamp-indexes">
     <template #header>
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
@@ -341,6 +341,7 @@ async function runDrop() {
       {{ t('nuxtUiMongocamp.indexes.usageUnavailable') }}
     </p>
     <UTable
+      data-mongocamp-part="table"
       :data="rows"
       :columns="columns"
       :loading="loading"

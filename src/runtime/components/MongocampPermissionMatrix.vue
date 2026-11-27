@@ -126,12 +126,13 @@ defineExpose({ refresh: load })
 
 <template>
   <div
-    class="flex flex-col gap-4"
+    class="mongocamp-permission-matrix flex flex-col gap-4"
     data-test="permission-matrix"
   >
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div
         v-if="!hideHeading"
+        data-mongocamp-part="heading"
         class="flex flex-col gap-1"
       >
         <h2 class="text-xl font-semibold">
@@ -141,7 +142,10 @@ defineExpose({ refresh: load })
           {{ t('nuxtUiMongocamp.permissionMatrix.subtitle') }}
         </p>
       </div>
-      <div class="ml-auto flex items-center gap-1">
+      <div
+        data-mongocamp-part="toolbar"
+        class="ml-auto flex items-center gap-1"
+      >
         <UButton
           icon="i-lucide-arrow-left-right"
           color="neutral"

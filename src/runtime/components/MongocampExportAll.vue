@@ -95,7 +95,7 @@ function cancel() {
   <UModal
     v-model:open="isOpen"
     :title="t('nuxtUiMongocamp.exportAll.title')"
-    :ui="{ footer: 'justify-end' }"
+    :ui="{ content: 'mongocamp-export-all', footer: 'justify-end' }"
   >
     <template #body>
       <div

@@ -62,7 +62,7 @@ async function handleConfirm() {
     v-model:open="open"
     :title="title"
     :dismissible="!busy"
-    :ui="{ footer: 'justify-end' }"
+    :ui="{ content: 'mongocamp-confirm-by-name', footer: 'justify-end' }"
   >
     <template #body>
       <p>{{ description }}</p>

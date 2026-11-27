@@ -37,6 +37,8 @@ const columns = computed<TableColumn<Grant>[]>(() => [
 
 <template>
   <UTable
+    data-mongocamp-part="table"
+    class="mongocamp-grant-list"
     :data="grants"
     :columns="columns"
   >

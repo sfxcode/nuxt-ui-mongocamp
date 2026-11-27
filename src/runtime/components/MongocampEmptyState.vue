@@ -11,7 +11,10 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="flex flex-col items-center gap-2 py-8 text-center">
+  <div
+    data-mongocamp-part="empty"
+    class="mongocamp-empty-state flex flex-col items-center gap-2 py-8 text-center"
+  >
     <UIcon
       :name="icon ?? 'i-lucide-inbox'"
       class="size-8 text-dimmed"

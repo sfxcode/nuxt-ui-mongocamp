@@ -81,7 +81,7 @@ const modeItems = computed(() => [
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
+  <div class="mongocamp-document-view flex flex-col gap-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div
         class="inline-flex rounded-md border border-default p-0.5"

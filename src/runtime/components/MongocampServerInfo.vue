@@ -107,12 +107,16 @@ defineExpose({ refresh })
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="mongocamp-server-info flex flex-col gap-4">
     <div
       v-if="!hideHeading || !hideRefresh"
+      data-mongocamp-part="toolbar"
       class="flex items-center justify-between gap-4"
     >
-      <h2 class="text-xl font-semibold">
+      <h2
+        data-mongocamp-part="heading"
+        class="text-xl font-semibold"
+      >
         <template v-if="!hideHeading">
           {{ t('nuxtUiMongocamp.serverInfo.heading') }}
         </template>

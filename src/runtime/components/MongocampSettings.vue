@@ -133,13 +133,15 @@ defineExpose({ refresh: fetchSettings })
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="mongocamp-settings flex flex-col gap-4">
     <div
       v-if="!hideHeading || (isAdmin && !hideRefresh) || $slots.toolbar"
+      data-mongocamp-part="toolbar"
       class="flex items-center justify-between gap-4"
     >
       <h2
         v-if="!hideHeading"
+        data-mongocamp-part="heading"
         class="text-xl font-semibold"
       >
         {{ t('nuxtUiMongocamp.settings.heading') }}
@@ -274,6 +276,7 @@ defineExpose({ refresh: fetchSettings })
       <!-- Long values make it scroll sideways: focusable and named so a keyboard can scroll it too -->
       <UTable
         v-if="!hideConfigurations"
+        data-mongocamp-part="table"
         :data="pageRows"
         :columns="columns"
         :loading="loading"

@@ -310,7 +310,7 @@ defineExpose({ refresh: fetchInfo })
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="mongocamp-collection-infos flex flex-col gap-4">
     <USkeleton
       v-if="loading"
       class="h-32 w-full"
@@ -412,6 +412,7 @@ defineExpose({ refresh: fetchInfo })
         </div>
       </template>
       <UTable
+        data-mongocamp-part="table"
         :data="schemaRows"
         :columns="schemaTableColumns"
       />
@@ -534,6 +535,7 @@ defineExpose({ refresh: fetchInfo })
           </template>
         </p>
         <UTable
+          data-mongocamp-part="table"
           :data="statsAnalysis.fields"
           :columns="statsColumns"
         >

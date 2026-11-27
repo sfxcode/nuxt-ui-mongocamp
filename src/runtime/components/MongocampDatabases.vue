@@ -109,17 +109,22 @@ defineExpose({ refresh: fetchDatabases })
 <template>
   <MongocampEmptyState
     v-if="blocked"
+    class="mongocamp-databases"
     icon="i-lucide-shield-alert"
     :title="message"
     data-test="admin-only"
   />
   <div
     v-else
-    class="flex flex-col gap-4"
+    class="mongocamp-databases flex flex-col gap-4"
   >
-    <div class="flex items-center justify-between gap-4">
+    <div
+      data-mongocamp-part="toolbar"
+      class="flex items-center justify-between gap-4"
+    >
       <h2
         v-if="!hideHeading"
+        data-mongocamp-part="heading"
         class="text-xl font-semibold"
       >
         {{ t('nuxtUiMongocamp.databases.heading') }}
@@ -168,6 +173,7 @@ defineExpose({ refresh: fetchDatabases })
 
     <UTable
       v-model:sorting="sorting"
+      data-mongocamp-part="table"
       :data="databases"
       :columns="columns"
       :loading="loading"

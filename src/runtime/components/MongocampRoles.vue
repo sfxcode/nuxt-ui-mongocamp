@@ -294,7 +294,7 @@ const columns = computed<TableColumn<Role>[]>(() => [
     id: 'actions',
     header: '',
     cell: ({ row }) =>
-      h('div', { class: 'flex gap-1 justify-end' }, [
+      h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, [
         withTooltip(t('nuxtUiMongocamp.roles.detailsTooltip'), h(UButton, {
           'icon': 'i-lucide-info',
           'color': 'neutral',
@@ -347,22 +347,27 @@ defineExpose({ refresh: fetchRoles })
 <template>
   <MongocampEmptyState
     v-if="blocked"
+    class="mongocamp-roles"
     icon="i-lucide-shield-alert"
     :title="message"
     data-test="admin-only"
   />
   <div
     v-else
-    class="flex flex-col gap-4"
+    class="mongocamp-roles flex flex-col gap-4"
   >
     <div class="flex items-center justify-between gap-4">
       <h2
         v-if="!hideHeading"
+        data-mongocamp-part="heading"
         class="text-xl font-semibold"
       >
         {{ t('nuxtUiMongocamp.roles.heading') }}
       </h2>
-      <div class="flex flex-1 items-center gap-2">
+      <div
+        data-mongocamp-part="toolbar"
+        class="flex flex-1 items-center gap-2"
+      >
         <UInput
           v-model="filterText"
           icon="i-lucide-search"
@@ -411,6 +416,7 @@ defineExpose({ refresh: fetchRoles })
       v-model:sorting="sorting"
       v-model:row-selection="rowSelection"
       v-model:pagination="pagination"
+      data-mongocamp-part="table"
       :pagination-options="paginationOptions"
       :get-row-id="(row: Role) => row.name"
       :data="roles"

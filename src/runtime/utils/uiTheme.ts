@@ -1,7 +1,7 @@
 import type { AlertProps, BadgeProps, ButtonProps } from '@nuxt/ui'
 
 /**
- * The module's own look, set by an app under `nuxtUiMongocamp.ui` in `app.config.ts` and read through
+ * The module's own look, set by an app in `app.config.ts` (key `ui` under `nuxtUiMongocamp`) and read through
  * `useMongocampUi()`. Roles, not components: one entry styles every button/alert/badge of that kind in
  * every Mongocamp component. Colours that carry a meaning (`error`, `warning`, `success`, `info` on a
  * delete button, an error alert, a status badge) are not themeable — only the variant and size around them.
@@ -60,7 +60,7 @@ export const DEFAULT_UI: MongocampUiTheme = {
 }
 
 /** Values of `data-mongocamp-part`. Public API: a stylesheet can target them. */
-export const MONGOCAMP_PARTS = ['heading', 'toolbar', 'table', 'row-actions', 'empty', 'error', 'dialog', 'footer'] as const
+export const MONGOCAMP_PARTS = ['heading', 'toolbar', 'table', 'row-actions', 'empty', 'error'] as const
 export type MongocampPart = typeof MONGOCAMP_PARTS[number]
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -328,7 +328,7 @@ function makeActionsColumn(): TableColumn<Row> {
         'aria-label': t('nuxtUiMongocamp.collectionData.viewDocumentTooltip'),
         'onClick': () => openView(row.original),
       })))
-      if (!writable.value) return h('div', { class: 'flex gap-1 justify-end' }, buttons)
+      if (!writable.value) return h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, buttons)
       buttons.push(
         withTooltip(t('nuxtUiMongocamp.collectionData.editDocumentTooltip'), h(UButton, {
           'icon': 'i-lucide-pencil',
@@ -347,7 +347,7 @@ function makeActionsColumn(): TableColumn<Row> {
           'onClick': () => confirmDelete(row.original),
         })),
       )
-      return h('div', { class: 'flex gap-1 justify-end' }, buttons)
+      return h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, buttons)
     },
   }
 }
@@ -1062,7 +1062,7 @@ defineExpose({ refresh: init })
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="mongocamp-collection-data flex flex-col gap-4">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <UInput
         v-model="filterText"
@@ -1073,7 +1073,10 @@ defineExpose({ refresh: init })
         :disabled="filterableColumns.length === 0"
         @input="onFilterInput"
       />
-      <div class="flex flex-wrap items-center gap-2">
+      <div
+        data-mongocamp-part="toolbar"
+        class="flex flex-wrap items-center gap-2"
+      >
         <span class="text-sm text-muted shrink-0">
           {{ t('nuxtUiMongocamp.collectionData.documentsCount', { count: total }) }}
         </span>
@@ -1277,6 +1280,7 @@ defineExpose({ refresh: init })
       v-else
       v-model:sorting="sorting"
       v-model:row-selection="rowSelection"
+      data-mongocamp-part="table"
       :column-visibility="effectiveVisibility"
       :get-row-id="rowId"
       :sorting-options="{ manualSorting: true }"

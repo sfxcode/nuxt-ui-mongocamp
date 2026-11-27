@@ -77,7 +77,7 @@ loadProfile()
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="mongocamp-account flex flex-col gap-4">
     <USkeleton
       v-if="loading"
       class="h-32 w-full"

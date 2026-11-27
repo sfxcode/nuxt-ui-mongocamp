@@ -79,7 +79,7 @@ const show = (value: unknown): string => (typeof value === 'number' && props.for
 <template>
   <div
     ref="root"
-    class="flex flex-col gap-2"
+    class="mongocamp-chart flex flex-col gap-2"
   >
     <p
       v-if="data.length === 0 && emptyText"

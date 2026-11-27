@@ -92,7 +92,7 @@ const columns = computed(() => resultColumns(rows.value))
 
 <template>
   <div
-    class="flex flex-col gap-1 rounded-md bg-elevated/50 p-2"
+    class="mongocamp-aggregation-stage-preview flex flex-col gap-1 rounded-md bg-elevated/50 p-2"
     data-test="stage-preview"
   >
     <p class="text-xs text-dimmed">

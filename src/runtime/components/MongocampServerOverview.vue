@@ -125,18 +125,20 @@ defineExpose({ refresh: () => load() })
 <template>
   <MongocampEmptyState
     v-if="blocked"
+    class="mongocamp-server-overview"
     icon="i-lucide-shield-alert"
     :title="message"
     data-test="admin-only"
   />
   <div
     v-else
-    class="flex flex-col gap-6"
+    class="mongocamp-server-overview flex flex-col gap-6"
     data-test="server-overview"
   >
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div
         v-if="!hideHeading"
+        data-mongocamp-part="heading"
         class="flex flex-col gap-1"
       >
         <h2 class="text-xl font-semibold">
@@ -146,7 +148,10 @@ defineExpose({ refresh: () => load() })
           {{ t('nuxtUiMongocamp.serverOverview.subtitle') }}
         </p>
       </div>
-      <div class="ml-auto flex items-center gap-1">
+      <div
+        data-mongocamp-part="toolbar"
+        class="ml-auto flex items-center gap-1"
+      >
         <UButton
           v-if="!hideRefresh"
           icon="i-lucide-refresh-cw"

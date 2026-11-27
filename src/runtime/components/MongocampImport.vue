@@ -334,7 +334,10 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
 </script>
 
 <template>
-  <UTooltip :text="t('nuxtUiMongocamp.import.trigger')">
+  <UTooltip
+    class="mongocamp-import"
+    :text="t('nuxtUiMongocamp.import.trigger')"
+  >
     <UButton
       icon="i-lucide-file-up"
       color="neutral"
@@ -349,7 +352,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
     v-model:open="isOpen"
     :title="t('nuxtUiMongocamp.import.title')"
     :dismissible="step !== 'importing'"
-    :ui="{ footer: 'justify-end', content: 'sm:max-w-3xl' }"
+    :ui="{ footer: 'justify-end', content: 'sm:max-w-3xl mongocamp-import' }"
   >
     <template #body>
       <div
@@ -408,6 +411,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
             {{ t('nuxtUiMongocamp.import.previewTitle', { count: serverPreview.rows.length }) }}
           </p>
           <UTable
+            data-mongocamp-part="table"
             :data="serverPreview.rows"
             :columns="serverPreview.columns.map(column => ({ id: column, header: column, accessorFn: (row: Record<string, string>) => row[column] }))"
             class="max-h-64"
@@ -521,6 +525,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
               {{ t('nuxtUiMongocamp.import.previewTitle', { count: previewRows.length }) }}
             </p>
             <UTable
+              data-mongocamp-part="table"
               :data="previewRows"
               :columns="previewColumns"
               class="max-h-64"

@@ -84,10 +84,11 @@ if (!blocked.value) refresh()
 </script>
 
 <template>
-  <div class="flex flex-col gap-8">
+  <div class="mongocamp-dashboard flex flex-col gap-8">
     <div class="flex items-start justify-between">
       <div
         v-if="!hideHeading"
+        data-mongocamp-part="heading"
         class="flex flex-col gap-1"
       >
         <h1 class="text-3xl font-bold">

@@ -68,18 +68,22 @@ refresh()
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
+  <div class="mongocamp-user-access flex flex-col gap-6">
     <div
       v-if="!hideHeading || !hideRefresh || $slots.toolbar"
       class="flex items-center justify-between gap-2"
     >
       <h2
         v-if="!hideHeading"
+        data-mongocamp-part="heading"
         class="text-lg font-semibold"
       >
         {{ t('nuxtUiMongocamp.userAccess.heading') }}
       </h2>
-      <div class="ml-auto flex items-center gap-2">
+      <div
+        data-mongocamp-part="toolbar"
+        class="ml-auto flex items-center gap-2"
+      >
         <UTooltip
           v-if="!isAdmin && !hideRefresh"
           :text="t('nuxtUiMongocamp.common.refresh')"

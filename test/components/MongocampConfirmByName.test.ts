@@ -48,6 +48,12 @@ async function type(value: string) {
 }
 
 describe('MongocampConfirmByName', () => {
+  it('puts its root class on the teleported dialog content', async () => {
+    await mountModal(vi.fn().mockResolvedValue(undefined))
+    await wait()
+    expect(modal().find('.mongocamp-confirm-by-name').text()).toContain('Drop collection')
+  })
+
   it('keeps the confirm button disabled until the exact name is typed', async () => {
     await mountModal(vi.fn().mockResolvedValue(undefined))
     await wait()

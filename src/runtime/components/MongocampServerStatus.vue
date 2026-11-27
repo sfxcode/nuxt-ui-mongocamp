@@ -93,6 +93,7 @@ defineExpose({ refresh: quietRefresh })
 <template>
   <UTooltip
     v-if="collapsed"
+    class="mongocamp-server-status"
     :text="healthLabel"
   >
     <div
@@ -113,7 +114,7 @@ defineExpose({ refresh: quietRefresh })
     :is="linkTarget ? NuxtLink : 'div'"
     v-else
     :to="linkTarget || undefined"
-    class="flex flex-col gap-1.5 rounded-md text-xs"
+    class="mongocamp-server-status flex flex-col gap-1.5 rounded-md text-xs"
     :class="linkTarget ? 'hover:bg-elevated' : ''"
     data-test="server-status"
     :data-health="health"
