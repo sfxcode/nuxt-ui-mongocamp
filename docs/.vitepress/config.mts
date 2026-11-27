@@ -33,6 +33,7 @@ export default defineConfig({
             { text: 'Session Handling', link: '/guide/session-handling' },
             { text: 'Server Proxy Auth', link: '/guide/server-proxy-auth' },
             { text: 'Building an admin app', link: '/guide/admin-app' },
+            { text: 'Theming', link: '/guide/theming' },
             { text: 'Utilities', link: '/guide/utilities' },
             { text: 'Server 1.8', link: '/guide/server-1-8' },
           ],

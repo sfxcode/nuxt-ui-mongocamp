@@ -132,4 +132,4 @@ const collectionName = route.params.collection_name as string
 </template>
 ```
 
-See [Components](/components/) for the full list and [Composables](/composables/) for the underlying building blocks. [Building an admin app](/guide/admin-app) shows how the pieces become a complete console.
+See [Components](/components/) for the full list and [Composables](/composables/) for the underlying building blocks. [Building an admin app](/guide/admin-app) shows how the pieces become a complete console, [Theming](/guide/theming) how to give them your look.
