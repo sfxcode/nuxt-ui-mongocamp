@@ -6,6 +6,7 @@ import { useI18n, useMongocampSystem } from '#imports'
 import { formatBytes } from '../utils/formatBytes'
 import { shortenLabel } from '../utils/chartData'
 import { useMongocampAdminGate } from '../composables/useMongocampAdminGate'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 interface DatabaseRow {
   name: string
@@ -22,6 +23,7 @@ defineProps<{
 }>()
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { getDatabaseInfos, listCollectionsByDatabase } = useMongocampSystem()
 
 const databases = ref<DatabaseRow[]>([])
@@ -64,8 +66,7 @@ const UButton = resolveComponent('UButton')
 function sortHeader(column: Column<DatabaseRow>, label: string) {
   const isSorted = column.getIsSorted()
   return h(UButton, {
-    color: 'neutral',
-    variant: 'ghost',
+    ...ui.value.sortHeader,
     label,
     icon: isSorted === 'asc'
       ? 'i-lucide-arrow-up-narrow-wide'
@@ -89,14 +90,14 @@ const columns = computed<TableColumn<DatabaseRow>[]>(() => [
   {
     accessorKey: 'collectionCount',
     header: t('nuxtUiMongocamp.databases.columnCollections'),
-    cell: ({ row }) => h(UBadge, { label: String(row.original.collectionCount), color: 'primary', variant: 'subtle' }),
+    cell: ({ row }) => h(UBadge, { label: String(row.original.collectionCount), color: 'primary', variant: ui.value.badge.variant }),
   },
   {
     accessorKey: 'empty',
     header: t('nuxtUiMongocamp.databases.columnEmpty'),
     cell: ({ row }) =>
       row.original.empty
-        ? h(UBadge, { label: t('nuxtUiMongocamp.databases.emptyBadge'), color: 'neutral', variant: 'subtle' })
+        ? h(UBadge, { label: t('nuxtUiMongocamp.databases.emptyBadge'), color: 'neutral', variant: ui.value.badge.variant })
         : h('span', { class: 'text-dimmed' }, '—'),
   },
 ])
@@ -136,8 +137,7 @@ defineExpose({ refresh: fetchDatabases })
       >
         <UButton
           icon="i-lucide-refresh-cw"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.toolbarButton"
           :loading="loading"
           :aria-label="t('nuxtUiMongocamp.common.refresh')"
           @click="fetchDatabases"

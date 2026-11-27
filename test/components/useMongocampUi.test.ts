@@ -17,8 +17,8 @@ describe('useMongocampUi', () => {
 
   it('follows a runtime updateAppConfig', () => {
     const ui = useMongocampUi()
-    updateAppConfig({ nuxtUiMongocamp: { ui: { rowAction: { variant: 'soft' }, controlSize: 'md' } } })
-    expect(ui.value.rowAction).toEqual({ color: 'neutral', variant: 'soft', size: 'sm' })
+    updateAppConfig({ nuxtUiMongocamp: { ui: { iconButton: { variant: 'soft' }, controlSize: 'md' } } })
+    expect(ui.value.iconButton).toEqual({ color: 'neutral', variant: 'soft', size: 'sm' })
     expect(ui.value.controlSize).toBe('md')
   })
 })

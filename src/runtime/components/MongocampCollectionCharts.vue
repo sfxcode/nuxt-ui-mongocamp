@@ -8,6 +8,7 @@ import type { DateUnit } from '../utils/aggregationTemplates'
 import { dominantKindOfField } from '../utils/fieldDetails'
 import { chartKindFor, chartRequest, chartTypeFor, DEFAULT_BUCKETS, DEFAULT_TOP, highestPoint, MAX_PERIODS, rowsToPoints } from '../utils/collectionChart'
 import type { ChartKind, ChartPoint } from '../utils/collectionChart'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 // How the values of one field are distributed, drawn with Nuxt UI's `UChart` (which needs `@tanstack/charts`): the most common
 // values of a text or true/false field, documents per year/month/day of a date field, equal-count ranges of a number field.
@@ -32,6 +33,7 @@ const props = withDefaults(defineProps<{
 })
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { runAggregation, listFieldDetails, describeAggregationError } = useMongocampAggregation()
 
 type Status = 'loading' | 'ready' | 'empty' | 'unsupported' | 'unknown' | 'invalid' | 'error'
@@ -141,7 +143,7 @@ const unsupportedType = computed(() => t(`nuxtUiMongocamp.charts.type${(detected
         <USelect
           v-model="unit"
           :items="unitItems"
-          size="sm"
+          :size="ui.controlSize"
           class="w-28"
           :aria-label="t('nuxtUiMongocamp.charts.unitLabel')"
         />
@@ -160,7 +162,7 @@ const unsupportedType = computed(() => t(`nuxtUiMongocamp.charts.type${(detected
     <UAlert
       v-else-if="status === 'error' && error"
       color="error"
-      variant="subtle"
+      :variant="ui.alert.variant"
       icon="i-lucide-circle-alert"
       :title="t('nuxtUiMongocamp.charts.failedTitle')"
       :description="error.message"
@@ -169,8 +171,7 @@ const unsupportedType = computed(() => t(`nuxtUiMongocamp.charts.type${(detected
       <template #actions>
         <UButton
           :label="t('nuxtUiMongocamp.charts.retry')"
-          color="error"
-          variant="subtle"
+          v-bind="{ ...ui.alertAction, color: 'error' }"
           icon="i-lucide-refresh-cw"
           @click="load"
         />

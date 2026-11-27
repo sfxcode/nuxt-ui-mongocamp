@@ -2,8 +2,10 @@
 import { reactive, ref, resolveComponent } from 'vue'
 import { useI18n, useMongocampAccount, useToast } from '#imports'
 import type { UserProfile } from '@sfxcode/nuxt-mongocamp-server'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { fetchProfile, changePassword, regenerateApiKey } = useMongocampAccount()
 const toast = useToast()
 
@@ -109,7 +111,7 @@ loadProfile()
           <UBadge
             :label="profile.isAdmin ? t('nuxtUiMongocamp.common.admin') : t('nuxtUiMongocamp.common.standard')"
             :color="profile.isAdmin ? 'primary' : 'neutral'"
-            variant="subtle"
+            :variant="ui.badge.variant"
           />
         </div>
         <div>
@@ -125,7 +127,7 @@ loadProfile()
               :key="role"
               :label="role"
               color="primary"
-              variant="subtle"
+              :variant="ui.badge.variant"
             />
           </div>
           <span
@@ -169,15 +171,13 @@ loadProfile()
           <UButton
             icon="i-lucide-copy"
             :label="t('nuxtUiMongocamp.common.copy')"
-            color="neutral"
-            variant="subtle"
+            v-bind="ui.secondaryAction"
             @click="copyApiKey"
           />
         </div>
         <UButton
           :label="t('nuxtUiMongocamp.common.dismiss')"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.dialogCancel"
           class="self-start"
           @click="dismissApiKey"
         />
@@ -191,8 +191,7 @@ loadProfile()
         </p>
         <UButton
           :label="t('nuxtUiMongocamp.account.regenerateApiKey')"
-          color="error"
-          variant="subtle"
+          v-bind="{ ...ui.alertAction, color: 'error' }"
           icon="i-lucide-key-round"
           @click="openRegenerateModal"
         />
@@ -202,7 +201,7 @@ loadProfile()
     <UModal
       v-model:open="isRegenerateModalOpen"
       :title="t('nuxtUiMongocamp.account.regenerateApiKey')"
-      :ui="{ footer: 'justify-end' }"
+      :ui="{ footer: ui.modal.footer }"
     >
       <template #body>
         <p>{{ t('nuxtUiMongocamp.account.confirmRegenerate') }}</p>
@@ -210,13 +209,12 @@ loadProfile()
       <template #footer>
         <UButton
           :label="t('nuxtUiMongocamp.common.cancel')"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.dialogCancel"
           @click="closeRegenerateModal"
         />
         <UButton
           :label="t('nuxtUiMongocamp.account.regenerate')"
-          color="error"
+          v-bind="ui.dangerAction"
           icon="i-lucide-key-round"
           @click="handleRegenerateApiKey"
         />

@@ -5,6 +5,7 @@ import { useI18n, useMongocampRoles, useMongocampSystem } from '#imports'
 import type { ServerCluster, ServerPlugins } from '../composables/useMongocampSystem'
 import { grantStatusHint, MASKED_VALUE } from '../utils/configRows'
 import type { ConfigRow } from '../utils/configRows'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const PAGE_SIZE = 10
 
@@ -37,6 +38,7 @@ const props = withDefaults(defineProps<{
 })
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { getSettings, listConfigurations, getCluster } = useMongocampSystem()
 const { isAdmin } = useMongocampRoles()
 
@@ -107,7 +109,7 @@ const columns = computed<TableColumn<ConfigRow>[]>(() => [
     accessorKey: 'value',
     header: t('nuxtUiMongocamp.settings.columnValue'),
     cell: ({ row }) => row.original.masked
-      ? h(UBadge, { label: MASKED_VALUE, color: 'neutral', variant: 'subtle', title: t('nuxtUiMongocamp.settings.maskedHint') })
+      ? h(UBadge, { label: MASKED_VALUE, color: 'neutral', variant: ui.value.badge.variant, title: t('nuxtUiMongocamp.settings.maskedHint') })
       : h('span', { class: 'font-mono text-xs break-all' }, row.original.value),
   },
   { accessorKey: 'configType', header: t('nuxtUiMongocamp.settings.columnType') },
@@ -115,7 +117,7 @@ const columns = computed<TableColumn<ConfigRow>[]>(() => [
     accessorKey: 'needsRestart',
     header: t('nuxtUiMongocamp.settings.columnRestart'),
     cell: ({ row }) => row.original.needsRestart
-      ? h(UBadge, { label: t('nuxtUiMongocamp.settings.restartNeeded'), color: 'warning', variant: 'subtle' })
+      ? h(UBadge, { label: t('nuxtUiMongocamp.settings.restartNeeded'), color: 'warning', variant: ui.value.badge.variant })
       : h('span', { class: 'text-dimmed' }, '—'),
   },
 ])
@@ -153,8 +155,7 @@ defineExpose({ refresh: fetchSettings })
       >
         <UButton
           icon="i-lucide-refresh-cw"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.toolbarButton"
           :loading="loading"
           :aria-label="t('nuxtUiMongocamp.common.refresh')"
           @click="fetchSettings"
@@ -166,7 +167,7 @@ defineExpose({ refresh: fetchSettings })
     <UAlert
       v-if="!isAdmin"
       color="neutral"
-      variant="subtle"
+      :variant="ui.alert.variant"
       icon="i-lucide-lock"
       :description="t('nuxtUiMongocamp.settings.adminOnly')"
     />
@@ -200,7 +201,7 @@ defineExpose({ refresh: fetchSettings })
                 :key="item"
                 :label="item"
                 color="neutral"
-                variant="subtle"
+                :variant="ui.badge.variant"
                 size="sm"
               />
             </div>
@@ -229,14 +230,14 @@ defineExpose({ refresh: fetchSettings })
               v-if="member.coordinator"
               :label="t('nuxtUiMongocamp.settings.clusterCoordinator')"
               color="primary"
-              variant="subtle"
+              :variant="ui.badge.variant"
               size="sm"
             />
             <UBadge
               v-if="member.siteMaster"
               :label="t('nuxtUiMongocamp.settings.clusterSiteMaster')"
               color="neutral"
-              variant="subtle"
+              :variant="ui.badge.variant"
               size="sm"
             />
           </li>
@@ -252,7 +253,7 @@ defineExpose({ refresh: fetchSettings })
           v-model="search"
           icon="i-lucide-search"
           :placeholder="t('nuxtUiMongocamp.settings.searchPlaceholder')"
-          size="sm"
+          :size="ui.controlSize"
           class="w-full max-w-xs"
         />
         <p
@@ -266,7 +267,7 @@ defineExpose({ refresh: fetchSettings })
       <UAlert
         v-if="!hideConfigurations && !hideGrantHint && showGrantHint"
         color="info"
-        variant="subtle"
+        :variant="ui.alert.variant"
         icon="i-lucide-info"
         :title="t('nuxtUiMongocamp.settings.grantHintTitle')"
         :description="t('nuxtUiMongocamp.settings.grantHint')"

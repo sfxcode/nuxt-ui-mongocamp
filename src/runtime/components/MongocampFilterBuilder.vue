@@ -10,6 +10,7 @@ import {
 } from '../utils/filterBuilder'
 import type { FilterCondition, FilterFieldType, FilterGroup, FilterOperator } from '../utils/filterBuilder'
 import { suggestionOptions, wantsSuggestions } from '../utils/filterSuggestions'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = defineProps<{
   // the fields a condition can target, with the type that decides which operators it offers
@@ -27,6 +28,7 @@ const model = defineModel<FilterGroup>({ required: true })
 const emit = defineEmits<{ apply: [query: string] }>()
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 
 let idCounter = 0
 function newId(): string {
@@ -143,7 +145,7 @@ function clearAll() {
         <USelect
           :model-value="model.match"
           :items="matchItems"
-          size="sm"
+          :size="ui.controlSize"
           class="w-44"
           :aria-label="t('nuxtUiMongocamp.filterBuilder.matchLabel')"
           @update:model-value="(value: string) => setMatch(value as 'all' | 'any')"
@@ -173,7 +175,7 @@ function clearAll() {
         <USelect
           :model-value="condition.field"
           :items="fieldItems"
-          size="sm"
+          :size="ui.controlSize"
           class="w-44"
           :aria-label="t('nuxtUiMongocamp.filterBuilder.field')"
           @update:model-value="(value: string) => changeField(index, value)"
@@ -181,7 +183,7 @@ function clearAll() {
         <USelect
           :model-value="condition.operator"
           :items="operatorItems(typeOf(condition.field))"
-          size="sm"
+          :size="ui.controlSize"
           class="w-44"
           :aria-label="t('nuxtUiMongocamp.filterBuilder.operator')"
           @update:model-value="(value: string) => updateCondition(index, { operator: value as FilterOperator })"
@@ -193,7 +195,7 @@ function clearAll() {
             :inputmode="typeOf(condition.field) === 'number' ? 'decimal' : undefined"
             :placeholder="condition.operator === 'oneOf' ? t('nuxtUiMongocamp.filterBuilder.listPlaceholder') : undefined"
             :list="listId(condition)"
-            size="sm"
+            :size="ui.controlSize"
             class="w-48"
             :aria-label="t('nuxtUiMongocamp.filterBuilder.value')"
             @focus="ensureSuggestions(condition)"
@@ -216,7 +218,7 @@ function clearAll() {
               :model-value="condition.value2 ?? ''"
               :type="typeOf(condition.field) === 'date-time' ? 'date' : 'text'"
               :inputmode="typeOf(condition.field) === 'number' ? 'decimal' : undefined"
-              size="sm"
+              :size="ui.controlSize"
               class="w-48"
               :aria-label="t('nuxtUiMongocamp.filterBuilder.valueTo')"
               @update:model-value="(value: string | number | undefined) => updateCondition(index, { value2: String(value ?? '') })"
@@ -225,9 +227,7 @@ function clearAll() {
         </template>
         <UButton
           icon="i-lucide-x"
-          color="neutral"
-          variant="ghost"
-          size="sm"
+          v-bind="ui.iconButton"
           :aria-label="t('nuxtUiMongocamp.filterBuilder.remove')"
           @click="removeCondition(index)"
         />
@@ -251,22 +251,18 @@ function clearAll() {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <UButton
           icon="i-lucide-plus"
-          color="neutral"
-          variant="ghost"
-          size="sm"
+          v-bind="ui.iconButton"
           :label="t('nuxtUiMongocamp.filterBuilder.addCondition')"
           @click="addCondition"
         />
         <div class="flex items-center gap-2">
           <UButton
-            color="neutral"
-            variant="ghost"
-            size="sm"
+            v-bind="ui.iconButton"
             :label="t('nuxtUiMongocamp.filterBuilder.clearAll')"
             @click="clearAll"
           />
           <UButton
-            size="sm"
+            :size="ui.controlSize"
             :label="t('nuxtUiMongocamp.filterBuilder.apply')"
             @click="apply"
           />

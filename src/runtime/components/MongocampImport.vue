@@ -8,6 +8,7 @@ import { detectImportFormat, prepareImport } from '../utils/importPipeline'
 import type { ImportFormat } from '../utils/importPipeline'
 import { formatBytes } from '../utils/formatBytes'
 import type { ImportResponse } from '@sfxcode/nuxt-mongocamp-server'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = defineProps<{
   collectionName: string
@@ -33,6 +34,7 @@ interface FailedRange {
 }
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { describeServerError } = useMongocampError()
 const { importRows, importNdjson } = useMongocampImport()
 
@@ -340,9 +342,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
   >
     <UButton
       icon="i-lucide-file-up"
-      color="neutral"
-      variant="ghost"
-      size="sm"
+      v-bind="ui.iconButton"
       :aria-label="t('nuxtUiMongocamp.import.trigger')"
       @click="openModal"
     />
@@ -352,7 +352,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
     v-model:open="isOpen"
     :title="t('nuxtUiMongocamp.import.title')"
     :dismissible="step !== 'importing'"
-    :ui="{ footer: 'justify-end', content: 'sm:max-w-3xl mongocamp-import' }"
+    :ui="{ footer: ui.modal.footer, content: ui.modal.lg + ' mongocamp-import' }"
   >
     <template #body>
       <div
@@ -381,7 +381,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
         <UAlert
           v-if="readError"
           color="error"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-circle-alert"
           :description="readError"
         />
@@ -395,14 +395,14 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
         <span class="text-sm font-medium break-all">{{ fileName }} ({{ formatBytes(serverFile.size) }})</span>
         <UAlert
           color="info"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-info"
           :description="t('nuxtUiMongocamp.import.ndjsonNote')"
         />
         <UAlert
           v-if="serverPreview.unreadable > 0"
           color="warning"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-triangle-alert"
           :description="t('nuxtUiMongocamp.import.ndjsonUnreadable', { count: serverPreview.unreadable }, serverPreview.unreadable)"
         />
@@ -428,7 +428,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
           <USelect
             :model-value="format"
             :items="formatItems"
-            size="sm"
+            :size="ui.controlSize"
             class="w-28"
             :aria-label="t('nuxtUiMongocamp.import.format')"
             @update:model-value="onFormatChange"
@@ -437,7 +437,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
             v-if="format === 'csv'"
             :model-value="delimiter"
             :items="delimiterItems"
-            size="sm"
+            :size="ui.controlSize"
             class="w-40"
             :aria-label="t('nuxtUiMongocamp.import.delimiter')"
             @update:model-value="onDelimiterChange"
@@ -448,7 +448,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
           v-for="error in fileErrors"
           :key="error.code"
           color="error"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-circle-alert"
           :description="errorText(error)"
         />
@@ -460,7 +460,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
           <UAlert
             v-if="prepared.truncated"
             color="warning"
-            variant="subtle"
+            :variant="ui.alert.variant"
             icon="i-lucide-triangle-alert"
             :description="t('nuxtUiMongocamp.import.truncated', { maxRows: limitsText.maxRows })"
           />
@@ -482,7 +482,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
                 <USelect
                   :model-value="columnTypes[column]"
                   :items="typeItems"
-                  size="sm"
+                  :size="ui.controlSize"
                   class="w-32"
                   :aria-label="column"
                   @update:model-value="setColumnType(column, $event)"
@@ -498,7 +498,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
           <UAlert
             v-if="rowErrors.length > 0"
             color="warning"
-            variant="subtle"
+            :variant="ui.alert.variant"
             icon="i-lucide-triangle-alert"
             :title="t('nuxtUiMongocamp.import.problems', { count: rowErrors.length }, rowErrors.length)"
           >
@@ -571,21 +571,21 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
         <UAlert
           v-if="serverError"
           color="error"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-circle-alert"
           :description="serverError"
         />
         <template v-else-if="serverResult">
           <UAlert
             :color="serverResult.inserted > 0 ? 'success' : 'neutral'"
-            variant="subtle"
+            :variant="ui.alert.variant"
             :icon="serverResult.inserted > 0 ? 'i-lucide-circle-check' : 'i-lucide-info'"
             :title="t('nuxtUiMongocamp.import.result', { count: serverResult.inserted }, serverResult.inserted)"
           />
           <UAlert
             v-if="serverResult.failed > 0"
             color="error"
-            variant="subtle"
+            :variant="ui.alert.variant"
             icon="i-lucide-circle-alert"
             :title="t('nuxtUiMongocamp.import.ndjsonFailed', { failed: serverResult.failed, read: serverResult.read })"
           >
@@ -615,21 +615,21 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
       >
         <UAlert
           :color="totalInserted > 0 ? 'success' : 'neutral'"
-          variant="subtle"
+          :variant="ui.alert.variant"
           :icon="totalInserted > 0 ? 'i-lucide-circle-check' : 'i-lucide-info'"
           :title="t('nuxtUiMongocamp.import.result', { count: totalInserted }, totalInserted)"
         />
         <UAlert
           v-if="skipped > 0"
           color="warning"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-triangle-alert"
           :description="t('nuxtUiMongocamp.import.aborted', { count: skipped })"
         />
         <UAlert
           v-if="failures.length > 0"
           color="error"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-circle-alert"
         >
           <template #description>
@@ -656,8 +656,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
       <template v-if="step === 'preview'">
         <UButton
           :label="t('nuxtUiMongocamp.import.back')"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.dialogCancel"
           @click="backToSelect"
         />
         <UButton
@@ -676,8 +675,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
       <template v-else-if="step === 'importing'">
         <UButton
           :label="t('nuxtUiMongocamp.import.stop')"
-          color="neutral"
-          variant="subtle"
+          v-bind="ui.secondaryAction"
           @click="stopImport"
         />
       </template>
@@ -685,8 +683,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
         <UButton
           v-if="failures.length > 0 && !serverFile"
           :label="t('nuxtUiMongocamp.import.retryFailed')"
-          color="neutral"
-          variant="subtle"
+          v-bind="ui.secondaryAction"
           @click="retryFailed"
         />
         <UButton
@@ -697,8 +694,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
       <template v-else>
         <UButton
           :label="t('nuxtUiMongocamp.common.cancel')"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.dialogCancel"
           @click="isOpen = false"
         />
       </template>

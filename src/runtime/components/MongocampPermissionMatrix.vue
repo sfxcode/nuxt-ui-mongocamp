@@ -8,6 +8,7 @@ import {
 import type { Cell, MatrixFilter, PermissionMatrix, QuickView } from '../utils/permissionMatrix'
 import { downloadTextFile, rowsToCsv } from '../utils/exportRows'
 import { isBucketMemberCollection } from '../utils/collectionProtection'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 // Users × collections: what each user may do, worked out from the roles' grants the way the server does (union of the
 // roles' collection grants, names matched ignoring case, an administrator may do everything). Read-only — grants are edited
@@ -29,6 +30,7 @@ const props = withDefaults(defineProps<{
 })
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const paths = useMongocampPaths()
 const { listUsers, listRoles, listCollections } = useMongocampAdmin()
 
@@ -148,8 +150,7 @@ defineExpose({ refresh: load })
       >
         <UButton
           icon="i-lucide-arrow-left-right"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.toolbarButton"
           :aria-pressed="swapped"
           :aria-label="t('nuxtUiMongocamp.permissionMatrix.swap')"
           :disabled="!matrix"
@@ -157,8 +158,7 @@ defineExpose({ refresh: load })
         />
         <UButton
           icon="i-lucide-download"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.toolbarButton"
           :aria-label="t('nuxtUiMongocamp.permissionMatrix.exportCsv')"
           :disabled="!shown || users.length === 0 || collections.length === 0"
           @click="exportCsv"
@@ -166,8 +166,7 @@ defineExpose({ refresh: load })
         <UButton
           v-if="!hideRefresh"
           icon="i-lucide-refresh-cw"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.toolbarButton"
           :loading="loading"
           :aria-label="t('nuxtUiMongocamp.permissionMatrix.refresh')"
           @click="load"
@@ -186,7 +185,7 @@ defineExpose({ refresh: load })
         <UInput
           v-model="text"
           icon="i-lucide-search"
-          size="sm"
+          :size="ui.controlSize"
           class="w-64"
           :placeholder="t('nuxtUiMongocamp.permissionMatrix.filterPlaceholder')"
           :aria-label="t('nuxtUiMongocamp.permissionMatrix.filterPlaceholder')"
@@ -194,7 +193,7 @@ defineExpose({ refresh: load })
         <USelect
           v-model="role"
           :items="roleItems"
-          size="sm"
+          :size="ui.controlSize"
           class="w-44"
           :aria-label="t('nuxtUiMongocamp.permissionMatrix.roleLabel')"
         />
@@ -297,7 +296,7 @@ defineExpose({ refresh: load })
                       v-if="userByName.get(row)!.admin"
                       :label="t('nuxtUiMongocamp.permissionMatrix.adminBadge')"
                       color="primary"
-                      variant="subtle"
+                      :variant="ui.badge.variant"
                       size="sm"
                     />
                     <NuxtLink

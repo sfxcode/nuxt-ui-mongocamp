@@ -3,6 +3,8 @@ import { defineComponent, h } from 'vue'
 import { DOMWrapper, enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { UApp } from '#components'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { updateAppConfig, useAppConfig } from '#imports'
+import { DEFAULT_UI } from '../../src/runtime/utils/uiTheme'
 import MongocampUsers from '../../src/runtime/components/MongocampUsers.vue'
 
 // UModal's close transition is timer-based, so a stale modal from a previous test can still
@@ -119,6 +121,27 @@ describe('MongocampUsers', () => {
     for (const part of ['heading', 'toolbar', 'table', 'row-actions']) {
       expect(root.find(`[data-mongocamp-part="${part}"]`).exists(), part).toBe(true)
     }
+  })
+
+  it('restyles its row actions and toolbar from the app config at runtime, without a remount', async () => {
+    mockListUsers.mockResolvedValueOnce([{ user: 'bob@example.com', isAdmin: false, roles: [] }])
+    const component = await mountSuspended(withUApp(MongocampUsers), { route: '/' })
+    const editButton = () => component.find('[data-mongocamp-part="row-actions"] button[aria-label="Edit user"]')
+    const refreshButton = () => component.find('button[aria-label="Refresh"]')
+    const before = { edit: editButton().classes().join(' '), refresh: refreshButton().classes().join(' ') }
+
+    try {
+      updateAppConfig({ nuxtUiMongocamp: { ui: { iconButton: { variant: 'outline' }, toolbarButton: { variant: 'solid' } } } })
+      await flushPromises()
+      expect(editButton().classes().join(' ')).not.toBe(before.edit)
+      expect(editButton().classes()).toContain('ring')
+      expect(refreshButton().classes().join(' ')).not.toBe(before.refresh)
+    }
+    finally {
+      (useAppConfig() as { nuxtUiMongocamp?: unknown }).nuxtUiMongocamp = { ui: structuredClone(DEFAULT_UI) }
+    }
+    await flushPromises()
+    expect(editButton().classes().join(' ')).toBe(before.edit)
   })
 
   it('fetches users and roles on mount and renders users from the mocked composable', async () => {

@@ -9,6 +9,7 @@ import { runBulkDelete } from '../utils/bulkDelete'
 import { createSelectColumn } from '../utils/createSelectColumn'
 import { createListPagination } from '../utils/listPagination'
 import { useMongocampAdminGate } from '../composables/useMongocampAdminGate'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 interface RoleItem {
   value: string
@@ -28,6 +29,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { listUsers, addUser, deleteUser, updateUserRoles, updateUserPassword, listRoles, regenerateUserApiKey } = useMongocampAdmin()
 const toast = useToast()
 
@@ -329,8 +331,7 @@ function withTooltip(text: string, node: ReturnType<typeof h>) {
 function sortHeader(column: Column<UserProfile>, label: string) {
   const isSorted = column.getIsSorted()
   return h(UButton, {
-    color: 'neutral',
-    variant: 'ghost',
+    ...ui.value.sortHeader,
     label,
     icon: isSorted === 'asc'
       ? 'i-lucide-arrow-up-narrow-wide'
@@ -347,9 +348,8 @@ function sortHeader(column: Column<UserProfile>, label: string) {
 function deleteButton(userId: string) {
   const button = (disabled: boolean) => h(UButton, {
     'icon': 'i-lucide-trash-2',
+    ...ui.value.iconButton,
     'color': 'error',
-    'variant': 'ghost',
-    'size': 'sm',
     'aria-label': t('nuxtUiMongocamp.users.deleteUserTooltip'),
     disabled,
     'onClick': () => confirmDelete(userId),
@@ -377,7 +377,7 @@ const columns = computed<TableColumn<UserProfile>[]>(() => [
       h(UBadge, {
         label: row.original.isAdmin ? t('nuxtUiMongocamp.users.roleAdmin') : t('nuxtUiMongocamp.users.roleUser'),
         color: row.original.isAdmin ? 'primary' : 'neutral',
-        variant: 'subtle',
+        variant: ui.value.badge.variant,
       }),
   },
   {
@@ -390,7 +390,7 @@ const columns = computed<TableColumn<UserProfile>[]>(() => [
       return h(
         'div',
         { class: 'flex flex-wrap gap-1' },
-        roles.map(role => h(UBadge, { label: role, color: 'primary', variant: 'subtle' })),
+        roles.map(role => h(UBadge, { label: role, color: 'primary', variant: ui.value.badge.variant })),
       )
     },
   },
@@ -401,17 +401,13 @@ const columns = computed<TableColumn<UserProfile>[]>(() => [
       h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, [
         withTooltip(t('nuxtUiMongocamp.users.detailsTooltip'), h(UButton, {
           'icon': 'i-lucide-info',
-          'color': 'neutral',
-          'variant': 'ghost',
-          'size': 'sm',
+          ...ui.value.iconButton,
           'aria-label': t('nuxtUiMongocamp.users.detailsTooltip'),
           'onClick': () => openDetail(row.original),
         })),
         withTooltip(t('nuxtUiMongocamp.users.editUserTooltip'), h(UButton, {
           'icon': 'i-lucide-pencil',
-          'color': 'neutral',
-          'variant': 'ghost',
-          'size': 'sm',
+          ...ui.value.iconButton,
           'aria-label': t('nuxtUiMongocamp.users.editUserTooltip'),
           'onClick': () => openEdit(row.original),
         })),
@@ -419,9 +415,8 @@ const columns = computed<TableColumn<UserProfile>[]>(() => [
           ? null
           : withTooltip(t('nuxtUiMongocamp.users.regenerateKeyTooltip'), h(UButton, {
               'icon': 'i-lucide-key-round',
+              ...ui.value.iconButton,
               'color': 'warning',
-              'variant': 'ghost',
-              'size': 'sm',
               'aria-label': t('nuxtUiMongocamp.users.regenerateKeyTooltip'),
               'onClick': () => confirmRegenerateKey(row.original.user),
             })),
@@ -466,7 +461,7 @@ defineExpose({ refresh: fetchUsers })
           v-model="filterText"
           icon="i-lucide-search"
           :placeholder="t('nuxtUiMongocamp.users.searchPlaceholder')"
-          size="sm"
+          :size="ui.controlSize"
           class="flex-1 max-w-xs"
           @input="onFilterInput"
         />
@@ -476,8 +471,7 @@ defineExpose({ refresh: fetchUsers })
         >
           <UButton
             icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
+            v-bind="ui.toolbarButton"
             :loading="loading"
             :aria-label="t('nuxtUiMongocamp.common.refresh')"
             @click="fetchUsers"
@@ -581,7 +575,7 @@ defineExpose({ refresh: fetchUsers })
     <UModal
       v-model:open="isDeleteModalOpen"
       :title="t('nuxtUiMongocamp.users.deleteUserTitle')"
-      :ui="{ footer: 'justify-end' }"
+      :ui="{ footer: ui.modal.footer }"
     >
       <template #body>
         <p>{{ t('nuxtUiMongocamp.users.confirmDelete', { userId: userToDelete }) }}</p>
@@ -589,7 +583,7 @@ defineExpose({ refresh: fetchUsers })
           v-if="deleteError"
           class="mt-3"
           color="error"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-circle-alert"
           :description="deleteError"
         />
@@ -597,14 +591,13 @@ defineExpose({ refresh: fetchUsers })
       <template #footer>
         <UButton
           :label="t('nuxtUiMongocamp.common.cancel')"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.dialogCancel"
           :disabled="deleting"
           @click="isDeleteModalOpen = false"
         />
         <UButton
           :label="t('nuxtUiMongocamp.common.delete')"
-          color="error"
+          v-bind="ui.dangerAction"
           :loading="deleting"
           @click="handleDeleteUser"
         />
@@ -615,7 +608,7 @@ defineExpose({ refresh: fetchUsers })
       v-model:open="isKeyModalOpen"
       :title="t('nuxtUiMongocamp.users.regenerateKeyTitle', { userId: keyUser })"
       :dismissible="!keyBusy"
-      :ui="{ footer: 'justify-end' }"
+      :ui="{ footer: ui.modal.footer }"
     >
       <template #body>
         <div
@@ -635,8 +628,7 @@ defineExpose({ refresh: fetchUsers })
             <UButton
               icon="i-lucide-copy"
               :label="t('nuxtUiMongocamp.common.copy')"
-              color="neutral"
-              variant="subtle"
+              v-bind="ui.secondaryAction"
               @click="copyNewApiKey"
             />
           </div>
@@ -647,7 +639,7 @@ defineExpose({ refresh: fetchUsers })
             v-if="keyError"
             class="mt-3"
             color="error"
-            variant="subtle"
+            :variant="ui.alert.variant"
             icon="i-lucide-circle-alert"
             :description="keyError"
           />
@@ -663,14 +655,13 @@ defineExpose({ refresh: fetchUsers })
         <template v-else>
           <UButton
             :label="t('nuxtUiMongocamp.common.cancel')"
-            color="neutral"
-            variant="ghost"
+            v-bind="ui.dialogCancel"
             :disabled="keyBusy"
             @click="isKeyModalOpen = false"
           />
           <UButton
             :label="t('nuxtUiMongocamp.account.regenerate')"
-            color="error"
+            v-bind="ui.dangerAction"
             icon="i-lucide-key-round"
             :loading="keyBusy"
             @click="handleRegenerateKey"
@@ -682,7 +673,7 @@ defineExpose({ refresh: fetchUsers })
     <USlideover
       v-model:open="isDetailOpen"
       :title="t('nuxtUiMongocamp.users.detailsTitle', { userId: detail?.user ?? '' })"
-      :ui="{ content: 'sm:max-w-xl' }"
+      :ui="{ content: ui.modal.md }"
     >
       <template #body>
         <div
@@ -693,7 +684,7 @@ defineExpose({ refresh: fetchUsers })
             <UBadge
               :label="detail.isAdmin ? t('nuxtUiMongocamp.users.roleAdmin') : t('nuxtUiMongocamp.users.roleUser')"
               :color="detail.isAdmin ? 'primary' : 'neutral'"
-              variant="subtle"
+              :variant="ui.badge.variant"
             />
           </div>
           <section class="flex flex-col gap-2">
@@ -709,7 +700,7 @@ defineExpose({ refresh: fetchUsers })
                 :key="role"
                 :label="role"
                 color="primary"
-                variant="subtle"
+                :variant="ui.badge.variant"
               />
             </div>
             <p

@@ -7,6 +7,7 @@ import { useI18n, useMongocampError, useMongocampJobs, useToast } from '#imports
 import { useMongocampAutoRefresh } from '../composables/useMongocampAutoRefresh'
 import { useMongocampAdminGate } from '../composables/useMongocampAdminGate'
 import { createListPagination } from '../utils/listPagination'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
   // reload the list every N seconds (at least 1; 0 = off). Pauses while the tab is hidden and slows down after failures.
@@ -26,6 +27,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { describeServerError } = useMongocampError()
 const { listJobs, listPossibleJobs, registerJob, updateJob, executeJob, deleteJob } = useMongocampJobs()
 const toast = useToast()
@@ -277,8 +279,7 @@ function withTooltip(text: string, node: ReturnType<typeof h>) {
 function sortHeader(column: Column<JobInformation>, label: string) {
   const isSorted = column.getIsSorted()
   return h(UButton, {
-    color: 'neutral',
-    variant: 'ghost',
+    ...ui.value.sortHeader,
     label,
     icon: isSorted === 'asc'
       ? 'i-lucide-arrow-up-narrow-wide'
@@ -321,26 +322,21 @@ const columns = computed<TableColumn<JobInformation>[]>(() => [
       return h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, [
         withTooltip(t('nuxtUiMongocamp.jobs.executeNowTooltip'), h(UButton, {
           'icon': 'i-lucide-play',
-          'color': 'neutral',
-          'variant': 'ghost',
-          'size': 'sm',
+          ...ui.value.iconButton,
           'aria-label': t('nuxtUiMongocamp.jobs.executeNowTooltip'),
           'loading': executingJobs.value.has(key),
           'onClick': () => handleExecuteJob(row.original.group, row.original.name),
         })),
         withTooltip(t('nuxtUiMongocamp.jobs.editJobTooltip'), h(UButton, {
           'icon': 'i-lucide-pencil',
-          'color': 'neutral',
-          'variant': 'ghost',
-          'size': 'sm',
+          ...ui.value.iconButton,
           'aria-label': t('nuxtUiMongocamp.jobs.editJobTooltip'),
           'onClick': () => openEdit(row.original),
         })),
         withTooltip(t('nuxtUiMongocamp.jobs.deleteJobTooltip'), h(UButton, {
           'icon': 'i-lucide-trash-2',
+          ...ui.value.iconButton,
           'color': 'error',
-          'variant': 'ghost',
-          'size': 'sm',
           'aria-label': t('nuxtUiMongocamp.jobs.deleteJobTooltip'),
           'onClick': () => confirmDelete(row.original.group, row.original.name),
         })),
@@ -384,8 +380,7 @@ defineExpose({ refresh: fetchJobs })
         >
           <UButton
             icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
+            v-bind="ui.toolbarButton"
             :loading="loading"
             :aria-label="t('nuxtUiMongocamp.common.refresh')"
             @click="fetchJobs"
@@ -477,7 +472,7 @@ defineExpose({ refresh: fetchJobs })
     <UModal
       v-model:open="isDeleteModalOpen"
       :title="t('nuxtUiMongocamp.jobs.deleteJobTitle')"
-      :ui="{ footer: 'justify-end' }"
+      :ui="{ footer: ui.modal.footer }"
     >
       <template #body>
         <p>{{ t('nuxtUiMongocamp.jobs.confirmDelete', { name: jobToDelete.name }) }}</p>
@@ -485,7 +480,7 @@ defineExpose({ refresh: fetchJobs })
           v-if="deleteError"
           class="mt-3"
           color="error"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-circle-alert"
           :description="deleteError"
         />
@@ -493,14 +488,13 @@ defineExpose({ refresh: fetchJobs })
       <template #footer>
         <UButton
           :label="t('nuxtUiMongocamp.common.cancel')"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.dialogCancel"
           :disabled="deleting"
           @click="isDeleteModalOpen = false"
         />
         <UButton
           :label="t('nuxtUiMongocamp.common.delete')"
-          color="error"
+          v-bind="ui.dangerAction"
           icon="i-lucide-trash-2"
           :loading="deleting"
           @click="handleDeleteJob"

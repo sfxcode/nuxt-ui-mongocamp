@@ -5,6 +5,7 @@ import { useMongocampExportAll } from '../composables/useMongocampExportAll'
 import type { ExportResult } from '../composables/useMongocampExportAll'
 import { formatBytes } from '../utils/formatBytes'
 import type { ExportFormat } from '../utils/exportDocuments'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 // Exports every document of a collection — or every one a filter matches — as JSON, NDJSON or CSV, not only the page on
 // screen. The server streams the file (no document cap). A dialog without trigger: the parent owns `v-model:open`. It shows
@@ -22,6 +23,7 @@ const props = defineProps<{
 const isOpen = defineModel<boolean>('open', { default: false })
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { describeServerError } = useMongocampError()
 const { exportCollection } = useMongocampExportAll()
 
@@ -95,7 +97,7 @@ function cancel() {
   <UModal
     v-model:open="isOpen"
     :title="t('nuxtUiMongocamp.exportAll.title')"
-    :ui="{ content: 'mongocamp-export-all', footer: 'justify-end' }"
+    :ui="{ content: 'mongocamp-export-all', footer: ui.modal.footer }"
   >
     <template #body>
       <div
@@ -159,7 +161,7 @@ function cancel() {
           <UAlert
             v-if="result.incomplete"
             color="warning"
-            variant="subtle"
+            :variant="ui.alert.variant"
             icon="i-lucide-circle-alert"
             :title="t('nuxtUiMongocamp.exportAll.incomplete', { file: result.filename })"
             data-test="export-incomplete"
@@ -167,7 +169,7 @@ function cancel() {
           <UAlert
             v-else
             color="success"
-            variant="subtle"
+            :variant="ui.alert.variant"
             icon="i-lucide-circle-check"
             :title="result.documents === undefined ? t('nuxtUiMongocamp.exportAll.doneSize', { size: formatBytes(result.bytes), file: result.filename }) : t('nuxtUiMongocamp.exportAll.done', { count: result.documents, file: result.filename }, result.documents)"
           />
@@ -186,16 +188,14 @@ function cancel() {
       <template v-else-if="step === 'done'">
         <UButton
           :label="t('nuxtUiMongocamp.exportAll.close')"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.dialogCancel"
           @click="isOpen = false"
         />
       </template>
       <template v-else>
         <UButton
           :label="t('nuxtUiMongocamp.common.cancel')"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.dialogCancel"
           @click="isOpen = false"
         />
         <UButton

@@ -8,6 +8,7 @@ import type { ServerOverview } from '../composables/useMongocampServerOverview'
 import { formatBytes } from '../utils/formatBytes'
 import { BYTE_METRICS, nextJobs, overviewTotals, rankCollections, RANK_METRICS, shareSlices } from '../utils/serverOverview'
 import type { RankBy } from '../utils/serverOverview'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 // What an admin wants to see first: how much the server holds and where. Stat cards, the biggest collections (a chart and a
 // ranked list that links to each collection), the share of storage, the databases, the cluster and the next scheduled jobs.
@@ -40,6 +41,7 @@ const props = withDefaults(defineProps<{
 })
 
 const { t, locale } = useI18n()
+const ui = useMongocampUi()
 const paths = useMongocampPaths()
 const { loadOverview } = useMongocampServerOverview()
 
@@ -155,8 +157,7 @@ defineExpose({ refresh: () => load() })
         <UButton
           v-if="!hideRefresh"
           icon="i-lucide-refresh-cw"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.toolbarButton"
           :loading="loading"
           :aria-label="t('nuxtUiMongocamp.common.refresh')"
           @click="load()"
@@ -169,7 +170,7 @@ defineExpose({ refresh: () => load() })
       v-for="part in failedParts"
       :key="part"
       color="warning"
-      variant="subtle"
+      :variant="ui.alert.variant"
       icon="i-lucide-triangle-alert"
       :description="t(`nuxtUiMongocamp.serverOverview.error${part.charAt(0).toUpperCase()}${part.slice(1)}`)"
       data-test="overview-error"
@@ -277,7 +278,7 @@ defineExpose({ refresh: () => load() })
               <USelect
                 v-model="rankBy"
                 :items="metricItems"
-                size="sm"
+                :size="ui.controlSize"
                 class="w-60"
                 :aria-label="t('nuxtUiMongocamp.serverOverview.rankBy')"
               />
@@ -328,9 +329,7 @@ defineExpose({ refresh: () => load() })
               <span class="tabular-nums text-dimmed">{{ formatMetric(collection[rankBy]) }}</span>
               <UButton
                 icon="i-lucide-table"
-                color="neutral"
-                variant="ghost"
-                size="xs"
+                v-bind="ui.compactButton"
                 :to="`${dataPath ?? paths.collections}/${collection.name}/data`"
                 :aria-label="t('nuxtUiMongocamp.serverOverview.openData', { name: collection.name })"
               />
@@ -390,7 +389,7 @@ defineExpose({ refresh: () => load() })
                   v-if="database.empty"
                   :label="t('nuxtUiMongocamp.serverOverview.databaseEmpty')"
                   color="neutral"
-                  variant="subtle"
+                  :variant="ui.badge.variant"
                   size="sm"
                 />
                 <span class="tabular-nums text-dimmed">{{ formatBytes(database.sizeOnDisk) }}</span>
@@ -417,14 +416,14 @@ defineExpose({ refresh: () => load() })
                 v-if="member.coordinator"
                 :label="t('nuxtUiMongocamp.serverOverview.coordinator')"
                 color="primary"
-                variant="subtle"
+                :variant="ui.badge.variant"
                 size="sm"
               />
               <UBadge
                 v-if="member.siteMaster"
                 :label="t('nuxtUiMongocamp.serverOverview.siteMaster')"
                 color="info"
-                variant="subtle"
+                :variant="ui.badge.variant"
                 size="sm"
               />
             </li>

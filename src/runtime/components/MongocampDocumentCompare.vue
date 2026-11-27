@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from '#imports'
 import { compareDocuments, compareText } from '../utils/documentCompare'
 import type { CompareStatus } from '../utils/documentCompare'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
   left: unknown
@@ -18,6 +19,7 @@ const props = withDefaults(defineProps<{
 const onlyDifferences = defineModel<boolean>('onlyDifferences', { default: false })
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 
 const result = computed(() => compareDocuments(props.left, props.right))
 const visibleRows = computed(() => onlyDifferences.value ? result.value.rows.filter(r => r.status !== 'same') : result.value.rows)
@@ -47,7 +49,7 @@ const statusLabel = (status: CompareStatus) => t(`nuxtUiMongocamp.documentCompar
           v-for="status in (['changed', 'added', 'removed', 'same'] as CompareStatus[])"
           :key="status"
           :color="STATUS[status].color"
-          variant="subtle"
+          :variant="ui.badge.variant"
           :icon="STATUS[status].icon"
           :label="`${result.counts[status]} ${statusLabel(status)}`"
         />
@@ -62,7 +64,7 @@ const statusLabel = (status: CompareStatus) => t(`nuxtUiMongocamp.documentCompar
     <UAlert
       v-if="result.truncated"
       color="warning"
-      variant="subtle"
+      :variant="ui.alert.variant"
       icon="i-lucide-triangle-alert"
       :title="t('nuxtUiMongocamp.documentCompare.truncated')"
     />
@@ -137,7 +139,7 @@ const statusLabel = (status: CompareStatus) => t(`nuxtUiMongocamp.documentCompar
             <td class="p-2 align-top">
               <UBadge
                 :color="STATUS[row.status].color"
-                variant="subtle"
+                :variant="ui.badge.variant"
                 :label="statusLabel(row.status)"
               />
             </td>

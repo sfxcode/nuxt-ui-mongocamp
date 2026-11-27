@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n, useMongocampError } from '#imports'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
   // the exact text the user has to type, e.g. the collection name
@@ -19,6 +20,7 @@ const props = withDefaults(defineProps<{
 const open = defineModel<boolean>('open', { default: false })
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { describeServerError } = useMongocampError()
 
 const typed = ref('')
@@ -62,7 +64,7 @@ async function handleConfirm() {
     v-model:open="open"
     :title="title"
     :dismissible="!busy"
-    :ui="{ content: 'mongocamp-confirm-by-name', footer: 'justify-end' }"
+    :ui="{ content: 'mongocamp-confirm-by-name', footer: ui.modal.footer }"
   >
     <template #body>
       <p>{{ description }}</p>
@@ -83,7 +85,7 @@ async function handleConfirm() {
         v-if="error"
         class="mt-3"
         color="error"
-        variant="subtle"
+        :variant="ui.alert.variant"
         icon="i-lucide-circle-alert"
         :description="error"
       />
@@ -91,8 +93,7 @@ async function handleConfirm() {
     <template #footer>
       <UButton
         :label="t('nuxtUiMongocamp.common.cancel')"
-        color="neutral"
-        variant="ghost"
+        v-bind="ui.dialogCancel"
         :disabled="busy"
         @click="close"
       />

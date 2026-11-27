@@ -34,6 +34,7 @@ import MongocampQueryBar from './MongocampQueryBar.vue'
 import MongocampExportAll from './MongocampExportAll.vue'
 import MongocampCollectionCharts from './MongocampCollectionCharts.vue'
 import { isFilterTooLong } from '../utils/requestLimits'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
   collectionName: string
@@ -72,6 +73,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const paths = useMongocampPaths()
 const { documentApi } = useMongocampClientApi()
 const { pagination, total } = useMongocampCollection()
@@ -311,9 +313,7 @@ function makeActionsColumn(): TableColumn<Row> {
         if (fileId) {
           buttons.push(withTooltip(t('nuxtUiMongocamp.collectionData.downloadFileTooltip'), h(UButton, {
             'icon': 'i-lucide-download',
-            'color': 'neutral',
-            'variant': 'ghost',
-            'size': 'sm',
+            ...ui.value.iconButton,
             'aria-label': t('nuxtUiMongocamp.collectionData.downloadFileTooltip'),
             'loading': downloadingFileIds.value.has(fileId),
             'onClick': () => downloadFile(props.collectionName, fileId),
@@ -322,9 +322,7 @@ function makeActionsColumn(): TableColumn<Row> {
       }
       buttons.push(withTooltip(t('nuxtUiMongocamp.collectionData.viewDocumentTooltip'), h(UButton, {
         'icon': 'i-lucide-eye',
-        'color': 'neutral',
-        'variant': 'ghost',
-        'size': 'sm',
+        ...ui.value.iconButton,
         'aria-label': t('nuxtUiMongocamp.collectionData.viewDocumentTooltip'),
         'onClick': () => openView(row.original),
       })))
@@ -332,17 +330,14 @@ function makeActionsColumn(): TableColumn<Row> {
       buttons.push(
         withTooltip(t('nuxtUiMongocamp.collectionData.editDocumentTooltip'), h(UButton, {
           'icon': 'i-lucide-pencil',
-          'color': 'neutral',
-          'variant': 'ghost',
-          'size': 'sm',
+          ...ui.value.iconButton,
           'aria-label': t('nuxtUiMongocamp.collectionData.editDocumentTooltip'),
           'onClick': () => openEdit(row.original),
         })),
         withTooltip(t('nuxtUiMongocamp.collectionData.deleteDocumentTooltip'), h(UButton, {
           'icon': 'i-lucide-trash-2',
+          ...ui.value.iconButton,
           'color': 'error',
-          'variant': 'ghost',
-          'size': 'sm',
           'aria-label': t('nuxtUiMongocamp.collectionData.deleteDocumentTooltip'),
           'onClick': () => confirmDelete(row.original),
         })),
@@ -355,8 +350,7 @@ function makeActionsColumn(): TableColumn<Row> {
 function sortHeader(column: Column<Row>, label: string) {
   const isSorted = column.getIsSorted()
   return h(UButton, {
-    color: 'neutral',
-    variant: 'ghost',
+    ...ui.value.sortHeader,
     label,
     icon: isSorted === 'asc'
       ? 'i-lucide-arrow-up-narrow-wide'
@@ -419,9 +413,7 @@ function columnHeader(column: Column<Row>, key: string) {
     }, {
       default: () => h(UButton, {
         'icon': 'i-lucide-list-tree',
-        'color': 'neutral',
-        'variant': 'ghost',
-        'size': 'xs',
+        ...ui.value.compactButton,
         'aria-label': label,
         'loading': indexing.value.has(key),
       }),
@@ -632,9 +624,7 @@ function makeCell(key: string, type: string) {
       const viewLabel = Array.isArray(raw) ? t('nuxtUiMongocamp.collectionData.viewArray') : t('nuxtUiMongocamp.collectionData.viewObject')
       return withTooltip(viewLabel, h(UButton, {
         'icon': Array.isArray(raw) ? 'i-lucide-list' : 'i-lucide-braces',
-        'color': 'neutral',
-        'variant': 'ghost',
-        'size': 'xs',
+        ...ui.value.compactButton,
         'aria-label': viewLabel,
         'onClick': () => openDetail(raw),
       }))
@@ -1068,7 +1058,7 @@ defineExpose({ refresh: init })
         v-model="filterText"
         icon="i-lucide-search"
         :placeholder="t('nuxtUiMongocamp.collectionData.filterPlaceholder')"
-        size="sm"
+        :size="ui.controlSize"
         class="flex-1 max-w-xs"
         :disabled="filterableColumns.length === 0"
         @input="onFilterInput"
@@ -1086,9 +1076,7 @@ defineExpose({ refresh: init })
         >
           <UButton
             icon="i-lucide-upload"
-            color="primary"
-            variant="ghost"
-            size="sm"
+            v-bind="{ ...ui.iconButton, color: 'primary' }"
             :loading="uploading"
             :aria-label="t('nuxtUiMongocamp.collectionData.uploadFileTooltip')"
             @click="openFilePicker"
@@ -1100,9 +1088,7 @@ defineExpose({ refresh: init })
         >
           <UButton
             icon="i-lucide-plus"
-            color="primary"
-            variant="ghost"
-            size="sm"
+            v-bind="{ ...ui.iconButton, color: 'primary' }"
             :aria-label="t('nuxtUiMongocamp.collectionData.insertDocumentTooltip')"
             @click="openInsert"
           />
@@ -1124,8 +1110,7 @@ defineExpose({ refresh: init })
         >
           <UButton
             icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
+            v-bind="ui.toolbarButton"
             :loading="loading"
             :aria-label="t('nuxtUiMongocamp.collectionData.reloadTooltip')"
             @click="init"
@@ -1152,9 +1137,7 @@ defineExpose({ refresh: init })
         <UDropdownMenu :items="columnMenuItems">
           <UButton
             icon="i-lucide-columns-3"
-            color="neutral"
-            variant="ghost"
-            size="sm"
+            v-bind="ui.iconButton"
             :disabled="dataColumnKeys.length === 0"
             :aria-label="t('nuxtUiMongocamp.collectionData.columnsTooltip')"
           />
@@ -1162,9 +1145,7 @@ defineExpose({ refresh: init })
         <UButton
           v-if="aggregatePath && !isBucketCollection(collectionName)"
           icon="i-lucide-sigma"
-          color="neutral"
-          variant="ghost"
-          size="sm"
+          v-bind="ui.iconButton"
           :disabled="chartFilterTooLong"
           :to="{ path: `${aggregatePath}/${collectionName}/aggregate`, query: chartFilter ? { filter: chartFilter } : {} }"
           :aria-label="t('nuxtUiMongocamp.collectionData.aggregateTooltip')"
@@ -1173,9 +1154,7 @@ defineExpose({ refresh: init })
         <UButton
           v-if="!isBucketCollection(collectionName)"
           icon="i-lucide-chart-column"
-          color="neutral"
-          variant="ghost"
-          size="sm"
+          v-bind="ui.iconButton"
           :disabled="chartFields.length === 0 || documents.length === 0"
           :aria-label="t('nuxtUiMongocamp.collectionData.chartTooltip')"
           @click="openChart"
@@ -1183,9 +1162,7 @@ defineExpose({ refresh: init })
         <UDropdownMenu :items="exportMenuItems">
           <UButton
             icon="i-lucide-download"
-            color="neutral"
-            variant="ghost"
-            size="sm"
+            v-bind="ui.iconButton"
             :disabled="documents.length === 0"
             :aria-label="t('nuxtUiMongocamp.collectionData.exportTooltip')"
           />
@@ -1193,7 +1170,7 @@ defineExpose({ refresh: init })
         <USelect
           v-model="pagination.pageSize"
           :items="pageSizeOptions"
-          size="sm"
+          :size="ui.controlSize"
           class="w-20"
           :aria-label="t('nuxtUiMongocamp.collectionData.pageSizeLabel')"
           @update:model-value="onPageSizeChange"
@@ -1243,9 +1220,7 @@ defineExpose({ refresh: init })
         <UButton
           v-if="compareRows.length === 2"
           icon="i-lucide-git-compare"
-          color="neutral"
-          variant="subtle"
-          size="sm"
+          v-bind="{ ...ui.secondaryAction, size: ui.controlSize }"
           :label="t('nuxtUiMongocamp.bulk.compareSelected')"
           data-testid="compare-selected"
           @click="openCompare"
@@ -1253,9 +1228,7 @@ defineExpose({ refresh: init })
         <UButton
           v-if="editableFields.length > 0"
           icon="i-lucide-pencil"
-          color="neutral"
-          variant="subtle"
-          size="sm"
+          v-bind="{ ...ui.secondaryAction, size: ui.controlSize }"
           :label="t('nuxtUiMongocamp.bulk.editSelected')"
           @click="openBulkEdit"
         />
@@ -1305,7 +1278,7 @@ defineExpose({ refresh: init })
     <UModal
       v-model:open="chartOpen"
       :title="t('nuxtUiMongocamp.collectionData.chartTitle')"
-      :ui="{ content: 'sm:max-w-3xl' }"
+      :ui="{ content: ui.modal.lg }"
     >
       <template #body>
         <div
@@ -1326,7 +1299,7 @@ defineExpose({ refresh: init })
           <UAlert
             v-if="chartFilterTooLong"
             color="warning"
-            variant="subtle"
+            :variant="ui.alert.variant"
             icon="i-lucide-triangle-alert"
             :description="t('nuxtUiMongocamp.collectionData.chartTooLong')"
             data-test="chart-too-long"
@@ -1344,7 +1317,7 @@ defineExpose({ refresh: init })
     <UModal
       v-model:open="compareOpen"
       :title="t('nuxtUiMongocamp.documentCompare.title')"
-      :ui="{ content: 'sm:max-w-5xl' }"
+      :ui="{ content: ui.modal.xl }"
     >
       <template #body>
         <p
@@ -1376,7 +1349,7 @@ defineExpose({ refresh: init })
     <USlideover
       v-model:open="viewOpen"
       :title="t('nuxtUiMongocamp.collectionData.viewDocumentTitle')"
-      :ui="{ content: 'sm:max-w-xl' }"
+      :ui="{ content: ui.modal.md }"
     >
       <template #body>
         <MongocampDocumentView :document="viewDoc" />
@@ -1395,7 +1368,7 @@ defineExpose({ refresh: init })
     <UModal
       v-model:open="isEditModalOpen"
       :title="editMode === 'insert' ? t('nuxtUiMongocamp.collectionData.insertDocumentTitle') : t('nuxtUiMongocamp.collectionData.editDocumentTitle')"
-      :ui="{ footer: 'justify-end' }"
+      :ui="{ footer: ui.modal.footer }"
     >
       <template #body>
         <FUAutoForm
@@ -1425,8 +1398,7 @@ defineExpose({ refresh: init })
       >
         <UButton
           :label="t('nuxtUiMongocamp.common.cancel')"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.dialogCancel"
           @click="isEditModalOpen = false"
         />
         <UButton
@@ -1440,7 +1412,7 @@ defineExpose({ refresh: init })
     <UModal
       v-model:open="isDeleteModalOpen"
       :title="t('nuxtUiMongocamp.collectionData.deleteDocumentTitle')"
-      :ui="{ footer: 'justify-end' }"
+      :ui="{ footer: ui.modal.footer }"
     >
       <template #body>
         <p>{{ t('nuxtUiMongocamp.collectionData.confirmDeleteDocument') }}</p>
@@ -1454,13 +1426,12 @@ defineExpose({ refresh: init })
       <template #footer>
         <UButton
           :label="t('nuxtUiMongocamp.common.cancel')"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.dialogCancel"
           @click="isDeleteModalOpen = false"
         />
         <UButton
           :label="t('nuxtUiMongocamp.common.delete')"
-          color="error"
+          v-bind="ui.dangerAction"
           icon="i-lucide-trash-2"
           @click="handleDelete"
         />

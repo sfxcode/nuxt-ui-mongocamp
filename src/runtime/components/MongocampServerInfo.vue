@@ -6,6 +6,7 @@ import type { Capabilities, SystemStats } from '@sfxcode/nuxt-mongocamp-server'
 import { useMongocampAutoRefresh } from '../composables/useMongocampAutoRefresh'
 import { formatBytes } from '../utils/formatBytes'
 import { connectionUsage, formatCount, formatUptime, OP_COUNTER_KEYS } from '../utils/serverInfo'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
   /** Hide the "Server information" heading. */
@@ -27,6 +28,7 @@ const props = withDefaults(defineProps<{
 })
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { $mongocampVersion } = useNuxtApp()
 const { getServerInfo, getStats, getCapabilities } = useMongocampSystem()
 
@@ -127,8 +129,7 @@ defineExpose({ refresh })
       >
         <UButton
           icon="i-lucide-refresh-cw"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.toolbarButton"
           :loading="loading"
           :aria-label="t('nuxtUiMongocamp.common.refresh')"
           @click="refresh"
@@ -139,21 +140,21 @@ defineExpose({ refresh })
     <UAlert
       v-if="failed.info"
       color="warning"
-      variant="subtle"
+      :variant="ui.alert.variant"
       data-testid="info-failed"
       :description="t('nuxtUiMongocamp.serverInfo.partFailed', { part: t('nuxtUiMongocamp.serverInfo.partInfo') })"
     />
     <UAlert
       v-if="failed.stats && !hideStats"
       color="warning"
-      variant="subtle"
+      :variant="ui.alert.variant"
       data-testid="stats-failed"
       :description="t('nuxtUiMongocamp.serverInfo.partFailed', { part: t('nuxtUiMongocamp.serverInfo.partStats') })"
     />
     <UAlert
       v-if="failed.capabilities && !hideCapabilities"
       color="warning"
-      variant="subtle"
+      :variant="ui.alert.variant"
       data-testid="capabilities-failed"
       :description="t('nuxtUiMongocamp.serverInfo.partFailed', { part: t('nuxtUiMongocamp.serverInfo.partCapabilities') })"
     />
@@ -211,7 +212,7 @@ defineExpose({ refresh })
             <UBadge
               :label="stats.replicaSet.state"
               color="neutral"
-              variant="subtle"
+              :variant="ui.badge.variant"
             />
             <span class="text-dimmed">{{ t('nuxtUiMongocamp.serverInfo.replicaMembers', { healthy: stats.replicaSet.healthyMembers, count: stats.replicaSet.memberCount }) }}</span>
           </dd>
@@ -226,7 +227,7 @@ defineExpose({ refresh })
       <UAlert
         v-if="stats.partial"
         color="info"
-        variant="subtle"
+        :variant="ui.alert.variant"
         data-testid="stats-partial"
         :description="t('nuxtUiMongocamp.serverInfo.partialNote')"
       />
@@ -304,7 +305,7 @@ defineExpose({ refresh })
     <UAlert
       v-if="olderServer && !hideCapabilities"
       color="neutral"
-      variant="subtle"
+      :variant="ui.alert.variant"
       data-testid="older-server"
       :description="t('nuxtUiMongocamp.serverInfo.olderServer')"
     />
@@ -326,7 +327,7 @@ defineExpose({ refresh })
               :key="feature"
               :label="feature"
               color="primary"
-              variant="subtle"
+              :variant="ui.badge.variant"
             />
           </div>
         </div>
@@ -366,7 +367,7 @@ defineExpose({ refresh })
               :key="stage"
               :label="stage"
               color="error"
-              variant="subtle"
+              :variant="ui.badge.variant"
               class="font-mono"
             />
           </div>

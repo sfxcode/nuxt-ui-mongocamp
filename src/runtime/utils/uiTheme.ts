@@ -20,8 +20,10 @@ export interface MongocampUiTheme {
   controlSize: ControlSize
   /** Reload and other buttons in a component's own toolbar. */
   toolbarButton: ButtonStyle
-  /** Icon buttons in table rows (details, edit, delete — a delete keeps its `error` colour). */
-  rowAction: ButtonStyle
+  /** Small icon buttons: table row actions (a delete keeps its `error` colour) and toolbar icons. */
+  iconButton: ButtonStyle
+  /** The sortable column headers of tables. */
+  sortHeader: ButtonStyle
   /** Cancel, close and back in dialog footers. */
   dialogCancel: ButtonStyle
   /** The confirming button of an irreversible action (delete, regenerate). */
@@ -48,7 +50,8 @@ export type MongocampUiThemeInput = {
 export const DEFAULT_UI: MongocampUiTheme = {
   controlSize: 'sm',
   toolbarButton: { color: 'neutral', variant: 'ghost' },
-  rowAction: { color: 'neutral', variant: 'ghost', size: 'sm' },
+  iconButton: { color: 'neutral', variant: 'ghost', size: 'sm' },
+  sortHeader: { color: 'neutral', variant: 'ghost' },
   dialogCancel: { color: 'neutral', variant: 'ghost' },
   dangerAction: { color: 'error' },
   secondaryAction: { color: 'neutral', variant: 'subtle' },

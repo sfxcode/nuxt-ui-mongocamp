@@ -13,6 +13,7 @@ import { shortenLabel } from '../utils/chartData'
 import { downloadTextFile } from '../utils/exportRows'
 import type { FieldStatistic, SampleAnalysis, ValueKind } from '../utils/analyzeSamples'
 import { FULL_ANALYSIS_MAX_DOCUMENTS, statisticsFromSchemaAnalysis } from '../utils/schemaAnalysis'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
   collectionName: string
@@ -22,6 +23,7 @@ const props = withDefaults(defineProps<{
 })
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { collectionApi, documentApi } = useMongocampClientApi()
 const { schemaFromSamples, schemaToTsInterface } = useMongocampSchema()
 const { sampleDocuments, describeAggregationError } = useMongocampAggregation()
@@ -152,7 +154,7 @@ const schemaTableColumns = computed<TableColumn<SchemaRow>[]>(() => [
       h(UBadge, {
         label: row.original.type,
         color: TYPE_COLORS[row.original.type] ?? 'neutral',
-        variant: 'subtle',
+        variant: ui.value.badge.variant,
       }),
   },
   {
@@ -275,7 +277,7 @@ const statsColumns = computed<TableColumn<FieldStatistic>[]>(() => [
       h(UBadge, {
         label: row.original.types.length > 1 ? `${type} ${percent(count / row.original.present)}` : type,
         color: KIND_COLORS[type] ?? 'neutral',
-        variant: 'subtle',
+        variant: ui.value.badge.variant,
         size: 'sm',
       }),
     )),
@@ -386,7 +388,7 @@ defineExpose({ refresh: fetchInfo })
             <span class="font-semibold">{{ schemaTitle }}</span>
             <UBadge
               :label="t('nuxtUiMongocamp.collectionInfos.fieldsCount', { count: schemaRows.length })"
-              variant="subtle"
+              :variant="ui.badge.variant"
               color="neutral"
               size="sm"
             />
@@ -395,17 +397,13 @@ defineExpose({ refresh: fetchInfo })
             <UButton
               icon="i-lucide-file-json"
               :label="t('nuxtUiMongocamp.collectionInfos.jsonSchema')"
-              color="neutral"
-              variant="ghost"
-              size="sm"
+              v-bind="ui.iconButton"
               @click="openJsonSchema"
             />
             <UButton
               icon="i-lucide-copy"
               :label="t('nuxtUiMongocamp.collectionInfos.copyAsTs')"
-              color="neutral"
-              variant="ghost"
-              size="sm"
+              v-bind="ui.iconButton"
               @click="copySchemaAsTs"
             />
           </div>
@@ -456,7 +454,7 @@ defineExpose({ refresh: fetchInfo })
             <UBadge
               v-if="statsAnalysis"
               :label="statsMode === 'server' ? t('nuxtUiMongocamp.collectionInfos.statsAnalysed', { count: statsAnalysis.sampled }) : t('nuxtUiMongocamp.collectionInfos.statsSampled', { sampled: statsAnalysis.sampled, total: info.count })"
-              variant="subtle"
+              :variant="ui.badge.variant"
               color="neutral"
               size="sm"
             />
@@ -465,16 +463,14 @@ defineExpose({ refresh: fetchInfo })
             <USelect
               v-model="statsSampleSize"
               :items="STATS_SAMPLE_SIZES"
-              size="sm"
+              :size="ui.controlSize"
               class="w-24"
               :aria-label="t('nuxtUiMongocamp.collectionInfos.statsSampleSize')"
             />
             <UButton
               icon="i-lucide-activity"
               :label="t('nuxtUiMongocamp.collectionInfos.statsAnalyze')"
-              color="neutral"
-              variant="subtle"
-              size="sm"
+              v-bind="{ ...ui.secondaryAction, size: ui.controlSize }"
               :loading="statsLoading && statsMode === 'sample'"
               :disabled="statsLoading"
               @click="analyzeFields"
@@ -503,7 +499,7 @@ defineExpose({ refresh: fetchInfo })
       <UAlert
         v-if="statsError"
         color="error"
-        variant="subtle"
+        :variant="ui.alert.variant"
         icon="i-lucide-circle-alert"
         :title="t('nuxtUiMongocamp.collectionInfos.statsFailed')"
         :description="statsError.message"
@@ -513,15 +509,13 @@ defineExpose({ refresh: fetchInfo })
             v-if="statsError.kind === 'unauthorized'"
             :label="t('nuxtUiMongocamp.errors.loginAgain')"
             to="/"
-            color="error"
-            variant="subtle"
+            v-bind="{ ...ui.alertAction, color: 'error' }"
             icon="i-lucide-log-in"
           />
           <UButton
             v-else
             :label="t('nuxtUiMongocamp.common.retry')"
-            color="error"
-            variant="subtle"
+            v-bind="{ ...ui.alertAction, color: 'error' }"
             icon="i-lucide-refresh-cw"
             @click="retryStats"
           />
@@ -567,7 +561,7 @@ defineExpose({ refresh: fetchInfo })
     <UModal
       v-model:open="isSchemaOpen"
       :title="t('nuxtUiMongocamp.collectionInfos.jsonSchemaTitle', { name: collectionName })"
-      :ui="{ content: 'sm:max-w-3xl', footer: 'justify-end' }"
+      :ui="{ content: ui.modal.lg, footer: ui.modal.footer }"
     >
       <template #body>
         <MongocampErrorAlert
@@ -595,8 +589,7 @@ defineExpose({ refresh: fetchInfo })
         <UButton
           icon="i-lucide-copy"
           :label="t('nuxtUiMongocamp.common.copy')"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.toolbarButton"
           :disabled="!schemaJson"
           @click="copyJsonSchema"
         />

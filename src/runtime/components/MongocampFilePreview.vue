@@ -6,6 +6,7 @@ import { useMongocampBucket } from '../composables/useMongocampBucket'
 import { useMongocampError } from '../composables/useMongocampError'
 import { canPreview, clipText, PREVIEW_LIMITS, prettyJson, previewKind } from '../utils/filePreview'
 import { formatBytes } from '../utils/formatBytes'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = defineProps<{
   bucketName: string
@@ -15,6 +16,7 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { default: false })
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { fetchFileBlob, downloadFile, downloadingFileIds } = useMongocampBucket()
 const { describeError } = useMongocampError()
 
@@ -105,7 +107,7 @@ onBeforeUnmount(() => {
         <UAlert
           v-else-if="error"
           color="error"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-circle-alert"
           :title="t('nuxtUiMongocamp.filePreview.failed')"
           :description="error"
@@ -114,7 +116,7 @@ onBeforeUnmount(() => {
         <UAlert
           v-else-if="kind === 'other'"
           color="neutral"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-file"
           :title="t('nuxtUiMongocamp.filePreview.noPreview')"
         />
@@ -122,7 +124,7 @@ onBeforeUnmount(() => {
         <UAlert
           v-else-if="tooLarge"
           color="neutral"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-file-warning"
           :title="t('nuxtUiMongocamp.filePreview.tooLarge', { max: limitLabel })"
         />
@@ -155,8 +157,7 @@ onBeforeUnmount(() => {
         <div class="flex justify-end">
           <UButton
             icon="i-lucide-download"
-            color="neutral"
-            variant="subtle"
+            v-bind="ui.secondaryAction"
             :label="t('nuxtUiMongocamp.filePreview.download')"
             :loading="downloadingFileIds.has(file.id)"
             @click="downloadFile(bucketName, file.id)"

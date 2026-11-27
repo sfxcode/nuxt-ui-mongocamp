@@ -4,6 +4,7 @@ import { useI18n, useMongocampError } from '#imports'
 import { useMongocampCollectionCopy } from '../composables/useMongocampCollectionCopy'
 import type { CopyResult } from '../composables/useMongocampCollectionCopy'
 import { backupName, canCopyCollection, MAX_COLLECTION_NAME_LENGTH, validateTargetName } from '../utils/collectionCopy'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 // Copies the documents of one collection into a NEW collection, **inside the database** (server 1.8.1, one request: no cap,
 // nothing is held in the browser). A dialog without trigger: the parent owns `v-model:open`. Grants, the schema and bucket
@@ -22,6 +23,7 @@ const emit = defineEmits<{
 const isOpen = defineModel<boolean>('open', { default: false })
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { describeServerError } = useMongocampError()
 const { copyCollection, backupCollection, listCollectionNames, countDocuments } = useMongocampCollectionCopy()
 
@@ -102,7 +104,7 @@ async function start(quick = false) {
     v-model:open="isOpen"
     :title="filter ? t('nuxtUiMongocamp.collectionCopy.titleFiltered', { source }) : t('nuxtUiMongocamp.collectionCopy.title', { source })"
     :dismissible="step !== 'running'"
-    :ui="{ content: 'mongocamp-collection-copy', footer: 'justify-end' }"
+    :ui="{ content: 'mongocamp-collection-copy', footer: ui.modal.footer }"
   >
     <template #body>
       <div
@@ -177,7 +179,7 @@ async function start(quick = false) {
       >
         <UAlert
           color="success"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-circle-check"
           :title="t('nuxtUiMongocamp.collectionCopy.doneTitle', { count: result?.count ?? 0, target: result?.target ?? targetName }, result?.count ?? 0)"
         />
@@ -196,16 +198,14 @@ async function start(quick = false) {
       <template v-else-if="step === 'done'">
         <UButton
           :label="t('nuxtUiMongocamp.collectionCopy.close')"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.dialogCancel"
           @click="isOpen = false"
         />
       </template>
       <template v-else>
         <UButton
           :label="t('nuxtUiMongocamp.common.cancel')"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.dialogCancel"
           @click="isOpen = false"
         />
         <UButton

@@ -9,6 +9,7 @@ import { runBulkDelete } from '../utils/bulkDelete'
 import { createSelectColumn } from '../utils/createSelectColumn'
 import { createListPagination } from '../utils/listPagination'
 import { useMongocampAdminGate } from '../composables/useMongocampAdminGate'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = defineProps<{
   grantsPath?: string
@@ -24,6 +25,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const paths = useMongocampPaths()
 const { listRoles, addRole, updateRole, deleteRole } = useMongocampAdmin()
 
@@ -251,8 +253,7 @@ function withTooltip(text: string, node: ReturnType<typeof h>) {
 function sortHeader(column: Column<Role>, label: string) {
   const isSorted = column.getIsSorted()
   return h(UButton, {
-    color: 'neutral',
-    variant: 'ghost',
+    ...ui.value.sortHeader,
     label,
     icon: isSorted === 'asc'
       ? 'i-lucide-arrow-up-narrow-wide'
@@ -277,7 +278,7 @@ const columns = computed<TableColumn<Role>[]>(() => [
       h(UBadge, {
         label: row.original.isAdmin ? t('nuxtUiMongocamp.common.admin') : t('nuxtUiMongocamp.common.standard'),
         color: row.original.isAdmin ? 'primary' : 'neutral',
-        variant: 'subtle',
+        variant: ui.value.badge.variant,
       }),
   },
   {
@@ -286,7 +287,7 @@ const columns = computed<TableColumn<Role>[]>(() => [
     cell: ({ row }) => {
       const count = row.original.collectionGrants?.length ?? 0
       return count
-        ? h(UBadge, { label: String(count), color: 'primary', variant: 'subtle' })
+        ? h(UBadge, { label: String(count), color: 'primary', variant: ui.value.badge.variant })
         : h('span', { class: 'text-dimmed' }, '—')
     },
   },
@@ -297,41 +298,32 @@ const columns = computed<TableColumn<Role>[]>(() => [
       h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, [
         withTooltip(t('nuxtUiMongocamp.roles.detailsTooltip'), h(UButton, {
           'icon': 'i-lucide-info',
-          'color': 'neutral',
-          'variant': 'ghost',
-          'size': 'sm',
+          ...ui.value.iconButton,
           'aria-label': t('nuxtUiMongocamp.roles.detailsTooltip'),
           'onClick': () => openDetail(row.original),
         })),
         withTooltip(t('nuxtUiMongocamp.roles.manageGrantsTooltip'), h(UButton, {
           'icon': 'i-lucide-key',
-          'color': 'neutral',
-          'variant': 'ghost',
-          'size': 'sm',
+          ...ui.value.iconButton,
           'aria-label': t('nuxtUiMongocamp.roles.manageGrantsTooltip'),
           'to': `${props.grantsPath || paths.roles}/${row.original.name}`,
         })),
         withTooltip(t('nuxtUiMongocamp.roles.editRoleTooltip'), h(UButton, {
           'icon': 'i-lucide-pencil',
-          'color': 'neutral',
-          'variant': 'ghost',
-          'size': 'sm',
+          ...ui.value.iconButton,
           'aria-label': t('nuxtUiMongocamp.roles.editRoleTooltip'),
           'onClick': () => openEdit(row.original),
         })),
         withTooltip(t('nuxtUiMongocamp.roles.cloneRoleTooltip'), h(UButton, {
           'icon': 'i-lucide-copy',
-          'color': 'neutral',
-          'variant': 'ghost',
-          'size': 'sm',
+          ...ui.value.iconButton,
           'aria-label': t('nuxtUiMongocamp.roles.cloneRoleTooltip'),
           'onClick': () => openClone(row.original),
         })),
         withTooltip(t('nuxtUiMongocamp.roles.deleteRoleTooltip'), h(UButton, {
           'icon': 'i-lucide-trash-2',
+          ...ui.value.iconButton,
           'color': 'error',
-          'variant': 'ghost',
-          'size': 'sm',
           'aria-label': t('nuxtUiMongocamp.roles.deleteRoleTooltip'),
           'onClick': () => confirmDelete(row.original.name),
         })),
@@ -372,7 +364,7 @@ defineExpose({ refresh: fetchRoles })
           v-model="filterText"
           icon="i-lucide-search"
           :placeholder="t('nuxtUiMongocamp.roles.searchPlaceholder')"
-          size="sm"
+          :size="ui.controlSize"
           class="flex-1 max-w-xs"
           @input="onFilterInput"
         />
@@ -382,8 +374,7 @@ defineExpose({ refresh: fetchRoles })
         >
           <UButton
             icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
+            v-bind="ui.toolbarButton"
             :loading="loading"
             :aria-label="t('nuxtUiMongocamp.common.refresh')"
             @click="fetchRoles"
@@ -502,7 +493,7 @@ defineExpose({ refresh: fetchRoles })
           v-if="cloneError"
           class="mt-3"
           color="error"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-circle-alert"
           :description="cloneError"
         />
@@ -513,7 +504,7 @@ defineExpose({ refresh: fetchRoles })
     <UModal
       v-model:open="isDeleteModalOpen"
       :title="t('nuxtUiMongocamp.roles.deleteRoleTitle')"
-      :ui="{ footer: 'justify-end' }"
+      :ui="{ footer: ui.modal.footer }"
     >
       <template #body>
         <p>{{ t('nuxtUiMongocamp.roles.confirmDelete', { roleName: roleToDelete }) }}</p>
@@ -521,7 +512,7 @@ defineExpose({ refresh: fetchRoles })
           v-if="deleteError"
           class="mt-3"
           color="error"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-circle-alert"
           :description="deleteError"
         />
@@ -529,14 +520,13 @@ defineExpose({ refresh: fetchRoles })
       <template #footer>
         <UButton
           :label="t('nuxtUiMongocamp.common.cancel')"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.dialogCancel"
           :disabled="deleting"
           @click="isDeleteModalOpen = false"
         />
         <UButton
           :label="t('nuxtUiMongocamp.common.delete')"
-          color="error"
+          v-bind="ui.dangerAction"
           :loading="deleting"
           @click="handleDeleteRole"
         />
@@ -546,7 +536,7 @@ defineExpose({ refresh: fetchRoles })
     <USlideover
       v-model:open="isDetailOpen"
       :title="t('nuxtUiMongocamp.roles.detailsTitle', { roleName: detail?.name ?? '' })"
-      :ui="{ content: 'sm:max-w-xl' }"
+      :ui="{ content: ui.modal.md }"
     >
       <template #body>
         <div
@@ -557,7 +547,7 @@ defineExpose({ refresh: fetchRoles })
             <UBadge
               :label="detail.isAdmin ? t('nuxtUiMongocamp.common.admin') : t('nuxtUiMongocamp.common.standard')"
               :color="detail.isAdmin ? 'primary' : 'neutral'"
-              variant="subtle"
+              :variant="ui.badge.variant"
             />
           </div>
           <section class="flex flex-col gap-2">

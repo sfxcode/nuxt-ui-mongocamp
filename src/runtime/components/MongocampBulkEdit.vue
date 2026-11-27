@@ -4,6 +4,7 @@ import { useI18n } from '#imports'
 import { coerceRow } from '../utils/importRows'
 import type { ImportColumnType } from '../utils/importRows'
 import type { BsonType } from '../utils/bsonTypes'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 // What the dialog offers as the type of the new value: the import types plus the exact numeric BSON types, so editing an int
 // field stays an int instead of becoming a long.
@@ -29,6 +30,7 @@ const emit = defineEmits<{
 const isOpen = defineModel<boolean>('open', { default: false })
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const field = ref('')
 const type = ref<EditType>('string')
 const text = ref('')
@@ -124,7 +126,7 @@ watch(() => props.saving, (now, before) => {
   <UModal
     v-model:open="isOpen"
     :title="t('nuxtUiMongocamp.bulk.editTitle', { count: selected }, selected)"
-    :ui="{ content: 'mongocamp-bulk-edit', footer: 'justify-end' }"
+    :ui="{ content: 'mongocamp-bulk-edit', footer: ui.modal.footer }"
   >
     <template #body>
       <div class="flex flex-col gap-3">
@@ -183,7 +185,7 @@ watch(() => props.saving, (now, before) => {
         <UAlert
           v-if="error"
           color="error"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-circle-alert"
           :description="error"
         />
@@ -192,8 +194,7 @@ watch(() => props.saving, (now, before) => {
     <template #footer>
       <UButton
         :label="t('nuxtUiMongocamp.common.cancel')"
-        color="neutral"
-        variant="ghost"
+        v-bind="ui.dialogCancel"
         :disabled="saving"
         @click="isOpen = false"
       />

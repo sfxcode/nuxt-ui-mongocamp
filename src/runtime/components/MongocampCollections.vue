@@ -7,6 +7,7 @@ import type { Column } from '@tanstack/vue-table'
 import { useI18n, useMongocampClientApi, useMongocampBucket, useMongocampCollectionNames, useMongocampRoles, useToast, useMongocampPaths } from '#imports'
 import useMongocampAdmin from '../composables/useMongocampAdmin'
 import { isProtectedCollection } from '../utils/collectionProtection'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
   infoPath?: string
@@ -36,6 +37,7 @@ interface CollectionRow {
 }
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const paths = useMongocampPaths()
 const sharedNames = useMongocampCollectionNames()
 const { collectionApi } = useMongocampClientApi()
@@ -158,8 +160,7 @@ async function runPending() {
 function sortHeader<T>(column: Column<T>, label: string) {
   const isSorted = column.getIsSorted()
   return h(UButton, {
-    color: 'neutral',
-    variant: 'ghost',
+    ...ui.value.sortHeader,
     label,
     icon: isSorted === 'asc'
       ? 'i-lucide-arrow-up-narrow-wide'
@@ -179,7 +180,7 @@ const columns = computed<TableColumn<CollectionRow>[]>(() => [
       h('div', { class: 'flex items-center gap-2' }, [
         h('span', row.original.name),
         isBucketCollection(row.original.name)
-          ? h(UBadge, { label: t('nuxtUiMongocamp.collections.bucketBadge'), color: 'neutral', variant: 'subtle', size: 'sm' })
+          ? h(UBadge, { label: t('nuxtUiMongocamp.collections.bucketBadge'), color: 'neutral', variant: ui.value.badge.variant, size: 'sm' })
           : null,
       ]),
   },
@@ -202,17 +203,13 @@ const columns = computed<TableColumn<CollectionRow>[]>(() => [
       const buttons = [
         withTooltip(t('nuxtUiMongocamp.collections.infoTooltip'), h(UButton, {
           'icon': 'i-lucide-info',
-          'color': 'neutral',
-          'variant': 'ghost',
-          'size': 'sm',
+          ...ui.value.iconButton,
           'aria-label': t('nuxtUiMongocamp.collections.infoTooltip'),
           'to': `${props.infoPath ?? paths.collections}/${row.original.name}`,
         })),
         withTooltip(t('nuxtUiMongocamp.collections.dataTooltip'), h(UButton, {
           'icon': 'i-lucide-table',
-          'color': 'neutral',
-          'variant': 'ghost',
-          'size': 'sm',
+          ...ui.value.iconButton,
           'aria-label': t('nuxtUiMongocamp.collections.dataTooltip'),
           'to': `${props.dataPath ?? paths.collections}/${row.original.name}/data`,
         })),
@@ -222,26 +219,22 @@ const columns = computed<TableColumn<CollectionRow>[]>(() => [
         buttons.push(
           withTooltip(t('nuxtUiMongocamp.collections.browseFilesTooltip'), h(UButton, {
             'icon': 'i-lucide-folder-open',
-            'color': 'neutral',
-            'variant': 'ghost',
-            'size': 'sm',
+            ...ui.value.iconButton,
             'aria-label': t('nuxtUiMongocamp.collections.browseFilesTooltip'),
             'to': `${props.bucketFilesPath ?? paths.buckets}/${bucketName}`,
           })),
           withTooltip(t('nuxtUiMongocamp.collections.clearBucketTooltip'), h(UButton, {
             'icon': 'i-lucide-eraser',
+            ...ui.value.iconButton,
             'color': 'warning',
-            'variant': 'ghost',
-            'size': 'sm',
             'aria-label': t('nuxtUiMongocamp.collections.clearBucketTooltip'),
             'loading': bucketActionInFlight.value.has(bucketName),
             'onClick': () => askToConfirm('clearBucket', bucketName),
           })),
           withTooltip(t('nuxtUiMongocamp.collections.deleteBucketTooltip'), h(UButton, {
             'icon': 'i-lucide-trash-2',
+            ...ui.value.iconButton,
             'color': 'error',
-            'variant': 'ghost',
-            'size': 'sm',
             'aria-label': t('nuxtUiMongocamp.collections.deleteBucketTooltip'),
             'loading': bucketActionInFlight.value.has(bucketName),
             'onClick': () => askToConfirm('deleteBucket', bucketName),
@@ -253,33 +246,27 @@ const columns = computed<TableColumn<CollectionRow>[]>(() => [
         buttons.push(
           withTooltip(t('nuxtUiMongocamp.collections.copyTooltip'), h(UButton, {
             'icon': 'i-lucide-copy',
-            'color': 'neutral',
-            'variant': 'ghost',
-            'size': 'sm',
+            ...ui.value.iconButton,
             'aria-label': t('nuxtUiMongocamp.collections.copyTooltip'),
             'onClick': () => openCopy(name),
           })),
           withTooltip(t('nuxtUiMongocamp.collections.renameTooltip'), h(UButton, {
             'icon': 'i-lucide-pencil',
-            'color': 'neutral',
-            'variant': 'ghost',
-            'size': 'sm',
+            ...ui.value.iconButton,
             'aria-label': t('nuxtUiMongocamp.collections.renameTooltip'),
             'onClick': () => openRename(name),
           })),
           withTooltip(t('nuxtUiMongocamp.collections.clearTooltip'), h(UButton, {
             'icon': 'i-lucide-eraser',
+            ...ui.value.iconButton,
             'color': 'warning',
-            'variant': 'ghost',
-            'size': 'sm',
             'aria-label': t('nuxtUiMongocamp.collections.clearTooltip'),
             'onClick': () => askToConfirm('clear', name),
           })),
           withTooltip(t('nuxtUiMongocamp.collections.dropTooltip'), h(UButton, {
             'icon': 'i-lucide-trash-2',
+            ...ui.value.iconButton,
             'color': 'error',
-            'variant': 'ghost',
-            'size': 'sm',
             'aria-label': t('nuxtUiMongocamp.collections.dropTooltip'),
             'onClick': () => askToConfirm('drop', name),
           })),
@@ -336,7 +323,7 @@ defineExpose({ refresh: fetchCollections })
           v-model="globalFilter"
           icon="i-lucide-search"
           :placeholder="t('nuxtUiMongocamp.collections.filterPlaceholder')"
-          size="sm"
+          :size="ui.controlSize"
           class="flex-1 max-w-xs"
         />
         <UTooltip
@@ -345,8 +332,7 @@ defineExpose({ refresh: fetchCollections })
         >
           <UButton
             icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
+            v-bind="ui.toolbarButton"
             :loading="loading"
             :aria-label="t('nuxtUiMongocamp.common.refresh')"
             @click="fetchCollections"
@@ -374,7 +360,7 @@ defineExpose({ refresh: fetchCollections })
         <USelect
           v-model="chartMetric"
           :items="chartMetrics"
-          size="sm"
+          :size="ui.controlSize"
           class="w-44"
           :aria-label="t('nuxtUiMongocamp.collections.chartMetric')"
         />

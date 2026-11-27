@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n, useMongocampProxyMode, useMongocampStorage, useMongocampSystem } from '#imports'
 import { useNuxtApp } from '#app'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
   /** Hide the MongoDB version badge (it is also hidden while the server cannot tell, e.g. before login or below server 1.9.0). */
@@ -9,6 +10,7 @@ const props = withDefaults(defineProps<{
 }>(), { hideDatabase: false })
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { $mongocampVersion } = useNuxtApp()
 const { getServerInfo } = useMongocampSystem()
 const state = useMongocampStorage()
@@ -41,7 +43,7 @@ watch(canAsk, async (ask) => {
     <UBadge
       v-if="version"
       color="primary"
-      variant="subtle"
+      :variant="ui.badge.variant"
       icon="i-lucide-database"
     >
       {{ version.name }} v{{ version.version }}
@@ -49,7 +51,7 @@ watch(canAsk, async (ask) => {
     <UBadge
       v-else
       color="neutral"
-      variant="subtle"
+      :variant="ui.badge.variant"
       icon="i-lucide-database-zap"
     >
       {{ t('nuxtUiMongocamp.version.unavailable') }}
@@ -57,7 +59,7 @@ watch(canAsk, async (ask) => {
     <UBadge
       v-if="mongoDbVersion"
       color="neutral"
-      variant="subtle"
+      :variant="ui.badge.variant"
       icon="i-simple-icons-mongodb"
       data-testid="mongodb-version"
     >

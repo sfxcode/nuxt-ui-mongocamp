@@ -7,6 +7,7 @@ import { useMongocampPermissions } from '../composables/useMongocampPermissions'
 import { useMongocampRoles } from '../composables/useMongocampRoles'
 import { buildActions, buildEntries, isFresh } from '../utils/commandPalette'
 import type { PaletteData, PaletteEntry, PaletteKind, PalettePaths } from '../utils/commandPalette'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
   /** Keyboard shortcut in Nuxt UI's notation (`meta_k`); empty = no shortcut */
@@ -35,6 +36,7 @@ const emit = defineEmits<{
 const open = defineModel<boolean>('open', { default: false })
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const basePaths = useMongocampPaths()
 const { listUsers, listRoles, listCollections } = useMongocampAdmin()
 const { listJobs } = useMongocampJobs()
@@ -131,7 +133,7 @@ defineShortcuts(computed(() => props.shortcut
     v-model:open="open"
     :title="t('nuxtUiMongocamp.commandPalette.title')"
     :description="t('nuxtUiMongocamp.commandPalette.description')"
-    :ui="{ content: 'sm:max-w-xl mongocamp-command-palette' }"
+    :ui="{ content: ui.modal.md + ' mongocamp-command-palette' }"
   >
     <template #content>
       <UCommandPalette

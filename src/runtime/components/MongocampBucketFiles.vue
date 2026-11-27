@@ -11,6 +11,7 @@ import { useMongocampPermissions } from '../composables/useMongocampPermissions'
 import MongocampCollectionCharts from './MongocampCollectionCharts.vue'
 import { useMongocampQuery } from '../composables/useMongocampQuery'
 import { parseMetadataJson } from '../utils/filePreview'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = defineProps<{
   bucketName: string
@@ -24,6 +25,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { pagination, total } = useMongocampCollection()
 const {
   listFiles,
@@ -149,8 +151,7 @@ type SortEntry = { id: string, desc: boolean }
 function sortHeader(column: Column<FileInformation>, label: string) {
   const isSorted = column.getIsSorted()
   return h(UButton, {
-    color: 'neutral',
-    variant: 'ghost',
+    ...ui.value.sortHeader,
     label,
     icon: isSorted === 'asc'
       ? 'i-lucide-arrow-up-narrow-wide'
@@ -200,9 +201,7 @@ function makeMetadataCell() {
     const label = keys.length === 1 ? t('nuxtUiMongocamp.bucketFiles.keyCount') : t('nuxtUiMongocamp.bucketFiles.keysCount', { count: keys.length })
     return withTooltip(t('nuxtUiMongocamp.bucketFiles.viewMetadataTooltip'), h(UButton, {
       'icon': 'i-lucide-braces',
-      'color': 'neutral',
-      'variant': 'ghost',
-      'size': 'xs',
+      ...ui.value.compactButton,
       label,
       // Starts with the visible text, so voice control ("click 1 key") still finds it
       'aria-label': `${label}: ${t('nuxtUiMongocamp.bucketFiles.viewMetadataTooltip')}`,
@@ -281,35 +280,28 @@ function makeActionsColumn(): TableColumn<FileInformation> {
       return h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, [
         withTooltip(t('nuxtUiMongocamp.bucketFiles.previewTooltip'), h(UButton, {
           'icon': 'i-lucide-eye',
-          'color': 'neutral',
-          'variant': 'ghost',
-          'size': 'sm',
+          ...ui.value.iconButton,
           'aria-label': t('nuxtUiMongocamp.bucketFiles.previewTooltip'),
           'onClick': () => openPreview(file),
         })),
         withTooltip(t('nuxtUiMongocamp.bucketFiles.downloadFileTooltip'), h(UButton, {
           'icon': 'i-lucide-download',
-          'color': 'neutral',
-          'variant': 'ghost',
-          'size': 'sm',
+          ...ui.value.iconButton,
           'aria-label': t('nuxtUiMongocamp.bucketFiles.downloadFileTooltip'),
           'loading': downloadingFileIds.value.has(file.id),
           'onClick': () => downloadFile(props.bucketName, file.id),
         })),
         withTooltip(t('nuxtUiMongocamp.bucketFiles.renameTooltip'), h(UButton, {
           'icon': 'i-lucide-pencil',
-          'color': 'neutral',
-          'variant': 'ghost',
-          'size': 'sm',
+          ...ui.value.iconButton,
           'aria-label': t('nuxtUiMongocamp.bucketFiles.renameTooltip'),
           'loading': fileActionInFlight.value.has(file.id),
           'onClick': () => openRename(file),
         })),
         withTooltip(t('nuxtUiMongocamp.bucketFiles.deleteFileTooltip'), h(UButton, {
           'icon': 'i-lucide-trash-2',
+          ...ui.value.iconButton,
           'color': 'error',
-          'variant': 'ghost',
-          'size': 'sm',
           'aria-label': t('nuxtUiMongocamp.bucketFiles.deleteFileTooltip'),
           'loading': fileActionInFlight.value.has(file.id),
           'onClick': () => confirmDeleteFile(file),
@@ -429,7 +421,7 @@ defineExpose({ refresh: init })
         v-model="filterText"
         icon="i-lucide-search"
         :placeholder="t('nuxtUiMongocamp.bucketFiles.filterPlaceholder')"
-        size="sm"
+        :size="ui.controlSize"
         class="flex-1 max-w-xs"
         @input="onFilterInput"
       />
@@ -443,9 +435,7 @@ defineExpose({ refresh: init })
         <UTooltip :text="t('nuxtUiMongocamp.bucketFiles.uploadFileTooltip')">
           <UButton
             icon="i-lucide-upload"
-            color="primary"
-            variant="ghost"
-            size="sm"
+            v-bind="{ ...ui.iconButton, color: 'primary' }"
             :loading="uploading"
             :aria-label="t('nuxtUiMongocamp.bucketFiles.uploadFileTooltip')"
             @click="openFilePicker"
@@ -464,8 +454,7 @@ defineExpose({ refresh: init })
         >
           <UButton
             icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
+            v-bind="ui.toolbarButton"
             :loading="loading"
             :aria-label="t('nuxtUiMongocamp.bucketFiles.reloadTooltip')"
             @click="init"
@@ -483,7 +472,7 @@ defineExpose({ refresh: init })
     <UAlert
       v-if="uploadProgress"
       color="neutral"
-      variant="subtle"
+      :variant="ui.alert.variant"
       icon="i-lucide-upload"
       :title="t('nuxtUiMongocamp.bucketFiles.uploadProgress', { done: uploadProgress.done, total: uploadProgress.total })"
       :description="uploadProgress.current"
@@ -491,7 +480,7 @@ defineExpose({ refresh: init })
     <UAlert
       v-else-if="uploadResult"
       :color="uploadResult.failed.length ? 'warning' : 'success'"
-      variant="subtle"
+      :variant="ui.alert.variant"
       :icon="uploadResult.failed.length ? 'i-lucide-triangle-alert' : 'i-lucide-circle-check'"
       :title="t('nuxtUiMongocamp.bucketFiles.uploadSummary', { uploaded: uploadResult.uploaded, failed: uploadResult.failed.length })"
       close
@@ -541,7 +530,7 @@ defineExpose({ refresh: init })
     <UModal
       v-model:open="isRenameModalOpen"
       :title="t('nuxtUiMongocamp.bucketFiles.renameTitle')"
-      :ui="{ footer: 'justify-end' }"
+      :ui="{ footer: ui.modal.footer }"
     >
       <template #body>
         <div class="flex flex-col gap-4">
@@ -568,8 +557,7 @@ defineExpose({ refresh: init })
       <template #footer>
         <UButton
           :label="t('nuxtUiMongocamp.common.cancel')"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.dialogCancel"
           @click="isRenameModalOpen = false"
         />
         <UButton
@@ -627,7 +615,7 @@ defineExpose({ refresh: init })
     <UModal
       v-model:open="isDeleteModalOpen"
       :title="t('nuxtUiMongocamp.bucketFiles.deleteFileTitle')"
-      :ui="{ footer: 'justify-end' }"
+      :ui="{ footer: ui.modal.footer }"
     >
       <template #body>
         <p>{{ t('nuxtUiMongocamp.bucketFiles.confirmDeleteFile') }}</p>
@@ -635,13 +623,12 @@ defineExpose({ refresh: init })
       <template #footer>
         <UButton
           :label="t('nuxtUiMongocamp.common.cancel')"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.dialogCancel"
           @click="isDeleteModalOpen = false"
         />
         <UButton
           :label="t('nuxtUiMongocamp.common.delete')"
-          color="error"
+          v-bind="ui.dangerAction"
           icon="i-lucide-trash-2"
           @click="handleDeleteFile"
         />

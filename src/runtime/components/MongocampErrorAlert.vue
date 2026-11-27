@@ -1,6 +1,7 @@
 <script setup lang='ts'>
 import { computed, ref, watch } from 'vue'
 import { navigateTo, useI18n, useMongocampError, useMongocampRoles, useMongocampSession } from '#imports'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = defineProps<{
   error: unknown
@@ -14,6 +15,7 @@ const props = defineProps<{
 const emit = defineEmits<{ retry: [], clearFilters: [] }>()
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { describeError, describeServerError } = useMongocampError()
 
 const { invalidateSession } = useMongocampSession()
@@ -53,7 +55,7 @@ async function loginAgain() {
     class="mongocamp-error-alert"
     data-mongocamp-part="error"
     color="error"
-    variant="subtle"
+    :variant="ui.alert.variant"
     icon="i-lucide-circle-alert"
     :title="filterRejected ? t('nuxtUiMongocamp.errors.filterRejectedTitle') : (title ?? t('nuxtUiMongocamp.errors.loadFailedTitle'))"
     :description="description"
@@ -62,24 +64,21 @@ async function loginAgain() {
       <UButton
         v-if="filterRejected"
         :label="t('nuxtUiMongocamp.errors.clearFilters')"
-        color="error"
-        variant="subtle"
+        v-bind="{ ...ui.alertAction, color: 'error' }"
         icon="i-lucide-filter-x"
         @click="emit('clearFilters')"
       />
       <UButton
         v-else-if="sessionGone"
         :label="t('nuxtUiMongocamp.errors.loginAgain')"
-        color="error"
-        variant="subtle"
+        v-bind="{ ...ui.alertAction, color: 'error' }"
         icon="i-lucide-log-in"
         @click="loginAgain"
       />
       <UButton
         v-else
         :label="t('nuxtUiMongocamp.common.retry')"
-        color="error"
-        variant="subtle"
+        v-bind="{ ...ui.alertAction, color: 'error' }"
         icon="i-lucide-refresh-cw"
         @click="emit('retry')"
       />

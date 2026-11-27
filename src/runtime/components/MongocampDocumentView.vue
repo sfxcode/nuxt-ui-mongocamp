@@ -5,6 +5,7 @@ import { allContainerPaths, buildDocumentTree, defaultExpanded, nodeDisplay, vis
 import type { TreeNode } from '../utils/documentTree'
 import { valueToJson } from '../utils/exportDocuments'
 import type { PathValueType } from '../utils/documentPaths'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 // Read-only view of one document, as a typed tree or as JSON. The document is a row as the data table holds it: plain
 // values plus extended-JSON wrappers (`$oid`, `$date`, `$numberLong`), so dates, ids and exact 64-bit integers are
@@ -20,6 +21,7 @@ const emit = defineEmits<{
 const mode = defineModel<'tree' | 'json'>('mode', { default: 'tree' })
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const toast = useToast()
 
 const tree = computed(() => buildDocumentTree(props.document ?? {}))
@@ -105,17 +107,13 @@ const modeItems = computed(() => [
           v-if="mode === 'tree' && hasContainers"
           :label="allOpen ? t('nuxtUiMongocamp.documentView.collapseAll') : t('nuxtUiMongocamp.documentView.expandAll')"
           :icon="allOpen ? 'i-lucide-chevrons-down-up' : 'i-lucide-chevrons-up-down'"
-          size="xs"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.compactButton"
           @click="toggleAll"
         />
         <UButton
           :label="t('nuxtUiMongocamp.documentView.copyDocument')"
           icon="i-lucide-copy"
-          size="xs"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.compactButton"
           :disabled="!document"
           @click="copy('document', jsonText)"
         />
@@ -176,7 +174,7 @@ const modeItems = computed(() => [
           <UBadge
             :label="node.type"
             :color="BADGE_COLORS[node.type]"
-            variant="subtle"
+            :variant="ui.badge.variant"
             size="sm"
             class="shrink-0"
             :title="t('nuxtUiMongocamp.documentView.typeLabel', { type: node.type })"

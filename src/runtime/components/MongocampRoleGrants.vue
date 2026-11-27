@@ -5,6 +5,7 @@ import type { Grant } from '@sfxcode/nuxt-mongocamp-server'
 import { useI18n, useMongocampError, useToast } from '#imports'
 import useMongocampAdmin from '../composables/useMongocampAdmin'
 import { useMongocampAdminGate } from '../composables/useMongocampAdminGate'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = defineProps<{
   roleName: string
@@ -20,6 +21,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { describeServerError } = useMongocampError()
 const { listRoles, updateRole, listCollections } = useMongocampAdmin()
 
@@ -227,7 +229,7 @@ const columns = computed<TableColumn<Grant>[]>(() => [
       h(UBadge, {
         label: row.original.grantType,
         color: 'neutral',
-        variant: 'subtle',
+        variant: ui.value.badge.variant,
       }),
   },
   {
@@ -237,7 +239,7 @@ const columns = computed<TableColumn<Grant>[]>(() => [
       h(UBadge, {
         label: row.original.read ? t('nuxtUiMongocamp.common.yes') : t('nuxtUiMongocamp.common.no'),
         color: row.original.read ? 'success' : 'neutral',
-        variant: 'subtle',
+        variant: ui.value.badge.variant,
       }),
   },
   {
@@ -247,7 +249,7 @@ const columns = computed<TableColumn<Grant>[]>(() => [
       h(UBadge, {
         label: row.original.write ? t('nuxtUiMongocamp.common.yes') : t('nuxtUiMongocamp.common.no'),
         color: row.original.write ? 'success' : 'neutral',
-        variant: 'subtle',
+        variant: ui.value.badge.variant,
       }),
   },
   {
@@ -257,7 +259,7 @@ const columns = computed<TableColumn<Grant>[]>(() => [
       h(UBadge, {
         label: row.original.administrate ? t('nuxtUiMongocamp.common.yes') : t('nuxtUiMongocamp.common.no'),
         color: row.original.administrate ? 'primary' : 'neutral',
-        variant: 'subtle',
+        variant: ui.value.badge.variant,
       }),
   },
   {
@@ -267,18 +269,15 @@ const columns = computed<TableColumn<Grant>[]>(() => [
       h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, [
         withTooltip(t('nuxtUiMongocamp.roleGrants.editGrantTooltip'), h(UButton, {
           'icon': 'i-lucide-pencil',
-          'color': 'neutral',
-          'variant': 'ghost',
-          'size': 'sm',
+          ...ui.value.iconButton,
           'aria-label': t('nuxtUiMongocamp.roleGrants.editGrantTooltip'),
           'disabled': saving.value,
           'onClick': () => openEdit(row.index),
         })),
         withTooltip(t('nuxtUiMongocamp.roleGrants.removeGrantTooltip'), h(UButton, {
           'icon': 'i-lucide-trash-2',
+          ...ui.value.iconButton,
           'color': 'error',
-          'variant': 'ghost',
-          'size': 'sm',
           'aria-label': t('nuxtUiMongocamp.roleGrants.removeGrantTooltip'),
           'disabled': saving.value,
           'onClick': () => removeGrant(row.index),
@@ -325,8 +324,7 @@ defineExpose({ refresh: fetchRole })
         >
           <UButton
             icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
+            v-bind="ui.toolbarButton"
             :loading="loading"
             :aria-label="t('nuxtUiMongocamp.common.refresh')"
             @click="fetchRole"
@@ -364,7 +362,7 @@ defineExpose({ refresh: fetchRole })
     <UAlert
       v-if="saveError && !isAddModalOpen && !isEditModalOpen"
       color="error"
-      variant="subtle"
+      :variant="ui.alert.variant"
       icon="i-lucide-circle-alert"
       :title="t('nuxtUiMongocamp.roleGrants.errorSave')"
       :description="saveError"
@@ -407,7 +405,7 @@ defineExpose({ refresh: fetchRole })
           v-if="saveError"
           class="mt-3"
           color="error"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-circle-alert"
           :description="saveError"
         />
@@ -431,7 +429,7 @@ defineExpose({ refresh: fetchRole })
           v-if="saveError"
           class="mt-3"
           color="error"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-circle-alert"
           :description="saveError"
         />

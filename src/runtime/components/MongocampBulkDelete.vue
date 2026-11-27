@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from '#imports'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const PREVIEW_LIMIT = 5
 
@@ -28,6 +29,7 @@ const props = defineProps<{
 const emit = defineEmits<{ confirm: [], clear: [], open: [], selectAll: [] }>()
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const isOpen = ref(false)
 
 const typed = ref('')
@@ -76,9 +78,7 @@ watch(() => props.deleting, (now, before) => {
       />
       <slot name="actions" />
       <UButton
-        color="neutral"
-        variant="ghost"
-        size="sm"
+        v-bind="ui.iconButton"
         :label="t('nuxtUiMongocamp.bulk.clearSelection')"
         @click="emit('clear')"
       />
@@ -123,7 +123,7 @@ watch(() => props.deleting, (now, before) => {
   <UModal
     v-model:open="isOpen"
     :title="t('nuxtUiMongocamp.bulk.deleteTitle', { count }, count)"
-    :ui="{ content: 'mongocamp-bulk-delete', footer: 'justify-end' }"
+    :ui="{ content: 'mongocamp-bulk-delete', footer: ui.modal.footer }"
   >
     <template #body>
       <p>{{ t('nuxtUiMongocamp.bulk.deleteDescription') }}</p>
@@ -160,7 +160,7 @@ watch(() => props.deleting, (now, before) => {
         v-if="error"
         class="mt-3"
         color="error"
-        variant="subtle"
+        :variant="ui.alert.variant"
         icon="i-lucide-circle-alert"
         :description="error"
       />
@@ -168,14 +168,13 @@ watch(() => props.deleting, (now, before) => {
     <template #footer>
       <UButton
         :label="t('nuxtUiMongocamp.common.cancel')"
-        color="neutral"
-        variant="ghost"
+        v-bind="ui.dialogCancel"
         :disabled="deleting"
         @click="isOpen = false"
       />
       <UButton
         :label="t('nuxtUiMongocamp.bulk.confirmDelete', { count })"
-        color="error"
+        v-bind="ui.dangerAction"
         :loading="deleting"
         :disabled="!confirmed"
         @click="emit('confirm')"

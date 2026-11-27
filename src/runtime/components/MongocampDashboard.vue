@@ -5,6 +5,7 @@ import { useNuxtApp } from '#app'
 import useMongocampAdmin from '../composables/useMongocampAdmin'
 import { useMongocampAutoRefresh } from '../composables/useMongocampAutoRefresh'
 import { useMongocampAdminGate } from '../composables/useMongocampAdminGate'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
   collectionsPath?: string
@@ -22,6 +23,7 @@ const props = withDefaults(defineProps<{
 })
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const paths = useMongocampPaths()
 const { $mongocampVersion } = useNuxtApp()
 const { listUsers, listRoles, listCollections } = useMongocampAdmin()
@@ -111,8 +113,7 @@ if (!blocked.value) refresh()
       >
         <UButton
           icon="i-lucide-refresh-cw"
-          color="neutral"
-          variant="ghost"
+          v-bind="ui.toolbarButton"
           :loading="loading"
           :aria-label="t('nuxtUiMongocamp.common.refresh')"
           @click="refresh"

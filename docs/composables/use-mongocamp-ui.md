@@ -4,7 +4,7 @@ The module's look: which size, colour and variant the components give their butt
 
 ```ts
 const ui = useMongocampUi() // ComputedRef<MongocampUiTheme>
-ui.value.rowAction // { color: 'neutral', variant: 'ghost', size: 'sm' }
+ui.value.iconButton // { color: 'neutral', variant: 'ghost', size: 'sm' }
 ```
 
 It is reactive: after `updateAppConfig({ nuxtUiMongocamp: { ui: { … } } })` the module's components restyle without a reload. Values that are not text, and keys the module does not know, are ignored.

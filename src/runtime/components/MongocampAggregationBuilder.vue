@@ -20,6 +20,7 @@ import type { DateUnit, TemplateKey } from '../utils/aggregationTemplates'
 import type { SavedPipelineEntry } from '../utils/savedPipelines'
 import { formatCell, resultColumns } from '../utils/aggregationResult'
 import { downloadTextFile, rowsToCsv } from '../utils/exportRows'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = defineProps<{
   collectionName: string
@@ -57,6 +58,7 @@ const DEFAULT_TEXT: Record<AggregationStageType, string> = {
 }
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { runAggregation, describeAggregationError, listFieldNames } = useMongocampAggregation()
 const { saved: savedPipelines, save: savePipeline, remove: removeSavedPipeline } = useMongocampSavedPipelines(() => props.collectionName)
 
@@ -363,14 +365,12 @@ const exportMenuItems = computed(() => [
       <UBadge
         :label="appliedFilter"
         color="neutral"
-        variant="subtle"
+        :variant="ui.badge.variant"
         class="font-mono"
       />
       <UButton
         icon="i-lucide-x"
-        color="neutral"
-        variant="ghost"
-        size="xs"
+        v-bind="ui.compactButton"
         :aria-label="t('nuxtUiMongocamp.aggregation.removeFilter')"
         @click="appliedFilter = undefined"
       />
@@ -379,7 +379,7 @@ const exportMenuItems = computed(() => [
       <div class="flex items-center gap-1">
         <UButton
           color="neutral"
-          size="sm"
+          :size="ui.controlSize"
           :variant="mode === 'visual' ? 'subtle' : 'ghost'"
           :aria-pressed="mode === 'visual'"
           :label="t('nuxtUiMongocamp.aggregation.modeVisual')"
@@ -387,7 +387,7 @@ const exportMenuItems = computed(() => [
         />
         <UButton
           color="neutral"
-          size="sm"
+          :size="ui.controlSize"
           :variant="mode === 'json' ? 'subtle' : 'ghost'"
           :aria-pressed="mode === 'json'"
           :label="t('nuxtUiMongocamp.aggregation.modeJson')"
@@ -412,7 +412,7 @@ const exportMenuItems = computed(() => [
           icon="i-lucide-wand-sparkles"
           color="neutral"
           variant="soft"
-          size="sm"
+          :size="ui.controlSize"
           :label="t('nuxtUiMongocamp.aggregation.templatesButton')"
         />
         <template #content>
@@ -500,7 +500,7 @@ const exportMenuItems = computed(() => [
           icon="i-lucide-bookmark"
           color="neutral"
           variant="soft"
-          size="sm"
+          :size="ui.controlSize"
           :label="t('nuxtUiMongocamp.aggregation.savedButton')"
         />
         <template #content>
@@ -523,18 +523,14 @@ const exportMenuItems = computed(() => [
               class="flex items-center gap-1"
             >
               <UButton
-                color="neutral"
-                variant="ghost"
-                size="sm"
+                v-bind="ui.iconButton"
                 class="min-w-0 flex-1 justify-start"
                 :label="entry.name"
                 @click="applySaved(entry)"
               />
               <UButton
                 icon="i-lucide-trash-2"
-                color="error"
-                variant="ghost"
-                size="sm"
+                v-bind="{ ...ui.iconButton, color: 'error' }"
                 :aria-label="t('nuxtUiMongocamp.aggregation.deleteSaved', { name: entry.name })"
                 @click="removeSavedPipeline(entry.name)"
               />
@@ -545,7 +541,7 @@ const exportMenuItems = computed(() => [
             >
               <UInput
                 v-model="saveName"
-                size="sm"
+                :size="ui.controlSize"
                 class="min-w-0 flex-1"
                 maxlength="80"
                 :placeholder="t('nuxtUiMongocamp.aggregation.saveNamePlaceholder')"
@@ -554,7 +550,7 @@ const exportMenuItems = computed(() => [
               <UButton
                 type="submit"
                 icon="i-lucide-save"
-                size="sm"
+                :size="ui.controlSize"
                 :label="t('nuxtUiMongocamp.aggregation.save')"
                 :disabled="saveName.trim() === ''"
               />
@@ -577,7 +573,7 @@ const exportMenuItems = computed(() => [
     <UAlert
       v-if="modeError"
       color="warning"
-      variant="subtle"
+      :variant="ui.alert.variant"
       icon="i-lucide-triangle-alert"
       :description="modeError"
     />
@@ -599,27 +595,21 @@ const exportMenuItems = computed(() => [
           <div class="flex items-center">
             <UButton
               icon="i-lucide-arrow-up"
-              color="neutral"
-              variant="ghost"
-              size="sm"
+              v-bind="ui.iconButton"
               :disabled="index === 0"
               :aria-label="t('nuxtUiMongocamp.aggregation.moveUp')"
               @click="moveStage(index, -1)"
             />
             <UButton
               icon="i-lucide-arrow-down"
-              color="neutral"
-              variant="ghost"
-              size="sm"
+              v-bind="ui.iconButton"
               :disabled="index === drafts.length - 1"
               :aria-label="t('nuxtUiMongocamp.aggregation.moveDown')"
               @click="moveStage(index, 1)"
             />
             <UButton
               icon="i-lucide-x"
-              color="neutral"
-              variant="ghost"
-              size="sm"
+              v-bind="ui.iconButton"
               :aria-label="t('nuxtUiMongocamp.aggregation.removeStage')"
               @click="removeStage(index)"
             />
@@ -641,9 +631,7 @@ const exportMenuItems = computed(() => [
         <div class="flex flex-col gap-2">
           <UButton
             :icon="openPreviews.has(draft.id) ? 'i-lucide-eye-off' : 'i-lucide-eye'"
-            color="neutral"
-            variant="ghost"
-            size="xs"
+            v-bind="ui.compactButton"
             class="self-start"
             :aria-pressed="openPreviews.has(draft.id)"
             :label="openPreviews.has(draft.id) ? t('nuxtUiMongocamp.aggregation.previewHide') : t('nuxtUiMongocamp.aggregation.previewShow')"
@@ -662,15 +650,13 @@ const exportMenuItems = computed(() => [
         <USelect
           v-model="newStageType"
           :items="stageTypeItems"
-          size="sm"
+          :size="ui.controlSize"
           class="w-72"
           :aria-label="t('nuxtUiMongocamp.aggregation.newStageType')"
         />
         <UButton
           icon="i-lucide-plus"
-          color="neutral"
-          variant="ghost"
-          size="sm"
+          v-bind="ui.iconButton"
           :label="t('nuxtUiMongocamp.aggregation.addStage')"
           @click="addStage"
         />
@@ -700,7 +686,7 @@ const exportMenuItems = computed(() => [
     <UAlert
       v-if="runError"
       :color="runError.kind === 'retryable' ? 'warning' : 'error'"
-      variant="subtle"
+      :variant="ui.alert.variant"
       icon="i-lucide-circle-alert"
       :title="t('nuxtUiMongocamp.aggregation.runFailedTitle')"
       :description="runError.message"
@@ -710,15 +696,14 @@ const exportMenuItems = computed(() => [
           v-if="runError.kind === 'unauthorized'"
           :label="t('nuxtUiMongocamp.errors.loginAgain')"
           to="/"
-          color="error"
-          variant="subtle"
+          v-bind="{ ...ui.alertAction, color: 'error' }"
           icon="i-lucide-log-in"
         />
         <UButton
           v-else-if="runError.kind !== 'forbidden'"
           :label="t('nuxtUiMongocamp.common.retry')"
           :color="runError.kind === 'retryable' ? 'warning' : 'error'"
-          variant="subtle"
+          v-bind="ui.alertAction"
           icon="i-lucide-refresh-cw"
           @click="execute(page)"
         />
@@ -731,7 +716,7 @@ const exportMenuItems = computed(() => [
           {{ t('nuxtUiMongocamp.aggregation.resultsCount', { count: result.total }, result.total) }}
         </span>
         <div class="flex flex-wrap items-center gap-2">
-          <UFieldGroup size="sm">
+          <UFieldGroup :size="ui.controlSize">
             <UButton
               icon="i-lucide-table"
               color="neutral"
@@ -753,9 +738,7 @@ const exportMenuItems = computed(() => [
           <UDropdownMenu :items="exportMenuItems">
             <UButton
               icon="i-lucide-download"
-              color="neutral"
-              variant="ghost"
-              size="sm"
+              v-bind="ui.iconButton"
               :disabled="result.rows.length === 0"
               :aria-label="t('nuxtUiMongocamp.aggregation.exportTooltip')"
             />
@@ -763,7 +746,7 @@ const exportMenuItems = computed(() => [
           <USelect
             :model-value="rowsPerPage"
             :items="PAGE_SIZES"
-            size="sm"
+            :size="ui.controlSize"
             class="w-20"
             :aria-label="t('nuxtUiMongocamp.aggregation.pageSize')"
             @update:model-value="onPageSizeChange"

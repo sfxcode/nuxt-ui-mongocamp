@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n, useMongocampClientApi, useMongocampStorage } from '#imports'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 withDefaults(defineProps<{
   // hide the component's own heading, e.g. when the page around it already shows a title
@@ -24,6 +25,7 @@ interface AccessRow {
 const FLAGS = ['read', 'write', 'administrate'] as const
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { authApi } = useMongocampClientApi()
 const state = useMongocampStorage()
 
@@ -90,8 +92,7 @@ refresh()
         >
           <UButton
             icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
+            v-bind="ui.toolbarButton"
             :loading="loading"
             :aria-label="t('nuxtUiMongocamp.common.refresh')"
             @click="refresh"
@@ -104,7 +105,7 @@ refresh()
     <UAlert
       v-if="isAdmin"
       color="info"
-      variant="subtle"
+      :variant="ui.alert.variant"
       icon="i-lucide-shield-check"
       :title="t('nuxtUiMongocamp.userAccess.adminTitle')"
       :description="t('nuxtUiMongocamp.userAccess.adminDescription')"
@@ -190,7 +191,7 @@ refresh()
               <UBadge
                 :label="row[flag] ? t('nuxtUiMongocamp.common.yes') : t('nuxtUiMongocamp.common.no')"
                 :color="row[flag] ? 'success' : 'neutral'"
-                variant="subtle"
+                :variant="ui.badge.variant"
               />
             </td>
           </tr>

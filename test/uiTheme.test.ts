@@ -9,8 +9,8 @@ describe('resolveUi', () => {
   })
 
   it('keeps the other fields of a partly overridden role', () => {
-    const ui = resolveUi({ rowAction: { variant: 'soft' } })
-    expect(ui.rowAction).toEqual({ color: 'neutral', variant: 'soft', size: 'sm' })
+    const ui = resolveUi({ iconButton: { variant: 'soft' } })
+    expect(ui.iconButton).toEqual({ color: 'neutral', variant: 'soft', size: 'sm' })
     expect(ui.toolbarButton).toEqual(DEFAULT_UI.toolbarButton)
   })
 
@@ -19,9 +19,9 @@ describe('resolveUi', () => {
   })
 
   it('ignores unknown keys and fields', () => {
-    const ui = resolveUi({ nope: 1, rowAction: { class: 'x', variant: 'link' }, alert: { color: 'error' } }) as unknown as Record<string, unknown>
+    const ui = resolveUi({ nope: 1, iconButton: { class: 'x', variant: 'link' }, alert: { color: 'error' } }) as unknown as Record<string, unknown>
     expect(ui.nope).toBeUndefined()
-    expect(ui.rowAction).toEqual({ color: 'neutral', variant: 'link', size: 'sm' })
+    expect(ui.iconButton).toEqual({ color: 'neutral', variant: 'link', size: 'sm' })
     expect(ui.alert).toEqual({ variant: 'subtle' })
   })
 
@@ -34,9 +34,9 @@ describe('resolveUi', () => {
 
   it('never hands out the default objects themselves', () => {
     const ui = resolveUi({})
-    ui.rowAction.variant = 'solid'
+    ui.iconButton.variant = 'solid'
     ui.modal.md = 'x'
-    expect(DEFAULT_UI.rowAction.variant).toBe('ghost')
+    expect(DEFAULT_UI.iconButton.variant).toBe('ghost')
     expect(DEFAULT_UI.modal.md).toBe('sm:max-w-xl')
   })
 })

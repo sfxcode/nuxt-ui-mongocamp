@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n, useMongocampError } from '#imports'
 import { useMongocampCollectionCopy } from '../composables/useMongocampCollectionCopy'
 import { MAX_COLLECTION_NAME_LENGTH, validateTargetName } from '../utils/collectionCopy'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 // Renames a collection inside the database (server 1.8.1): documents and indexes stay, the name changes. A dialog without
 // trigger: the parent owns `v-model:open`. Grants are matched by NAME, so a grant for the old name stops applying and none
@@ -19,6 +20,7 @@ const emit = defineEmits<{
 const isOpen = defineModel<boolean>('open', { default: false })
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { describeServerError } = useMongocampError()
 const { renameCollection, listCollectionNames } = useMongocampCollectionCopy()
 
@@ -80,13 +82,13 @@ async function rename() {
     v-model:open="isOpen"
     :title="t('nuxtUiMongocamp.collectionRename.title', { source })"
     :dismissible="!renaming"
-    :ui="{ content: 'mongocamp-collection-rename', footer: 'justify-end' }"
+    :ui="{ content: 'mongocamp-collection-rename', footer: ui.modal.footer }"
   >
     <template #body>
       <div class="flex flex-col gap-4">
         <UAlert
           color="warning"
-          variant="subtle"
+          :variant="ui.alert.variant"
           icon="i-lucide-triangle-alert"
           :description="t('nuxtUiMongocamp.collectionRename.grantsWarning')"
           data-test="rename-grants-warning"
@@ -117,8 +119,7 @@ async function rename() {
     <template #footer>
       <UButton
         :label="t('nuxtUiMongocamp.common.cancel')"
-        color="neutral"
-        variant="ghost"
+        v-bind="ui.dialogCancel"
         :disabled="renaming"
         @click="isOpen = false"
       />

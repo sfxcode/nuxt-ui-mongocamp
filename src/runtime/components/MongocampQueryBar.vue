@@ -11,6 +11,7 @@ import {
 } from '../utils/queryState'
 import type { QueryState } from '../utils/queryState'
 import type { SavedQuery } from '../utils/savedQueries'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 // One bar for the query of a document list: the visual filter, a sort, the fields to load (a projection) and a menu with
 // the recent and the saved queries of the collection. It edits `v-model` (the APPLIED query) and emits `apply` with the
@@ -29,6 +30,7 @@ const model = defineModel<QueryState>({ required: true })
 const emit = defineEmits<{ apply: [state: QueryState] }>()
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const { saved, recent, save, remove, record, clearRecent } = useMongocampSavedQueries(() => props.collection)
 
 const fieldTypes = computed<Record<string, FilterFieldType>>(() => Object.fromEntries(props.fields.map(f => [f.key, f.type])))
@@ -149,7 +151,7 @@ function saveCurrent() {
           icon="i-lucide-list-filter"
           color="neutral"
           :variant="filtersOpen ? 'subtle' : 'ghost'"
-          size="sm"
+          :size="ui.controlSize"
           :disabled="fields.length === 0"
           :aria-pressed="filtersOpen"
           :aria-label="t('nuxtUiMongocamp.collectionData.filtersTooltip')"
@@ -165,9 +167,7 @@ function saveCurrent() {
         >
           <UButton
             icon="i-lucide-arrow-up-down"
-            color="neutral"
-            variant="ghost"
-            size="sm"
+            v-bind="ui.iconButton"
             :disabled="columns.length === 0"
             :aria-label="t('nuxtUiMongocamp.queryBar.sortButton')"
           />
@@ -194,25 +194,21 @@ function saveCurrent() {
               <USelect
                 :model-value="entry.field"
                 :items="sortFieldItems"
-                size="sm"
+                :size="ui.controlSize"
                 class="min-w-0 flex-1"
                 :aria-label="t('nuxtUiMongocamp.queryBar.sortField', { position: index + 1 })"
                 @update:model-value="(v: string) => setSort(setSortField(model.sort, index, v))"
               />
               <UButton
                 :icon="entry.desc ? 'i-lucide-arrow-down-wide-narrow' : 'i-lucide-arrow-up-narrow-wide'"
-                color="neutral"
-                variant="ghost"
-                size="sm"
+                v-bind="ui.iconButton"
                 :label="entry.desc ? t('nuxtUiMongocamp.queryBar.sortDescending') : t('nuxtUiMongocamp.queryBar.sortAscending')"
                 :aria-label="t('nuxtUiMongocamp.queryBar.toggleSortDirection', { field: entry.field })"
                 @click="setSort(toggleSortDirection(model.sort, index))"
               />
               <UButton
                 icon="i-lucide-x"
-                color="neutral"
-                variant="ghost"
-                size="sm"
+                v-bind="ui.iconButton"
                 :aria-label="t('nuxtUiMongocamp.queryBar.removeSort', { field: entry.field })"
                 @click="setSort(removeSort(model.sort, index))"
               />
@@ -221,7 +217,7 @@ function saveCurrent() {
               icon="i-lucide-plus"
               color="neutral"
               variant="soft"
-              size="sm"
+              :size="ui.controlSize"
               :label="t('nuxtUiMongocamp.queryBar.addSort')"
               :disabled="!canAddSort"
               @click="addSortRow"
@@ -238,9 +234,7 @@ function saveCurrent() {
         >
           <UButton
             icon="i-lucide-columns-3"
-            color="neutral"
-            variant="ghost"
-            size="sm"
+            v-bind="ui.iconButton"
             :disabled="projectable.length === 0"
             :title="projection.length > 0 ? t('nuxtUiMongocamp.queryBar.fieldsSome', { count: projection.length, total: projectable.length }) : t('nuxtUiMongocamp.queryBar.fieldsAll')"
             :aria-label="t('nuxtUiMongocamp.queryBar.fieldsButton')"
@@ -251,9 +245,7 @@ function saveCurrent() {
       <UPopover>
         <UButton
           icon="i-lucide-history"
-          color="neutral"
-          variant="ghost"
-          size="sm"
+          v-bind="ui.iconButton"
           :aria-label="t('nuxtUiMongocamp.queryBar.historyButton')"
         />
         <template #content>
@@ -277,9 +269,7 @@ function saveCurrent() {
                 class="flex items-center gap-1"
               >
                 <UButton
-                  color="neutral"
-                  variant="ghost"
-                  size="sm"
+                  v-bind="ui.iconButton"
                   class="min-w-0 flex-1 justify-start"
                   :title="describe(entry.query)"
                   @click="restore(entry.query)"
@@ -289,9 +279,7 @@ function saveCurrent() {
                 </UButton>
                 <UButton
                   icon="i-lucide-trash-2"
-                  color="error"
-                  variant="ghost"
-                  size="sm"
+                  v-bind="{ ...ui.iconButton, color: 'error' }"
                   :aria-label="t('nuxtUiMongocamp.queryBar.deleteSaved', { name: entry.name })"
                   @click="remove(entry.name)"
                 />
@@ -302,7 +290,7 @@ function saveCurrent() {
               >
                 <UInput
                   v-model="saveName"
-                  size="sm"
+                  :size="ui.controlSize"
                   class="min-w-0 flex-1"
                   :placeholder="t('nuxtUiMongocamp.queryBar.saveNamePlaceholder')"
                   :aria-label="t('nuxtUiMongocamp.queryBar.saveName')"
@@ -311,7 +299,7 @@ function saveCurrent() {
                 <UButton
                   type="submit"
                   icon="i-lucide-save"
-                  size="sm"
+                  :size="ui.controlSize"
                   :label="t('nuxtUiMongocamp.queryBar.save')"
                   :disabled="!canSave || saveName.trim() === ''"
                   :title="canSave ? undefined : t('nuxtUiMongocamp.queryBar.nothingToSave')"
@@ -348,9 +336,7 @@ function saveCurrent() {
               <UButton
                 v-for="(query, index) in recent"
                 :key="index"
-                color="neutral"
-                variant="ghost"
-                size="sm"
+                v-bind="ui.iconButton"
                 class="justify-start"
                 :label="describe(query)"
                 data-test="recent-query"
@@ -377,14 +363,14 @@ function saveCurrent() {
       <UBadge
         v-if="model.filterGroup.negate"
         color="warning"
-        variant="subtle"
+        :variant="ui.badge.variant"
         :label="t('nuxtUiMongocamp.collectionData.filterExcluding')"
       />
       <UBadge
         v-for="chip in filterChips"
         :key="chip.id"
         color="neutral"
-        variant="subtle"
+        :variant="ui.badge.variant"
         class="gap-1"
       >
         {{ chip.label }}

@@ -14,6 +14,7 @@ import {
 import type { IndexForm, IndexFormProblem, IndexKind } from '../utils/indexForm'
 import { shortenLabel } from '../utils/chartData'
 import MongocampConfirmByName from './MongocampConfirmByName.vue'
+import { useMongocampUi } from '../composables/useMongocampUi'
 
 // The indexes of one collection with their size and how often each was used, plus creating (standard, unique, text,
 // expiring; compound for standard and unique) and dropping them. Usage comes from `$indexStats`: the counter starts
@@ -35,6 +36,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const ui = useMongocampUi()
 const toast = useToast()
 const { describeServerError } = useMongocampError()
 const { listIndexDetails, createOrderedIndex, createExpiringIndex, deleteIndex } = useMongocampIndex()
@@ -154,9 +156,9 @@ const columns = computed<TableColumn<Row>[]>(() => [
       if (row.original.hidden) flags.push({ label: 'hidden', color: 'warning' })
       if (row.original.collation) flags.push({ label: 'collation', color: 'secondary' })
       if (row.original.text && row.original.language) flags.push({ label: row.original.language, color: 'info' })
-      const badges = flags.map(flag => h(UBadge, { label: flag.label, color: flag.color, variant: 'subtle', size: 'sm' }))
+      const badges = flags.map(flag => h(UBadge, { label: flag.label, color: flag.color, variant: ui.value.badge.variant, size: 'sm' }))
       // a plain index has none of the special flags — say so instead of leaving the cell blank
-      if (badges.length === 0) badges.push(h(UBadge, { label: t('nuxtUiMongocamp.collectionInfos.typeStandard'), color: 'neutral', variant: 'subtle', size: 'sm' }))
+      if (badges.length === 0) badges.push(h(UBadge, { label: t('nuxtUiMongocamp.collectionInfos.typeStandard'), color: 'neutral', variant: ui.value.badge.variant, size: 'sm' }))
       return h('div', { class: 'flex flex-wrap gap-1' }, badges)
     },
   },
@@ -175,7 +177,7 @@ const columns = computed<TableColumn<Row>[]>(() => [
         return withTooltip(t('nuxtUiMongocamp.indexes.neverUsedHint'), h(UBadge, {
           label: t('nuxtUiMongocamp.indexes.neverUsed', { date: dateText(since) }),
           color: 'warning',
-          variant: 'subtle',
+          variant: ui.value.badge.variant,
           size: 'sm',
         }))
       }
@@ -195,9 +197,8 @@ const columns = computed<TableColumn<Row>[]>(() => [
       }
       return h('div', { 'class': 'flex justify-end', 'data-mongocamp-part': 'row-actions' }, withTooltip(t('nuxtUiMongocamp.collectionInfos.deleteIndexTooltip'), h(UButton, {
         'icon': 'i-lucide-trash-2',
+        ...ui.value.iconButton,
         'color': 'error',
-        'variant': 'ghost',
-        'size': 'sm',
         'aria-label': t('nuxtUiMongocamp.collectionInfos.deleteIndexTooltip'),
         'onClick': () => askDrop(row.original.name),
       })))
@@ -313,7 +314,7 @@ async function runDrop() {
           <span class="font-semibold">{{ t('nuxtUiMongocamp.collectionInfos.indexes') }}</span>
           <UBadge
             :label="t('nuxtUiMongocamp.collectionInfos.indexesCount', { count: rows.length })"
-            variant="subtle"
+            :variant="ui.badge.variant"
             color="neutral"
             size="sm"
           />
@@ -322,9 +323,7 @@ async function runDrop() {
           v-if="canManage"
           icon="i-lucide-plus"
           :label="t('nuxtUiMongocamp.collectionInfos.createIndex')"
-          color="neutral"
-          variant="ghost"
-          size="sm"
+          v-bind="ui.iconButton"
           @click="openCreate"
         />
       </div>
@@ -421,8 +420,7 @@ async function runDrop() {
               <UButton
                 v-if="!singleField && !textKind"
                 :icon="row.descending ? 'i-lucide-arrow-down-wide-narrow' : 'i-lucide-arrow-up-narrow-wide'"
-                color="neutral"
-                variant="ghost"
+                v-bind="ui.toolbarButton"
                 :label="row.descending ? t('nuxtUiMongocamp.indexes.directionDesc') : t('nuxtUiMongocamp.indexes.directionAsc')"
                 :aria-label="t('nuxtUiMongocamp.indexes.directionLabel', { position: index + 1 })"
                 @click="row.descending = !row.descending"
@@ -430,8 +428,7 @@ async function runDrop() {
               <UButton
                 v-if="!singleField && form.fields.length > 1"
                 icon="i-lucide-x"
-                color="neutral"
-                variant="ghost"
+                v-bind="ui.toolbarButton"
                 :aria-label="t('nuxtUiMongocamp.indexes.removeField', { position: index + 1 })"
                 @click="removeField(index)"
               />
@@ -448,7 +445,7 @@ async function runDrop() {
               icon="i-lucide-plus"
               color="neutral"
               variant="soft"
-              size="sm"
+              :size="ui.controlSize"
               class="self-start"
               :label="t('nuxtUiMongocamp.indexes.addField')"
               :disabled="form.fields.length >= MAX_INDEX_FIELDS"
