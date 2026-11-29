@@ -6,6 +6,13 @@ export default defineNuxtConfig({
   ],
   ssr: false,
   devtools: { enabled: true },
+  // The admin of .env, created in the embedded database by server/plugins/mongocamp-admin.ts (server only)
+  runtimeConfig: {
+    playgroundAdmin: {
+      userId: process.env.MONGOCAMP_ADMIN_USER ?? '',
+      password: process.env.MONGOCAMP_ADMIN_PASSWORD ?? '',
+    },
+  },
   compatibilityDate: 'latest',
   vite: {
     optimizeDeps: {
@@ -27,9 +34,16 @@ export default defineNuxtConfig({
   i18n: {
     strategy: 'no_prefix',
   },
-  // Configured directly via the mongocamp module's own config key
+  // Configured directly via the mongocamp module's own config key.
+  // Embedded server by default: the MongoCamp API runs inside this app's Nitro at /api/mongocamp-server,
+  // on the MongoDB of CONNECTION_HOST/CONNECTION_PORT (default localhost:27017).
+  // MONGOCAMP_EXTERNAL=true uses the server at MONGOCAMP_URL instead.
   mongocamp: {
-    url: process.env.MONGOCAMP_URL,
+    url: process.env.MONGOCAMP_EXTERNAL === 'true' ? process.env.MONGOCAMP_URL : '',
+    server: {
+      enabled: process.env.MONGOCAMP_EXTERNAL !== 'true',
+      config: { CONNECTION_DATABASE: process.env.CONNECTION_DATABASE ?? 'nuxt-ui-mongocamp-playground' },
+    },
     // Optional — only needed to demo server proxy auth mode (MONGOCAMP_USE_SERVER_PROXY=true
     // below). Stored server-side only, never sent to the browser.
     apiKey: process.env.MONGOCAMP_API_KEY,

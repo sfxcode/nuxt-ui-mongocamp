@@ -5,7 +5,9 @@
 //   node scripts/mongocamp-probe.mjs GET '/mongodb/collections/orders/documents/count?filter=status:open'
 //   node scripts/mongocamp-probe.mjs POST /mongodb/collections/orders/aggregate '{"pipeline":[{"stage":"$count","value":"c"}],"allowDiskUse":false}'
 //
-// Reads MONGOCAMP_URL / MONGOCAMP_ADMIN_USER / MONGOCAMP_ADMIN_PASSWORD from playground/.env (or the environment), logs in
+// Reads MONGOCAMP_ADMIN_USER / MONGOCAMP_ADMIN_PASSWORD from playground/.env (or the environment). The server is the playground's
+// embedded one (http://localhost:3000/api/mongocamp-server, `pnpm run dev` must be running; MONGOCAMP_PROBE_URL overrides it), or
+// MONGOCAMP_URL when MONGOCAMP_EXTERNAL=true. It logs in
 // as that admin and prints the status, the interesting headers and the response BODY EXACTLY AS RECEIVED. Never print a
 // value the generated client parsed: its `JSON.parse` rounds integers beyond 2^53, which once made a server look broken
 // (see brain/principles.md). Use scratch collections (zz_*) for anything that writes, and drop them afterwards.
@@ -36,9 +38,11 @@ if (!method || !path) {
 }
 
 const env = readEnv()
-const base = env.MONGOCAMP_URL
+const base = env.MONGOCAMP_EXTERNAL === 'true'
+  ? env.MONGOCAMP_URL
+  : (env.MONGOCAMP_PROBE_URL || 'http://localhost:3000/api/mongocamp-server')
 if (!base) {
-  console.error('MONGOCAMP_URL is not set (playground/.env or the environment)')
+  console.error('MONGOCAMP_URL is not set (playground/.env or the environment) and MONGOCAMP_EXTERNAL=true')
   process.exit(2)
 }
 

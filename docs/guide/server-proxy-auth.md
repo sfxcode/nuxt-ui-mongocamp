@@ -46,6 +46,8 @@ Register a Nitro hook from your own app — e.g. in `server/plugins/mongocamp-pr
 // server/plugins/mongocamp-proxy-guard.ts
 import type { H3Event } from 'h3'
 import { createError } from 'h3'
+import { definePlugin } from 'nitro'
+import { useNitroHooks } from 'nitro/app'
 
 // `NitroApp['hooks']` doesn't know about this module's hook name, so it's reached through a
 // small local interface instead of an `any` cast.
@@ -53,10 +55,10 @@ interface MongocampProxyHooks {
   hook: (name: 'mongocamp-proxy:authorize', fn: (event: H3Event) => void | Promise<void>) => void
 }
 
-export default defineNitroPlugin((nitroApp) => {
-  const hooks = nitroApp.hooks as unknown as MongocampProxyHooks
+export default definePlugin(() => {
+  const hooks = useNitroHooks() as unknown as MongocampProxyHooks
   hooks.hook('mongocamp-proxy:authorize', (event) => {
-    const token = getHeader(event, 'x-app-session')
+    const token = event.req.headers.get('x-app-session')
     if (!isValidAppSession(token)) {
       throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
     }

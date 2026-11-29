@@ -1,6 +1,6 @@
-import { defineEventHandler } from 'h3'
-import { useRuntimeConfig } from 'nitropack/runtime'
+import { defineHandler } from 'h3'
+import { useRuntimeConfig } from 'nitro/runtime-config'
 
-export default defineEventHandler((event) => {
-  return useRuntimeConfig(event).public.nuxtUiMongocampOptions
+export default defineHandler(() => {
+  return useRuntimeConfig().public.nuxtUiMongocampOptions
 })

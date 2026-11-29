@@ -1,4 +1,7 @@
 import type { H3Event } from 'h3'
+import { createError } from 'h3'
+import { definePlugin } from 'nitro'
+import { useNitroHooks } from 'nitro/app'
 
 // Working example of the `mongocamp-proxy:authorize` guard hook from the "Server Proxy Auth"
 // guide — only active when MONGOCAMP_PROXY_SHARED_SECRET is set, so the playground's default
@@ -10,13 +13,13 @@ interface MongocampProxyHooks {
   hook: (name: 'mongocamp-proxy:authorize', fn: (event: H3Event) => void | Promise<void>) => void
 }
 
-export default defineNitroPlugin((nitroApp) => {
+export default definePlugin(() => {
   const sharedSecret = process.env.MONGOCAMP_PROXY_SHARED_SECRET
   if (!sharedSecret) return
 
-  const hooks = nitroApp.hooks as unknown as MongocampProxyHooks
+  const hooks = useNitroHooks() as unknown as MongocampProxyHooks
   hooks.hook('mongocamp-proxy:authorize', (event) => {
-    if (getHeader(event, 'x-mongocamp-proxy-secret') !== sharedSecret) {
+    if (event.req.headers.get('x-mongocamp-proxy-secret') !== sharedSecret) {
       throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
     }
   })
