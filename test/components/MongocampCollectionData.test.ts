@@ -277,6 +277,20 @@ describe('MongocampCollectionData', () => {
       expect(compare?.querySelector('[data-path="name"]')?.getAttribute('data-status')).toBe('changed')
     })
 
+    it('labels the two documents with their ids when the rows carry { $oid }', async () => {
+      mockListDocumentsRaw.mockResolvedValue(mockRawResponse(rows.map(r => ({ ...r, _id: { $oid: r._id } })), '3'))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+      const boxes = component.findAll('[aria-label="Select row"]')
+      await boxes[0]!.trigger('click')
+      await boxes[1]!.trigger('click')
+      await compareButton(component).trigger('click')
+      await wait()
+      const compareText = document.body.querySelector('[data-testid="document-compare"]')?.textContent ?? ''
+      expect(compareText).toContain(rows[0]!._id)
+      expect(compareText).not.toContain('[object Object]')
+    })
+
     describe('with the typed documents', () => {
       const compareData = async (serve: () => void) => {
         mockGetDocumentRaw.mockReset()
@@ -877,6 +891,31 @@ describe('MongocampCollectionData', () => {
 
     expect(component.text()).not.toContain('2016-11-28T15:19:07.021Z')
     expect(component.text()).toContain(new Date('2016-11-28T15:19:07.021Z').toLocaleString())
+  })
+
+  it('shows a relaxed row: $date as a date, $string as its text, binary and regex readably', async () => {
+    mockListDocumentsRaw.mockResolvedValueOnce(mockRawResponse([{
+      _id: { $oid: '64b000000000000000000001' },
+      at: { $date: '2016-11-28T15:19:07.021Z' },
+      note: { $string: '2024-06-15T12:00:00Z' },
+      blob: { $binary: { base64: 'AAECAwQFBgcICQoL', subType: '00' } },
+      re: { $regularExpression: { pattern: 'a.c', options: 'i' } },
+    }], '1'))
+
+    const component = await mountSuspended(withUApp(MongocampCollectionData), {
+      route: '/',
+      props: { collectionName: 'customers' },
+    })
+    await wait()
+
+    const text = component.text()
+    expect(text).toContain('64b000000000000000000001')
+    expect(text).toContain(new Date('2016-11-28T15:19:07.021Z').toLocaleString())
+    // text the server keeps as text is never turned into a localised date
+    expect(text).toContain('2024-06-15T12:00:00Z')
+    expect(text).not.toContain(new Date('2024-06-15T12:00:00Z').toLocaleString())
+    expect(text).toContain('Binary(00, 12 bytes)')
+    expect(text).toContain('/a.c/i')
   })
 
   it('re-fetches page 1 with the chosen rowsPerPage when the page size changes', async () => {

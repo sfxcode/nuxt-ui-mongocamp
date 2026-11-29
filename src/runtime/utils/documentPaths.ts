@@ -9,6 +9,7 @@
 export type PathValueType
   = | 'null' | 'string' | 'boolean' | 'number' | 'int' | 'long' | 'double' | 'decimal'
     | 'objectId' | 'date' | 'array' | 'object'
+    | 'binary' | 'regex' | 'timestamp' | 'minKey' | 'maxKey'
 
 export interface FlatEntry {
   path: string
@@ -45,8 +46,15 @@ const WRAPPER_TYPES: Record<string, PathValueType> = {
   $numberInt: 'int',
   $numberDouble: 'double',
   $numberDecimal: 'decimal',
-  // text that looks like a date, marked as text by the server in a typed read
+  // text that looks like a date, marked as text by the server
   $string: 'string',
+  // wrappers without a plain JavaScript value: one leaf each
+  $binary: 'binary',
+  $uuid: 'binary',
+  $regularExpression: 'regex',
+  $timestamp: 'timestamp',
+  $minKey: 'minKey',
+  $maxKey: 'maxKey',
 }
 
 /** The wrapper's type when `value` is exactly one extended-JSON wrapper, else `undefined`. */
@@ -56,10 +64,10 @@ function wrapperType(value: Record<string, unknown>): PathValueType | undefined 
 }
 
 /**
- * What a value is, with extended-JSON wrappers recognised as their BSON type. Read a document with `extendedJson=canonical`
- * (server 1.8.1) to get the types: `_id` and nested ids are `{ $oid }`, dates `{ $date }`, numbers `{ $numberInt }` /
- * `{ $numberLong }` / `{ $numberDouble }` / `{ $numberDecimal }`, date-looking text `{ $string }`. A document read as plain
- * JSON has no wrappers (ids and dates are strings) and is typed as what JSON says — the module no longer guesses.
+ * What a value is, with extended-JSON wrappers recognised as their BSON type. The server's default (relaxed) read wraps ids
+ * `{ $oid }`, dates `{ $date }`, integers beyond 2^53 `{ $numberLong }`, decimals `{ $numberDecimal }`, date-looking text
+ * `{ $string }`, binary/regex/timestamp/min-max keys; other numbers are plain (`number`). A canonical read
+ * (`extendedJson=canonical`) also wraps every number, so int, long and double can be told apart.
  */
 export function typeOf(value: unknown): PathValueType {
   if (value === null || value === undefined) return 'null'

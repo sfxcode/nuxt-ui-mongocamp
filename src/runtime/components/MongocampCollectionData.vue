@@ -34,6 +34,7 @@ import MongocampQueryBar from './MongocampQueryBar.vue'
 import MongocampExportAll from './MongocampExportAll.vue'
 import MongocampCollectionCharts from './MongocampCollectionCharts.vue'
 import { isFilterTooLong } from '../utils/requestLimits'
+import { idOf, isStringWrapper, isTextValue, leafWrapperText } from '../utils/relaxedValues'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
@@ -594,6 +595,12 @@ function makeCell(key: string, type: string) {
       if (!Array.isArray(raw)) {
         const obj = raw as Record<string, unknown>
         if ('$oid' in obj) return h('span', { class: 'font-mono text-xs' }, String(obj.$oid))
+        // date-looking text the server keeps as text, and binary/regex/timestamp/min-max keys: shown as text, never a date
+        const leafText = leafWrapperText(obj)
+        if (leafText !== undefined) {
+          const shown = truncateText(leafText)
+          return h('span', { class: isStringWrapper(obj) ? undefined : 'font-mono text-xs', title: shown !== leafText ? leafText : undefined }, shown)
+        }
         // exact 64-bit integers and decimals arrive as wrappers (see utils/bigIntJson.ts)
         const numberKey = Object.keys(obj).find(k => k === '$numberLong' || k === '$numberDecimal' || k === '$numberInt' || k === '$numberDouble')
         if (numberKey && Object.keys(obj).length === 1) return h('span', { class: 'font-mono text-xs' }, String(obj[numberKey]))
@@ -869,7 +876,7 @@ async function fetchDocuments() {
         header: ({ column }: { column: Column<Row> }) => columnHeader(column, key),
         cell: makeCell(key, 'string'),
       }))
-      filterableColumns.value = orderedKeys.filter(k => k !== '_id' && k !== 'metaData' && typeof firstRow[k] === 'string')
+      filterableColumns.value = orderedKeys.filter(k => k !== '_id' && k !== 'metaData' && isTextValue(firstRow[k]))
       // `_id` only gets the exact operators (the server matches `_id:"<oid>"`, but
       // wildcards on it match nothing). Arrays/objects have no operators at all.
       // `exactLongs: false`: a huge integer is still a number field for the filter, whatever its exact text
@@ -1339,8 +1346,8 @@ defineExpose({ refresh: init })
           <MongocampDocumentCompare
             :left="typedPair?.[0] ?? compareRows[0]"
             :right="typedPair?.[1] ?? compareRows[1]"
-            :left-label="String(compareRows[0]!._id ?? '')"
-            :right-label="String(compareRows[1]!._id ?? '')"
+            :left-label="idOf(compareRows[0]!._id) ?? ''"
+            :right-label="idOf(compareRows[1]!._id) ?? ''"
           />
         </template>
       </template>

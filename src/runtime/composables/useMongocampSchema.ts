@@ -1,3 +1,5 @@
+import { isTextValue, leafWrapperText } from '../utils/relaxedValues'
+
 export interface ColumnDefinition {
   columnName: string
   columnKey: string
@@ -26,6 +28,8 @@ function detectValueType(value: unknown): string | null {
   if (typeof value === 'string') return isDateTimeString(value) ? 'date-time' : 'string'
   if (Array.isArray(value)) return 'array'
   if (isPlainObject(value)) {
+    // text the server marks as text although it looks like a date, and the wrappers without a plain value
+    if (isTextValue(value) || leafWrapperText(value) !== undefined) return 'string'
     if ('$date' in value) return 'date-time'
     if ('$oid' in value) return 'string'
     if ('$numberInt' in value || '$numberLong' in value || '$numberDouble' in value || '$numberDecimal' in value) return 'number'

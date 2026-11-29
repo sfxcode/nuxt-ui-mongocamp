@@ -4,6 +4,7 @@ import { isObjectIdHex } from '../utils/objectId'
 import { parseLuceneExpression } from '../utils/luceneExpression'
 import type { LuceneNode } from '../utils/luceneExpression'
 import { useMongocampQueryBuilder } from './useMongocampQueryBuilder'
+import { idOf } from '../utils/relaxedValues'
 
 /** Scalar value accepted by all query helpers. `null` and `undefined` produce an empty (no-op) expression. */
 export type QueryValue = string | number | boolean | null | undefined
@@ -114,14 +115,15 @@ export interface MongocampQueryHelper {
   /**
    * `_id:"<hex>"` — the document with this id. The id must be a 24-character hex ObjectId (any case); anything else
    * **throws** a `TypeError` instead of returning `''`, because "no filter" would match every document. (A wildcard on
-   * `_id` matches nothing on the server, so there is no `like` for ids.)
+   * `_id` matches nothing on the server, so there is no `like` for ids.) Takes the id as text or as a relaxed read returns
+   * it, `{ $oid }`.
    */
-  byId: (id: string) => string
+  byId: (id: string | { $oid: string }) => string
   /**
    * `_id:("a" OR "b")` — any of these documents. Every id must be a 24-character hex ObjectId or it throws, like `byId`.
    * An empty array returns `''` (no clause), as `inClause` does.
    */
-  byIds: (ids: string[]) => string
+  byIds: (ids: Array<string | { $oid: string }>) => string
   /** `field:true` — a boolean field that is true. A document without the field does not match. */
   isTrue: (fieldName: string) => string
   /** `field:false` — a boolean field that is false. A document without the field does not match. */
@@ -350,12 +352,13 @@ export function useMongocampQuery(): MongocampQueryHelper {
     return id
   }
 
-  function byId(id: string): string {
-    return equals('_id', requireObjectId(id, 'byId'))
+  // an id as the server's default (relaxed) read returns it — `{ $oid }` — or as its hex text
+  function byId(id: string | { $oid: string }): string {
+    return equals('_id', requireObjectId(idOf(id) ?? id, 'byId'))
   }
 
-  function byIds(ids: string[]): string {
-    return inClause('_id', ids.map(id => requireObjectId(id, 'byIds')))
+  function byIds(ids: Array<string | { $oid: string }>): string {
+    return inClause('_id', ids.map(id => requireObjectId(idOf(id) ?? id, 'byIds')))
   }
 
   function isTrue(fieldName: string): string {

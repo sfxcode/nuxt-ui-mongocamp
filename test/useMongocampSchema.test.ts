@@ -52,6 +52,15 @@ describe('schemaFromSamples — other value types', () => {
     expect(columnType([{ createdAt: { $date: '2024-01-15T10:30:00Z' } }], 'createdAt')).toBe('date-time')
   })
 
+  it('detects text the server marks as $string as string, not as a date', () => {
+    expect(columnType([{ note: { $string: '2024-06-15T12:00:00Z' } }], 'note')).toBe('string')
+  })
+
+  it('detects wrappers without a plain value (binary, regex) as string', () => {
+    expect(columnType([{ blob: { $binary: { base64: 'AA==', subType: '00' } } }], 'blob')).toBe('string')
+    expect(columnType([{ re: { $regularExpression: { pattern: 'a', options: '' } } }], 're')).toBe('string')
+  })
+
   it('detects a MongoDB extended-JSON $oid as string', () => {
     expect(columnType([{ _id: { $oid: '507f1f77bcf86cd799439011' } }], '_id')).toBe('string')
   })

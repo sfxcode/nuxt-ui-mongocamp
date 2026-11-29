@@ -3,6 +3,14 @@ import { allContainerPaths, buildDocumentTree, defaultExpanded, nodeDisplay, vis
 import { valueToJson } from '../src/runtime/utils/exportDocuments'
 import { getPath } from '../src/runtime/utils/documentPaths'
 
+describe('nodeDisplay — wrappers without a plain value', () => {
+  it('shows binary, regex and $string text readably', () => {
+    const tree = buildDocumentTree({ blob: { $binary: { base64: 'AAECAwQFBgcICQoL', subType: '00' } }, re: { $regularExpression: { pattern: 'a.c', options: 'i' } }, note: { $string: '2024-06-15T12:00:00Z' } })
+    const texts = Object.fromEntries(tree.nodes.map(n => [n.path, nodeDisplay(n).text]))
+    expect(texts).toEqual({ blob: 'Binary(00, 12 bytes)', re: '/a.c/i', note: '2024-06-15T12:00:00Z' })
+  })
+})
+
 const doc = {
   _id: { $oid: 'a'.repeat(24) },
   name: 'A',

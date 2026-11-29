@@ -3,6 +3,7 @@
 // compare view agree on both.
 import { joinPath, typeOf } from './documentPaths'
 import type { PathValueType } from './documentPaths'
+import { leafWrapperText } from './relaxedValues'
 
 export interface TreeNode {
   /** The key (an array index for an array element). */
@@ -137,6 +138,8 @@ export function nodeDisplay(node: TreeNode): { text: string, title?: string } {
     return parsed && !Number.isNaN(parsed.getTime()) ? { text, title: parsed.toLocaleString() } : { text }
   }
   if (typeof value === 'object' && value !== null) {
+    const leaf = leafWrapperText(value)
+    if (leaf !== undefined) return { text: leaf }
     const inner = Object.values(value as Record<string, unknown>)[0]
     return { text: typeof inner === 'string' ? inner : JSON.stringify(inner) }
   }

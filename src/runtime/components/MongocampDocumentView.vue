@@ -48,6 +48,11 @@ const BADGE_COLORS: Record<PathValueType, 'neutral' | 'primary' | 'secondary' | 
   date: 'info',
   array: 'primary',
   object: 'secondary',
+  binary: 'neutral',
+  regex: 'neutral',
+  timestamp: 'info',
+  minKey: 'neutral',
+  maxKey: 'neutral',
 }
 
 function toggle(node: TreeNode) {

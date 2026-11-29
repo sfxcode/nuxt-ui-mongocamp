@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { flattenDocument, getPath, hasPath, joinPath, setPath, splitPath, typeOf } from '../src/runtime/utils/documentPaths'
 
+describe('typeOf — wrappers of a relaxed read', () => {
+  it('types the wrappers without a plain value as one leaf each', () => {
+    expect(typeOf({ $binary: { base64: 'AA==', subType: '00' } })).toBe('binary')
+    expect(typeOf({ $regularExpression: { pattern: 'a', options: 'i' } })).toBe('regex')
+    expect(typeOf({ $timestamp: { t: 1, i: 2 } })).toBe('timestamp')
+    expect(typeOf({ $minKey: 1 })).toBe('minKey')
+    expect(typeOf({ $maxKey: 1 })).toBe('maxKey')
+  })
+
+  it('does not descend into a binary value', () => {
+    const { entries } = flattenDocument({ blob: { $binary: { base64: 'AA==', subType: '00' } } })
+    expect(entries).toEqual([{ path: 'blob', type: 'binary', value: { $binary: { base64: 'AA==', subType: '00' } } }])
+  })
+})
+
 describe('typeOf', () => {
   it('recognises scalars, containers and extended-JSON wrappers', () => {
     expect(typeOf(null)).toBe('null')

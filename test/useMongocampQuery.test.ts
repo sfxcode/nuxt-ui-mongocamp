@@ -488,6 +488,11 @@ describe('byId / byIds', () => {
   const a = '6aea4c030f35d7fd9728feba'
   const b = '6AEA4C030F35D7FD9728FEBB'
 
+  it('takes an id as a relaxed read returns it ({ $oid })', () => {
+    expect(h.byId({ $oid: a })).toBe(`_id:"${a}"`)
+    expect(h.byIds([{ $oid: a }, b])).toBe(`_id:("${a}" OR "${b}")`)
+  })
+
   it('writes an exact quoted _id clause', () => {
     expect(h.byId(a)).toBe(`_id:"${a}"`)
     expect(h.byIds([a, b])).toBe(`_id:("${a}" OR "${b}")`)
