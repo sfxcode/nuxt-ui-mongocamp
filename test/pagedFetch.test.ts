@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { DEFAULT_MAX_ROWS, DEFAULT_PAGE_SIZE, fetchAllPages } from '../src/runtime/utils/pagedFetch'
+import { DEFAULT_MAX_ROWS, DEFAULT_PAGE_SIZE, fetchAllByCursor, fetchAllPages } from '../src/runtime/utils/pagedFetch'
 import type { PageResult } from '../src/runtime/utils/pagedFetch'
 
 // a fake list of `n` numbered rows served page by page, like the server does (page ≥ 1, `rowsPerPage` = pageSize)
@@ -233,5 +233,51 @@ describe('fetchAllPages', () => {
     const result = await fetchAllPages(async page => ({ rows: page === 1 ? [1] : [], total: Number.NaN }), { pageSize: 5 })
     expect(result.total).toBeUndefined()
     expect(result.rows).toEqual([1])
+  })
+})
+
+describe('fetchAllByCursor', () => {
+  // n rows; the cursor is the offset of the next page
+  const cursorServer = (n: number) => vi.fn(async (after: string, pageSize: number, first: boolean) => {
+    const start = after === '' ? 0 : Number(after)
+    const end = Math.min(n, start + pageSize)
+    return { rows: Array.from({ length: end - start }, (_, i) => start + i), next: end < n ? String(end) : undefined, total: first ? n : undefined }
+  })
+
+  it('starts with an empty cursor, follows next until it is missing and keeps the first page\'s total', async () => {
+    const fetchPage = cursorServer(23)
+    const result = await fetchAllByCursor(fetchPage, { pageSize: 10 })
+
+    expect(result.rows).toEqual(Array.from({ length: 23 }, (_, i) => i))
+    expect(result).toMatchObject({ total: 23, truncated: false, totalChanged: false, pages: 3 })
+    expect(fetchPage.mock.calls).toEqual([['', 10, true], ['10', 10, false], ['20', 10, false]])
+  })
+
+  it('stops at the cap and says whether more exist', async () => {
+    expect(await fetchAllByCursor(cursorServer(30), { pageSize: 10, maxRows: 15 })).toMatchObject({ truncated: true })
+    const exact = await fetchAllByCursor(cursorServer(20), { pageSize: 10, maxRows: 20 })
+    expect(exact).toMatchObject({ truncated: false })
+    expect(exact.rows).toHaveLength(20)
+    expect((await fetchAllByCursor(cursorServer(30), { pageSize: 10, maxRows: 20 })).truncated).toBe(true)
+  })
+
+  it('never loops on a server that hands back the same cursor, and drops repeated rows with keyOf', async () => {
+    const stuck = vi.fn(async () => ({ rows: [1, 2], next: 'same' }))
+    const result = await fetchAllByCursor(stuck, { pageSize: 2, keyOf: n => String(n) })
+    expect(stuck).toHaveBeenCalledTimes(2)
+    expect(result).toMatchObject({ rows: [1, 2], duplicates: 2 })
+  })
+
+  it('rejects on abort and reports progress per page', async () => {
+    const controller = new AbortController()
+    const onProgress = vi.fn()
+    const server = cursorServer(50)
+    const fetchPage = vi.fn(async (after: string, size: number, first: boolean) => {
+      if (after === '20') controller.abort()
+      return server(after, size, first)
+    })
+    await expect(fetchAllByCursor(fetchPage, { pageSize: 10, signal: controller.signal, onProgress })).rejects.toMatchObject({ name: 'AbortError' })
+    expect(onProgress).toHaveBeenCalledTimes(2)
+    expect(onProgress.mock.calls[0]![0]).toEqual({ loaded: 10, total: 50, target: 50, page: 1 })
   })
 })

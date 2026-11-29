@@ -10,22 +10,29 @@ vi.mock('#imports', () => ({
 const { useMongocampFetchAll } = await import('../src/runtime/composables/useMongocampFetchAll')
 
 // what the generated client returns: the raw Response (headers + body text) and a value() that would round big integers
-const apiResponse = (rows: unknown[], total: number) => {
-  const raw = new Response(JSON.stringify(rows), { headers: { 'x-pagination-count-rows': String(total) } })
+const apiResponse = (rows: unknown[], total: number | undefined, next?: string) => {
+  const headers: Record<string, string> = {}
+  if (total !== undefined) headers['x-pagination-count-rows'] = String(total)
+  if (next) headers['x-pagination-next'] = next
+  const raw = new Response(JSON.stringify(rows), { headers })
   return { raw, value: () => raw.clone().json() }
 }
-// a collection of `n` documents served in pages
-const serve = (n: number) => async ({ page, rowsPerPage }: { page: number, rowsPerPage: number }) => {
-  const start = (page - 1) * rowsPerPage
-  return apiResponse(Array.from({ length: Math.max(0, Math.min(rowsPerPage, n - start)) }, (_, i) => ({ _id: `id${start + i}`, i: start + i })), n)
-}
+// a collection of `n` documents served by cursor (server 2.0): the cursor is the offset of the next page, the count only
+// when asked for (count=exact)
+const serve = (n: number, make: (i: number) => unknown = i => ({ _id: `id${i}`, i })) =>
+  async ({ after, rowsPerPage, count }: { after: string, rowsPerPage: number, count?: string }) => {
+    const start = after === '' ? 0 : Number(after)
+    const end = Math.min(n, start + rowsPerPage)
+    const rows = Array.from({ length: Math.max(0, end - start) }, (_, i) => make(start + i))
+    return apiResponse(rows, count === 'none' ? undefined : n, end < n ? String(end) : undefined)
+  }
 
 beforeEach(() => {
   vi.clearAllMocks()
 })
 
 describe('fetchAllDocuments', () => {
-  it('reads every page through the document list and takes the total from the pagination header', async () => {
+  it('follows the cursor through the document list, counting only the first page', async () => {
     mockDocumentApi.searchDocumentsRaw.mockImplementation(serve(25))
     const { fetchAllDocuments } = useMongocampFetchAll()
 
@@ -33,7 +40,9 @@ describe('fetchAllDocuments', () => {
 
     expect(result.rows).toHaveLength(25)
     expect(result).toMatchObject({ total: 25, truncated: false, pages: 3 })
-    expect(mockDocumentApi.searchDocumentsRaw.mock.calls.map(([params]) => [params.page, params.rowsPerPage])).toEqual([[1, 10], [2, 10], [3, 10]])
+    expect(mockDocumentApi.searchDocumentsRaw.mock.calls.map(([params]) => [params.after, params.count, params.rowsPerPage])).toEqual([['', 'exact', 10], ['10', 'none', 10], ['20', 'none', 10]])
+    // never a page number: `after` and `page` together are a 400
+    expect(mockDocumentApi.searchDocumentsRaw.mock.calls.every(([params]) => params.page === undefined)).toBe(true)
     expect(mockDocumentApi.searchDocumentsRaw.mock.calls.every(([params]) => params.extendedJson === 'relaxed')).toBe(true)
   })
 
@@ -68,9 +77,9 @@ describe('fetchAllDocuments', () => {
 
   it('reports progress and stops on abort, also during a request', async () => {
     const controller = new AbortController()
-    mockDocumentApi.searchDocumentsRaw.mockImplementation(async (params: { page: number, rowsPerPage: number }) => {
+    mockDocumentApi.searchDocumentsRaw.mockImplementation(async (params: { after: string, rowsPerPage: number, count?: string }) => {
       const response = await serve(100)(params)
-      if (params.page === 2) controller.abort()
+      if (params.after === '10') controller.abort()
       return response
     })
     const onProgress = vi.fn()
@@ -92,12 +101,10 @@ describe('fetchAllDocuments', () => {
     expect(init.signal!.aborted).toBe(true)
   })
 
-  it('works without a count header (falls back to short pages) and lets a request error through', async () => {
-    mockDocumentApi.searchDocumentsRaw.mockImplementation(async ({ page }: { page: number }) => {
-      const raw = new Response(JSON.stringify(page === 1 ? [{ a: 1 }] : []))
-      return { raw, value: () => raw.json() }
-    })
+  it('stops when a page has no next cursor, and lets a request error through', async () => {
+    mockDocumentApi.searchDocumentsRaw.mockImplementation(async () => apiResponse([{ a: 1 }], undefined))
     expect((await useMongocampFetchAll().fetchAllDocuments('c', { pageSize: 5 })).rows).toEqual([{ a: 1 }])
+    expect(mockDocumentApi.searchDocumentsRaw).toHaveBeenCalledTimes(1)
 
     mockDocumentApi.searchDocumentsRaw.mockRejectedValueOnce(new Error('boom'))
     await expect(useMongocampFetchAll().fetchAllDocuments('c')).rejects.toThrow('boom')
@@ -106,16 +113,13 @@ describe('fetchAllDocuments', () => {
 
 describe('fetchAllFiles', () => {
   it('reads every page of a bucket with the string sort and projection the file list takes', async () => {
-    mockFileApi.listFilesRaw.mockImplementation(async ({ page, rowsPerPage }: { page: number, rowsPerPage: number }) => {
-      const start = (page - 1) * rowsPerPage
-      return apiResponse(Array.from({ length: Math.max(0, Math.min(rowsPerPage, 12 - start)) }, (_, i) => ({ _id: `f${start + i}`, filename: `f${start + i}.txt` })), 12)
-    })
+    mockFileApi.listFilesRaw.mockImplementation(serve(12, i => ({ _id: `f${i}`, filename: `f${i}.txt` })))
 
     const result = await useMongocampFetchAll().fetchAllFiles('images', { pageSize: 5, filter: '{"filename":{"$regex":"\\\\.png$"}}', sort: '-uploadDate', projection: 'filename' })
 
     expect(result.rows).toHaveLength(12)
     expect(mockFileApi.listFilesRaw).toHaveBeenCalledWith(
-      { bucketName: 'images', filter: '{"filename":{"$regex":"\\\\.png$"}}', sort: '-uploadDate', projection: 'filename', page: 1, rowsPerPage: 5 },
+      { bucketName: 'images', filter: '{"filename":{"$regex":"\\\\.png$"}}', sort: '-uploadDate', projection: 'filename', after: '', count: 'exact', rowsPerPage: 5 },
       { signal: expect.any(AbortSignal) },
     )
     expect(mockFileApi.listFilesRaw).toHaveBeenCalledTimes(3)

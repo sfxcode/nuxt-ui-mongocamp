@@ -1,15 +1,13 @@
-// Reads every page of a paged list endpoint, with a cap, progress and cancellation — the base of export-all, copying a
-// collection, "select all N matching" and whole-collection analysis. Pure: the caller supplies how one page is fetched.
-//
-// What the server does (verified on MongoCamp 1.6.3 with a 20 000-document collection, 2026-11-03,
-// brain/project/mongocamp-server-1-6-3-caveat-recheck.md):
-// - `rowsPerPage` is honoured far beyond the default 100 (1 000 and even 100 000 in one request), so the page size is the
-//   speed lever, not concurrency: 20 000 rows took 21 s at 100 per page, 4.7 s at 500, 2.8 s at 1 000;
-// - the total comes in the `x-pagination-count-rows` header of every page; a page past the end is `200 []`;
-// - `page` below 1 and `rowsPerPage` 0 are a `400` — never sent here;
-// - deep pages cost almost nothing extra (page 1: 64 ms, page 190: 85 ms), and an unsorted list is repeatable.
-// Paging is skip/limit, so a document added or removed while reading shifts later pages: the result may then miss or
-// repeat a document. `keyOf` drops repeats; `totalChanged` tells the caller the collection moved under the read.
+// Reads every page of a paged list endpoint, with a cap, progress and cancellation. Pure: the caller supplies how one page
+// is fetched. Two ways to page:
+// - `fetchAllByCursor` (server 2.0, document and file lists): `after=` for the first page, then the `x-pagination-next`
+//   header of each answer until it is missing. Every page costs the same and a document added or removed while reading
+//   does not shift the others (the sort always ends with `_id`), so nothing is missed or repeated for unchanged documents.
+// - `fetchAllPages`: page numbers (skip/limit) for lists without a cursor (aggregation results). A document added or
+//   removed while reading shifts later pages: the result may then miss or repeat one. `keyOf` drops repeats;
+//   `totalChanged` tells the caller the list moved under the read.
+// `rowsPerPage` is honoured far beyond the default 100, so the page size is the speed lever, not concurrency; a page past
+// the end is `200 []`; `page` below 1 and `rowsPerPage` 0 are a `400` — never sent here.
 
 export const DEFAULT_PAGE_SIZE = 500
 /** Callers raise this on purpose; an unbounded read of a large collection is never the default. */
@@ -130,4 +128,73 @@ export async function fetchAllPages<T>(
   }
 
   return { rows, total, truncated, totalChanged, duplicates, pages: page }
+}
+
+export interface CursorPageResult<T> {
+  rows: T[]
+  /** The cursor of the next page (`x-pagination-next`); absent on the last page. */
+  next?: string
+  /** The total, when the page reports one (the first page asks for it, the others skip the count). */
+  total?: number
+}
+
+/**
+ * Calls `fetchPage(after, pageSize, first)` with `after = ''` and then each page's `next` until a page has no `next`, the cap
+ * is reached or `signal` aborts. `first` is true only for the first call, so the caller can ask for the count once (progress)
+ * and skip it afterwards. Same options and result as `fetchAllPages`; `totalChanged` is always false here.
+ */
+export async function fetchAllByCursor<T>(
+  fetchPage: (after: string, pageSize: number, first: boolean) => Promise<CursorPageResult<T>>,
+  options: FetchAllOptions<T> = {},
+): Promise<FetchAllResult<T>> {
+  const pageSize = Math.max(1, Math.floor(options.pageSize ?? DEFAULT_PAGE_SIZE) || DEFAULT_PAGE_SIZE)
+  const maxRows = Math.max(1, Math.floor(options.maxRows ?? DEFAULT_MAX_ROWS) || DEFAULT_MAX_ROWS)
+  const { signal, onProgress, keyOf } = options
+
+  const rows: T[] = []
+  const seen = keyOf ? new Set<string>() : undefined
+  let total: number | undefined
+  let duplicates = 0
+  let truncated = false
+  let page = 0
+  let after = ''
+
+  for (;;) {
+    if (signal?.aborted) throw abortError(signal)
+    page++
+    const result = await fetchPage(after, pageSize, page === 1)
+    if (signal?.aborted) throw abortError(signal)
+    if (typeof result.total === 'number' && Number.isFinite(result.total)) total = result.total
+
+    for (const row of result.rows) {
+      if (seen && keyOf) {
+        const key = keyOf(row)
+        if (seen.has(key)) {
+          duplicates++
+          continue
+        }
+        seen.add(key)
+      }
+      if (rows.length >= maxRows) {
+        truncated = true
+        break
+      }
+      rows.push(row)
+    }
+
+    onProgress?.({ loaded: rows.length, total, target: total === undefined ? undefined : Math.min(total, maxRows), page })
+
+    if (truncated) break
+    const next = result.next
+    // the cap is reached exactly: more exist when the server offers a next page
+    if (rows.length >= maxRows) {
+      truncated = Boolean(next)
+      break
+    }
+    // no next page, or a server that hands back the same cursor (it would never end)
+    if (!next || next === after || result.rows.length === 0) break
+    after = next
+  }
+
+  return { rows, total, truncated, totalChanged: false, duplicates, pages: page }
 }
