@@ -10,7 +10,7 @@ const result = await exportCollection({
   collection: 'customers',
   format: 'csv',                 // 'json' | 'ndjson' | 'csv'
   filter: 'country:"DE"',        // optional Lucene filter
-  expected: 1834,                // optional: the count you know, to detect a cut-short file
+  expected: 1834,                // optional: the document count of a complete JSON file
   signal: controller.signal,
   onProgress: ({ bytes, lines }) => (received.value = bytes),
 })
@@ -23,18 +23,18 @@ if (result.incomplete) toast('The server stopped early — the file is incomplet
 | Option | Meaning |
 |---|---|
 | `collection`, `format` | what to export and as what |
-| `filter`, `sort`, `projection` | as for the document list; `projection: ['_id', 'name']` limits the fields and, for a CSV, **is** its columns, in that order (`columns` is the old name for it). The filter travels in the URL: over 6 000 encoded characters it throws `FilterTooLongError` — the export endpoint has no POST variant |
+| `filter`, `sort`, `projection` | as for the document list; `projection: ['_id', 'name']` limits the fields and, for a CSV, **is** its columns, in that order (`columns` is the old name for it). All of them travel in the request body (`POST …/documents/export`, server 2.2), so a filter can be of any length |
 | `filterCaseInsensitive` | `true` matches the filter's wildcards without regard to case (the server matches them case-sensitively otherwise); sent only with a non-empty filter |
 | `extendedJson` | JSON/NDJSON only: `'relaxed'` (default) or `'canonical'` — see [The formats](#the-formats); ignored for CSV |
 | `maxRows` | the server's `limit`: stop after this many documents (default: all) |
-| `expected` | how many documents you expect (the count of the filter): a file with fewer is reported as `incomplete` |
+| `expected` | how many documents you expect (the count of the filter): the `documents` of a complete JSON file (NDJSON and CSV report the server's own count) |
 | `onProgress`, `signal` | `onProgress({ bytes, lines })` after every chunk of the stream; aborting **rejects** with an `AbortError` and downloads nothing |
 | `filename` | default `<collection>-<yyyymmdd>-<hhmm>.<format>` (the name made safe for a file) |
 | `download` | `false` only returns the blob instead of handing it to the browser |
 
 Returns `{ blob, filename, mimeType, format, bytes, documents?, incomplete }`.
 
-**`incomplete` means the file is cut short.** The server writes the stream while the database delivers it, so a failure midway ends the stream — with a normal `200`. The file is therefore checked: JSON must end with `]`; NDJSON and CSV must hold at least the expected number of documents (capped by `maxRows`). The file is still handed to the browser, so always tell the user. `documents` is exact for NDJSON (one per line) and the expected count for a complete JSON or CSV file.
+**`incomplete` means the file is cut short.** The server writes the stream while the database delivers it, so a failure midway ends the stream — with a normal `200`. The file is therefore checked: JSON must end with `]`; NDJSON and CSV are asked with `trailer=true` (server 2.2) and must end with the server's end marker (`{"$end":true,"count":n}` / `# end n`) — an error marker (`{"$error":…}` / `# error …`) or none at all means cut short. The marker line is removed from the file, so it re-imports cleanly. The file is still handed to the browser, so always tell the user. `documents` is the marker's count for NDJSON and CSV, and the expected count for a complete JSON file.
 
 ## The formats
 

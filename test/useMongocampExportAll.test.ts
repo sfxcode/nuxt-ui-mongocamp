@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const mockExportDocumentsRaw = vi.fn()
+const mockExportDocumentsByBodyRaw = vi.fn()
 const mockDownloadBlob = vi.hoisted(() => vi.fn())
 
 vi.mock('#imports', () => ({
-  useMongocampClientApi: () => ({ documentApi: { exportDocumentsRaw: mockExportDocumentsRaw } }),
+  useMongocampClientApi: () => ({ documentApi: { exportDocumentsByBodyRaw: mockExportDocumentsByBodyRaw } }),
 }))
 
 vi.mock('../src/runtime/utils/exportRows', async importOriginal => ({
@@ -17,7 +17,7 @@ const { useMongocampExportAll } = await import('../src/runtime/composables/useMo
 // the server streams: the body arrives in chunks
 function serve(text: string, chunkSize = 7) {
   const bytes = new TextEncoder().encode(text)
-  mockExportDocumentsRaw.mockImplementation(async () => ({
+  mockExportDocumentsByBodyRaw.mockImplementation(async () => ({
     raw: new Response(new ReadableStream({
       start(controller) {
         for (let i = 0; i < bytes.length; i += chunkSize) controller.enqueue(bytes.slice(i, i + chunkSize))
@@ -27,27 +27,46 @@ function serve(text: string, chunkSize = 7) {
   }))
 }
 
+const request = (call = 0) => mockExportDocumentsByBodyRaw.mock.calls[call]![0]
+
 const NDJSON = '{"_id":"a","n":1}\n{"_id":"b","n":2}\n{"big":9007199254740993,"_id":"c"}\n'
+// what the server sends with trailer=true (server 2.2)
+const NDJSON_COMPLETE = `${NDJSON}{"$end":true,"count":3}\n`
 
 beforeEach(() => {
   vi.clearAllMocks()
 })
 
 describe('exportCollection', () => {
-  it('asks the server for the file with the filter, sort, fields and limit, and hands the blob to the browser', async () => {
-    serve(NDJSON)
+  it('POSTs filter, sort, fields and limit in the body, asks for the end marker, and hands the blob to the browser', async () => {
+    serve(NDJSON_COMPLETE)
     const { exportCollection } = useMongocampExportAll()
 
-    const result = await exportCollection({ collection: 'customers', format: 'ndjson', filter: 'a:1', sort: ['-n'], projection: ['n'], maxRows: 10, filename: 'all.ndjson' })
+    const result = await exportCollection({ collection: 'customers', format: 'ndjson', filter: 'a:1', filterCaseInsensitive: true, sort: ['-n'], projection: ['n'], maxRows: 10, filename: 'all.ndjson' })
 
-    expect(mockExportDocumentsRaw).toHaveBeenCalledTimes(1)
-    expect(mockExportDocumentsRaw.mock.calls[0]![0]).toEqual({ collectionName: 'customers', format: 'ndjson', filter: 'a:1', sort: ['-n'], projection: ['n'], limit: 10, extendedJson: 'relaxed' })
+    expect(mockExportDocumentsByBodyRaw).toHaveBeenCalledTimes(1)
+    expect(request()).toEqual({
+      collectionName: 'customers',
+      exportRequest: { filter: 'a:1', sort: ['-n'], projection: ['n'], limit: 10 },
+      format: 'ndjson',
+      filterCaseInsensitive: true,
+      extendedJson: 'relaxed',
+      trailer: true,
+    })
     expect(mockDownloadBlob).toHaveBeenCalledWith('all.ndjson', result.blob)
     expect(result).toMatchObject({ filename: 'all.ndjson', mimeType: 'application/x-ndjson', format: 'ndjson', bytes: NDJSON.length, documents: 3, incomplete: false })
   })
 
-  it('keeps the file exactly as the server wrote it — a long beyond 2^53 keeps every digit', async () => {
-    serve(NDJSON)
+  it('takes a filter of any length — it travels in the body', async () => {
+    serve('[]')
+    const filter = `name:(${'x'.repeat(10_000)})`
+    await useMongocampExportAll().exportCollection({ collection: 'c', format: 'json', filter, download: false })
+
+    expect(request().exportRequest.filter).toBe(filter)
+  })
+
+  it('keeps the documents exactly as the server wrote them, without the end marker — a long beyond 2^53 keeps every digit', async () => {
+    serve(NDJSON_COMPLETE)
     const result = await useMongocampExportAll().exportCollection({ collection: 'c', format: 'ndjson', download: false })
 
     expect(await result.blob.text()).toBe(NDJSON)
@@ -56,24 +75,32 @@ describe('exportCollection', () => {
 
   it('has no cap: nothing is sent as a limit unless asked, and an empty projection or filter is left out', async () => {
     serve('[]')
-    await useMongocampExportAll().exportCollection({ collection: 'c', format: 'json', filter: '  ', sort: [], projection: [], download: false })
+    await useMongocampExportAll().exportCollection({ collection: 'c', format: 'json', filter: '  ', filterCaseInsensitive: true, sort: [], projection: [], download: false })
 
-    expect(mockExportDocumentsRaw.mock.calls[0]![0]).toEqual({ collectionName: 'c', format: 'json', filter: undefined, sort: undefined, projection: undefined, limit: undefined, extendedJson: 'relaxed' })
+    expect(request()).toEqual({
+      collectionName: 'c',
+      exportRequest: { filter: undefined, sort: undefined, projection: undefined, limit: undefined },
+      format: 'json',
+      filterCaseInsensitive: undefined,
+      extendedJson: 'relaxed',
+      trailer: undefined,
+    })
   })
 
   it('asks for canonical JSON when exact number types are wanted', async () => {
-    serve('[]')
+    serve('{"$end":true,"count":0}\n')
     await useMongocampExportAll().exportCollection({ collection: 'c', format: 'ndjson', extendedJson: 'canonical', download: false })
-    expect(mockExportDocumentsRaw.mock.calls[0]![0].extendedJson).toBe('canonical')
+    expect(request().extendedJson).toBe('canonical')
   })
 
   it('takes `columns` as the projection of a CSV when no projection is given', async () => {
-    serve('b,a\r\n2,1\r\n')
+    serve('b,a\r\n2,1\r\n# end 1\r\n')
     await useMongocampExportAll().exportCollection({ collection: 'c', format: 'csv', columns: ['b', 'a'], extendedJson: 'canonical', download: false })
 
-    expect(mockExportDocumentsRaw.mock.calls[0]![0].projection).toEqual(['b', 'a'])
+    expect(request().exportRequest.projection).toEqual(['b', 'a'])
     // a CSV stays plain text: no extended JSON asked for, even when canonical is asked for
-    expect(mockExportDocumentsRaw.mock.calls[0]![0].extendedJson).toBeUndefined()
+    expect(request().extendedJson).toBeUndefined()
+    expect(request().trailer).toBe(true)
   })
 
   it('reports progress per chunk: bytes and lines', async () => {
@@ -86,11 +113,19 @@ describe('exportCollection', () => {
     expect(seen.map(p => p.bytes)).toEqual([...seen.map(p => p.bytes)].sort((a, b) => a - b))
   })
 
-  it('counts a last line without a line break', async () => {
-    serve('{"a":1}\n{"a":2}')
+  it('reads a marker without a final line break', async () => {
+    serve('{"a":1}\n{"a":2}\n{"$end":true,"count":2}')
     const result = await useMongocampExportAll().exportCollection({ collection: 'c', format: 'ndjson', download: false })
 
-    expect(result.documents).toBe(2)
+    expect(result).toMatchObject({ documents: 2, incomplete: false })
+    expect(await result.blob.text()).toBe('{"a":1}\n{"a":2}\n')
+  })
+
+  it('an empty export is just the marker: an empty, complete file', async () => {
+    serve('{"$end":true,"count":0}\n')
+    const result = await useMongocampExportAll().exportCollection({ collection: 'c', format: 'ndjson', download: false })
+
+    expect(result).toMatchObject({ documents: 0, incomplete: false, bytes: 0 })
   })
 
   describe('a file the server cut short (it ends a failing stream with a normal 200)', () => {
@@ -102,31 +137,47 @@ describe('exportCollection', () => {
       expect(await useMongocampExportAll().exportCollection({ collection: 'c', format: 'json', expected: 2, download: false })).toMatchObject({ incomplete: true, documents: undefined })
     })
 
-    it('NDJSON must hold the expected number of documents (capped by maxRows)', async () => {
+    it('NDJSON: an error marker is incomplete, and is removed from the file', async () => {
+      serve('{"a":1}\n{"$error":"cursor killed"}\n')
+      const result = await useMongocampExportAll().exportCollection({ collection: 'c', format: 'ndjson', download: false })
+
+      expect(result).toMatchObject({ incomplete: true, documents: undefined })
+      expect(await result.blob.text()).toBe('{"a":1}\n')
+    })
+
+    it('NDJSON: no marker at all (the connection dropped) is incomplete, and the file stays as received', async () => {
       serve('{"a":1}\n{"a":2}\n')
-      const { exportCollection } = useMongocampExportAll()
-      expect((await exportCollection({ collection: 'c', format: 'ndjson', expected: 5, download: false })).incomplete).toBe(true)
-      expect((await exportCollection({ collection: 'c', format: 'ndjson', expected: 5, maxRows: 2, download: false })).incomplete).toBe(false)
-      expect((await exportCollection({ collection: 'c', format: 'ndjson', download: false })).incomplete).toBe(false) // nothing expected, nothing to compare
+      const result = await useMongocampExportAll().exportCollection({ collection: 'c', format: 'ndjson', download: false })
+
+      expect(result.incomplete).toBe(true)
+      expect(await result.blob.text()).toBe('{"a":1}\n{"a":2}\n')
     })
 
-    it('CSV must hold a header and at least the expected number of lines', async () => {
+    it('NDJSON: a document that merely starts like a marker is not one', async () => {
+      serve('{"$end":"soon","count":1}\n')
+      expect((await useMongocampExportAll().exportCollection({ collection: 'c', format: 'ndjson', download: false })).incomplete).toBe(true)
+    })
+
+    it('CSV: "# end n" is complete with n documents, "# error" and no marker are incomplete', async () => {
+      const { exportCollection } = useMongocampExportAll()
+
+      serve('a,b\r\n1,2\r\n# end 1\r\n')
+      const complete = await exportCollection({ collection: 'c', format: 'csv', download: false })
+      expect(complete).toMatchObject({ incomplete: false, documents: 1 })
+      expect(await complete.blob.text()).toBe('a,b\r\n1,2\r\n')
+
+      serve('a,b\r\n1,2\r\n# error cursor killed\r\n')
+      const failed = await exportCollection({ collection: 'c', format: 'csv', download: false })
+      expect(failed).toMatchObject({ incomplete: true, documents: undefined })
+      expect(await failed.blob.text()).toBe('a,b\r\n1,2\r\n')
+
       serve('a,b\r\n1,2\r\n')
-      const { exportCollection } = useMongocampExportAll()
-      expect(await exportCollection({ collection: 'c', format: 'csv', expected: 1, download: false })).toMatchObject({ incomplete: false, documents: 1 })
-      expect((await exportCollection({ collection: 'c', format: 'csv', expected: 3, download: false })).incomplete).toBe(true)
+      expect((await exportCollection({ collection: 'c', format: 'csv', download: false })).incomplete).toBe(true)
     })
-  })
-
-  it('refuses a filter that would not fit in the URL before any request', async () => {
-    const failure = await useMongocampExportAll().exportCollection({ collection: 'c', format: 'json', filter: `name:(${'x'.repeat(6100)})`, download: false }).catch(e => e)
-
-    expect(failure.name).toBe('FilterTooLongError')
-    expect(mockExportDocumentsRaw).not.toHaveBeenCalled()
   })
 
   it('rejects with the abort and downloads nothing when aborted', async () => {
-    mockExportDocumentsRaw.mockImplementation(async (_request: unknown, init: { signal: AbortSignal }) => {
+    mockExportDocumentsByBodyRaw.mockImplementation(async (_request: unknown, init: { signal: AbortSignal }) => {
       throw Object.assign(new Error('aborted'), { name: init.signal.aborted ? 'AbortError' : 'Error' })
     })
     const controller = new AbortController()

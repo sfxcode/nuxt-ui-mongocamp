@@ -2,13 +2,12 @@ import { useMongocampClientApi } from '#imports'
 import { downloadBlob } from '../utils/exportRows'
 import { EXPORT_MIME_TYPES, exportFilename } from '../utils/exportDocuments'
 import type { ExportFormat } from '../utils/exportDocuments'
-import { FilterTooLongError } from '../utils/aggregationErrors'
-import { isFilterTooLong, MAX_ENCODED_FILTER_LENGTH } from '../utils/requestLimits'
+import { readExportTrailer } from '../utils/exportTrailer'
 
 export interface ExportCollectionOptions {
   collection: string
   format: ExportFormat
-  /** Lucene filter: export only the documents that match (the current filter of a table). It travels in the URL: over ~1 800 encoded characters it throws `FilterTooLongError`. */
+  /** Lucene filter: export only the documents that match (the current filter of a table). Sent in the request body (server 2.2), so any length. */
   filter?: string
   /** Match the wildcards of `filter` without regard to case (server 2.0 matches them case-sensitively otherwise). */
   filterCaseInsensitive?: boolean
@@ -25,7 +24,7 @@ export interface ExportCollectionOptions {
    * exactly (larger files). Ignored for CSV, which stays plain.
    */
   extendedJson?: 'relaxed' | 'canonical'
-  /** How many documents the caller expects (the count of the filter): a file with fewer is reported as `incomplete`. */
+  /** How many documents the caller expects (the count of the filter): the document count of a complete JSON file (NDJSON and CSV report their own). */
   expected?: number
   /** After every chunk of the stream. */
   onProgress?: (progress: ExportProgress) => void
@@ -50,11 +49,12 @@ export interface ExportResult {
   mimeType: string
   format: ExportFormat
   bytes: number
-  /** Documents in the file: exact for NDJSON (one per line); for JSON and CSV the expected count when the file is complete. */
+  /** Documents in the file: exact for NDJSON and CSV (the server's end marker); for JSON the expected count when the file is complete. */
   documents?: number
   /**
-   * The file is certainly **cut short**: the server ends a stream that fails midway with a normal `200`, so the file is checked
-   * — JSON must end with `]`, NDJSON and CSV must hold at least the expected number of documents. Tell the user.
+   * The file is **cut short**: the server ends a stream that fails midway with a normal `200`, so the file is checked — JSON
+   * must end with `]`, NDJSON and CSV must end with the server's end marker (`trailer=true`, server 2.2; the marker itself is
+   * removed from the file). Tell the user.
    */
   incomplete: boolean
 }
@@ -77,7 +77,7 @@ function countingStream(onProgress: ((progress: ExportProgress) => void) | undef
 
 /**
  * Exports a whole collection, or every document matching a filter, as JSON, NDJSON or CSV — not just the rows on screen.
- * The server streams the file (`GET …/documents/export`, server 1.8.1): there is no document cap and the browser never parses
+ * The server streams the file (`POST …/documents/export`, server 2.2: filter, sort, projection and limit in the body): there is no document cap and the browser never parses
  * a document. JSON and NDJSON files are relaxed Extended JSON (`{ "$oid" }`, `{ "$date" }`, `{ "$numberLong" }`, …), so they go
  * back in through the importer with every type; CSV stays plain text (an integer beyond 2^53 keeps every digit).
  * The file ends up in a `Blob` (the browser may keep it on disk) and is handed to the browser as a download.
@@ -87,45 +87,41 @@ export function useMongocampExportAll() {
 
   async function exportCollection(options: ExportCollectionOptions): Promise<ExportResult> {
     const { collection, format, download = true } = options
-    if (isFilterTooLong(options.filter)) throw new FilterTooLongError(MAX_ENCODED_FILTER_LENGTH)
     const projection = options.projection?.length ? options.projection : options.columns?.length ? options.columns : undefined
-    const response = await documentApi.exportDocumentsRaw({
+    const filter = options.filter?.trim() ? options.filter : undefined
+    const response = await documentApi.exportDocumentsByBodyRaw({
       collectionName: collection,
+      exportRequest: { filter, sort: options.sort?.length ? options.sort : undefined, projection, limit: options.maxRows },
       format,
-      filter: options.filter?.trim() ? options.filter : undefined,
-      filterCaseInsensitive: options.filter?.trim() ? options.filterCaseInsensitive : undefined,
-      sort: options.sort?.length ? options.sort : undefined,
-      projection,
-      limit: options.maxRows,
+      filterCaseInsensitive: filter ? options.filterCaseInsensitive : undefined,
       // CSV is plain unless a format is asked for; the JSON formats keep their types
       extendedJson: format === 'csv' ? undefined : (options.extendedJson ?? 'relaxed'),
+      // an end (or error) marker as the last line, so a cut-off file can be told from a complete one; JSON has its `]`
+      trailer: format === 'json' ? undefined : true,
     }, options.signal ? { signal: options.signal } : undefined)
 
     const mimeType = EXPORT_MIME_TYPES[format]
-    const { stream, state } = countingStream(options.onProgress)
+    const { stream } = countingStream(options.onProgress)
     const body = response.raw.body
-    const blob = body
+    const received = body
       ? await new Response(body.pipeThrough(stream), { headers: { 'content-type': mimeType } }).blob()
       : await response.raw.blob()
-    const bytes = body ? state.bytes : blob.size
-    const lines = body ? state.newlines + (state.last !== 10 && state.bytes > 0 ? 1 : 0) : 0
 
-    const wanted = options.expected === undefined ? undefined : Math.min(options.expected, options.maxRows ?? Infinity)
+    let blob = received
     let incomplete: boolean
     let documents: number | undefined
     if (format === 'json') {
-      incomplete = !(await blob.slice(Math.max(0, bytes - 8)).text()).trimEnd().endsWith(']')
-      if (!incomplete) documents = wanted
-    }
-    else if (format === 'ndjson') {
-      documents = lines
-      incomplete = wanted !== undefined && lines < wanted
+      incomplete = !(await blob.slice(Math.max(0, blob.size - 8)).text()).trimEnd().endsWith(']')
+      if (!incomplete) documents = options.expected === undefined ? undefined : Math.min(options.expected, options.maxRows ?? Infinity)
     }
     else {
-      // a header line and one line per document; a value with a line break only adds lines, so fewer is certainly short
-      incomplete = wanted !== undefined && lines - 1 < wanted
-      if (!incomplete) documents = wanted
+      // the marker line never reaches the user's file: a re-import would read it as a document (NDJSON) or a row (CSV)
+      const trailer = await readExportTrailer(received, format)
+      blob = trailer.marker ? received.slice(0, trailer.cut, mimeType) : received
+      incomplete = trailer.count === undefined
+      documents = trailer.count
     }
+    const bytes = blob.size
 
     const filename = options.filename ?? exportFilename(collection, format)
     if (download) downloadBlob(filename, blob)

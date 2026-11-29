@@ -18,6 +18,6 @@ Exports **every** document of a collection — or every one a filter matches —
 
 - Choose **JSON**, **NDJSON** or **CSV**, then **Export**; the server streams the file and it is downloaded when it has arrived (see [`useMongocampExportAll`](/composables/use-mongocamp-export-all)).
 - **No document cap.** The dialog shows the bytes received and **Cancel**: nothing is downloaded after a cancel.
-- The server ends a failing stream with a normal `200`, so the file is checked against the count (`total`): a file that is cut short is reported as **incomplete** (the server stopped before the end — try again). Without a count the dialog names the file size instead of a document count.
+- The server ends a failing stream with a normal `200`, so the file is checked: NDJSON and CSV must end with the server's end marker (removed from the file), JSON with its `]`. A file that is cut short is reported as **incomplete** (the server stopped before the end — try again). A JSON file without a count (`total`) is named by its size instead of a document count.
 - **Keep exact number types** (JSON/NDJSON only, off by default) exports canonical Extended JSON, so a re-import keeps Int32 as Int32; the default relaxed file is smaller and stores whole numbers as Int64 on re-import.
-- The filter travels in the URL; a filter over 6 000 encoded characters is refused with a message.
+- The filter travels in the request body, so it can be of any length.
