@@ -461,7 +461,9 @@ const queryBar = ref<InstanceType<typeof MongocampQueryBar> | null>(null)
 const fieldTypes = useMongocampFieldTypes(() => props.collectionName)
 const pageFilterFields = ref<{ key: string, type: FilterFieldType }[]>([])
 const filterFields = computed(() => {
-  const fromServer = fieldTypes.filterFields().filter(f => operatorsFor(f.type).length > 0)
+  // the hidden fields of `mc_users` are not offered for filters, charts or bulk edits either
+  const hidden = sensitiveFieldsOf(props.collectionName)
+  const fromServer = fieldTypes.filterFields().filter(f => operatorsFor(f.type).length > 0 && !hidden.includes(f.key))
   return fromServer.length > 0 ? fromServer : pageFilterFields.value
 })
 const sorting = ref<SortEntry[]>([])

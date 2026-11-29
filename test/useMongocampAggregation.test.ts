@@ -61,6 +61,25 @@ describe('runAggregation', () => {
     }, withAbortSignal())
   })
 
+  it('never hands on the password hash or API key of mc_users, also from a join', async () => {
+    mockCollectionApi.aggregateRaw.mockResolvedValueOnce(rawResponse([{ _id: 1, user: [{ userId: 'tom', password: 'hash', apiKey: 'key' }] }]))
+    const result = await useMongocampAggregation().runAggregation('orders', [{ stage: '$lookup', value: { from: 'mc_users', localField: 'u', foreignField: 'userId', as: 'user' } }])
+    expect(result.rows).toEqual([{ _id: 1, user: [{ userId: 'tom' }] }])
+  })
+
+  it('refuses a pipeline over mc_users that refers to a hidden field, before any request', async () => {
+    const { runAggregation, describeAggregationError } = useMongocampAggregation()
+    const failure = await runAggregation('mc_users', [{ stage: '$group', value: { _id: '$password', n: { $sum: 1 } } }]).catch(e => e)
+    expect(failure).toBeInstanceOf(ForbiddenPipelineError)
+    expect(mockCollectionApi.aggregateRaw).not.toHaveBeenCalled()
+    expect((await describeAggregationError(failure)).message).toContain('nuxtUiMongocamp.aggregation.errors.sensitiveField')
+  })
+
+  it('suggests no values of a hidden field', async () => {
+    expect(await useMongocampAggregation().listDistinct('mc_users', 'password')).toEqual({ values: [], total: 0, truncated: false })
+    expect(mockCollectionApi.distinctRaw).not.toHaveBeenCalled()
+  })
+
   it('asks for no count with skipCount, and then reports the rows it got as the total', async () => {
     mockCollectionApi.aggregateRaw.mockResolvedValueOnce(rawResponse([{ a: 1 }, { a: 2 }]))
     const result = await useMongocampAggregation().runAggregation('people', [], { rowsPerPage: 5 }, { skipCount: true })

@@ -624,6 +624,7 @@
     "aggregation": {
       "errors": {
         "forbidden": "This pipeline uses {operator}, which is not allowed here.",
+        "sensitiveField": "This pipeline reads {field}, a hidden field of MongoCamp's users (password hash or API key).",
         "retryable": "The request was blocked on its way to the server. Try again.",
         "unavailable": "The server did not answer this request. Try again.",
         "filterTooLong": "The filter is too long to chart ({max} characters at most). Narrow it first."

@@ -4,6 +4,7 @@ import { useMongocampError } from './useMongocampError'
 import { findForbidden, STATS_OPERATORS } from '../utils/aggregationPipeline'
 import type { RequestStage } from '../utils/aggregationPipeline'
 import { FilterTooLongError, ForbiddenPipelineError } from '../utils/aggregationErrors'
+import { sensitiveFieldReferences, sensitiveFieldsOf, sensitiveFieldsOfPipeline, withoutFieldsDeep } from '../utils/sensitiveFields'
 import { fieldPathsOf } from '../utils/fieldDetails'
 import { isFilterTooLong, MAX_ENCODED_FILTER_LENGTH } from '../utils/requestLimits'
 import { stripServerFields } from '../utils/aggregationResult'
@@ -103,6 +104,12 @@ export function useMongocampAggregation() {
   async function runAggregation(collectionName: string, pipeline: RequestStage[], paging: AggregationPaging = {}, options: AggregationOptions = {}): Promise<AggregationResult> {
     const findings = findForbidden(pipeline, options.allowStatsStages ? STATS_OPERATORS : [])
     if (findings.length > 0) throw new ForbiddenPipelineError(findings)
+    // a pipeline reading `mc_users` (itself or by a join) never hands on the password hash or API key, not even renamed
+    const hiddenFields = sensitiveFieldsOfPipeline(collectionName, pipeline)
+    const hiddenUses = sensitiveFieldReferences(pipeline, hiddenFields)
+    if (hiddenUses.length > 0) {
+      throw new ForbiddenPipelineError(hiddenUses.map(use => ({ stageIndex: use.stageIndex, operator: use.reference, path: use.reference, sensitive: true })))
+    }
     if (isFilterTooLong(options.filter)) throw new FilterTooLongError(MAX_ENCODED_FILTER_LENGTH)
 
     const page = paging.page ?? 1
@@ -121,7 +128,8 @@ export function useMongocampAggregation() {
     // read from the response text so integers beyond 2^53 stay exact; they (and the decimal/int wrappers the server
     // writes) come out of unwrapExtendedJson as an exact digit string / a number
     const value = await readJsonKeepingLongs(response)
-    const unwrapped = Array.isArray(value) ? value.filter(isPlainObject).map(row => unwrapExtendedJson(row) as Record<string, unknown>) : []
+    const unwrapped = (Array.isArray(value) ? value.filter(isPlainObject).map(row => unwrapExtendedJson(row) as Record<string, unknown>) : [])
+      .map(row => withoutFieldsDeep(row, hiddenFields))
     // a stats stage's rows carry the database server's address: never hand it on
     const rows = options.allowStatsStages ? stripServerFields(unwrapped) : unwrapped
     const headers = response.raw?.headers
@@ -152,6 +160,8 @@ export function useMongocampAggregation() {
   // are returned: `null` (a field nobody has), arrays (not unwound by the server) and objects are not
   // something to suggest.
   async function listDistinct(collectionName: string, field: string, limit = DEFAULT_DISTINCT_LIMIT): Promise<DistinctResult> {
+    // the password hash and API key of `mc_users` are never suggested (utils/sensitiveFields.ts)
+    if (sensitiveFieldsOf(collectionName).includes(field)) return { values: [], total: 0, truncated: false }
     const response = await collectionApi.distinctRaw({ collectionName, field, rowsPerPage: limit, page: 1 }, withTimeout(REQUEST_TIMEOUT_MS))
     const value = unwrapExtendedJson(await readJsonKeepingLongs(response))
     const values = (Array.isArray(value) ? value : [])
@@ -172,7 +182,9 @@ export function useMongocampAggregation() {
   async function describeAggregationError(error: unknown): Promise<DescribedAggregationError> {
     if (error instanceof FilterTooLongError) return { kind: 'other', message: t('nuxtUiMongocamp.aggregation.errors.filterTooLong', { max: error.max }) }
     if (error instanceof ForbiddenPipelineError) {
-      return { kind: 'forbidden', message: t('nuxtUiMongocamp.aggregation.errors.forbidden', { operator: error.findings[0]?.operator ?? '' }) }
+      const first = error.findings[0]
+      if (first?.sensitive) return { kind: 'forbidden', message: t('nuxtUiMongocamp.aggregation.errors.sensitiveField', { field: first.operator }) }
+      return { kind: 'forbidden', message: t('nuxtUiMongocamp.aggregation.errors.forbidden', { operator: first?.operator ?? '' }) }
     }
     // The server refuses these operators itself (403, code 4031) — shown like a deny-list hit, not as a missing permission.
     const server = await readServerError(error)

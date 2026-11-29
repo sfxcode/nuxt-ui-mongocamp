@@ -122,7 +122,8 @@ The table is read-only for a user whose grant for this collection has no `write`
 
 MongoCamp's own user documents carry the password hash and the API key, and the server returns both to an administrator. The
 table never shows `password` and `apiKey` — not in the cells, the View drawer, Compare or a page export — and treats `mc_users`
-as read-only (no insert, edit, delete or selection, no **Export all matching**), with a note saying so. Users are managed with
+as read-only (no insert, edit, delete or selection, no **Export all matching**), with a note saying so. The two fields are not
+offered in the filter builder, and the aggregation builder hides them too. Users are managed with
 [`MongocampUsers`](/components/mongocamp-users).
 
 ## GridFS bucket collections

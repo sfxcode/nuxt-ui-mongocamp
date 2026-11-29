@@ -50,6 +50,8 @@ export interface ForbiddenUse {
   operator: string
   // where it was found, e.g. `$addFields.x.$function`
   path: string
+  // a reference to a hidden field (the password hash or API key of `mc_users`, utils/sensitiveFields.ts) instead of an operator
+  sensitive?: boolean
 }
 
 export type PipelineErrorCode = 'too-large' | 'invalid-json' | 'not-array' | 'too-many-stages' | 'stage-shape' | 'forbidden-operator' | 'too-deep'

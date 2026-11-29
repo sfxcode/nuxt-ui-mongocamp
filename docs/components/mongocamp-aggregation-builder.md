@@ -61,6 +61,13 @@ The server refuses these itself as well (`403`, code `4031`), even when nested; 
 
 `$lookup`, `$unionWith` and `$graphLookup` are allowed: the server checks the caller's read grant for every collection they read and refuses one without a grant (`403`, code `4032`).
 
+### MongoCamp's users
+
+When a pipeline reads `mc_users` — run on it, or joining it with `$lookup` / `$graphLookup` / `$unionWith` — the password hash and
+the API key never appear: `password` and `apiKey` are removed from every result row at any depth, and a pipeline that refers to
+them by path (`$project: { x: '$password' }`, `$group: { _id: '$user.apiKey' }`) is refused with "This pipeline reads … a hidden
+field of MongoCamp's users". The same holds for the stage previews and the charts.
+
 The refusal names the operator (and the stage in the JSON view). The same check runs again in [`useMongocampAggregation().runAggregation`](/composables/use-mongocamp-aggregation), so nothing that bypasses this component can send such a pipeline either. Only keys count: a string value or field name such as `"$out"` or `merge` is just data.
 
 ## Preview after a stage
