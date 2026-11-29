@@ -1,6 +1,67 @@
 # Changelog
 
 
+## v2.0.0
+
+[compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v1.5.8...v2.0.0)
+
+### 🚀 Enhancements
+
+- ⚠️  Nitro 3 and the embedded MongoCamp server in the playground ([4c45790](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/4c45790))
+- **documents:** Understand relaxed Extended JSON rows ([644e320](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/644e320))
+- **documents:** ⚠️  Read relaxed Extended JSON from server 2.0 ([523d3cb](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/523d3cb))
+- **search:** Case-insensitive wildcard search with a Match case option ([0ec10cb](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/0ec10cb))
+- **query:** ⚠️  Write Lucene for server 2.0, drop the Scala workarounds ([5f6d580](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/5f6d580))
+- **fetch-all:** Page by cursor (server 2.0) ([618c02a](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/618c02a))
+- **collection-data:** Next/previous by cursor (server 2.0) ([1194b68](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/1194b68))
+- **aggregation:** Deny-list of server 2.0, joins allowed ([8ecbe2f](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/8ecbe2f))
+- **collection-data:** Hide password hash and API key of mc_users ([bba4af6](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/bba4af6))
+- **aggregation:** Hide password hash and API key of mc_users ([9762a64](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/9762a64))
+
+### 🔥 Performance
+
+- Skip counts nobody reads (count=none, server 2.0) ([c5b42a1](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/c5b42a1))
+
+### 🩹 Fixes
+
+- **buckets:** The file name search filters the bucket ([337e8ec](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/337e8ec))
+- Handle the 404s of server 2.0 ([7e3ca38](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/7e3ca38))
+- **server-status:** No admin-only request for non-administrators ([7edae2a](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/7edae2a))
+- **indexes:** Usage from index/stats, partial filters shown (server 2.0) ([ea20832](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/ea20832))
+- **compare:** Date-like text and dates are different types (server 2.0) ([76fe527](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/76fe527))
+- **release:** Change changelogen version from patch to major ([f1e638f](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/f1e638f))
+
+### 💅 Refactors
+
+- Retire the 1.x branches, re-fit limits for server 2.0 ([4f3e1b2](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/4f3e1b2))
+
+### 📖 Documentation
+
+- MongoCamp server 2.0 as the baseline ([4d98744](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/4d98744))
+
+### 🏡 Chore
+
+- **deps:** ⚠️  @sfxcode/nuxt-mongocamp-server 2.0 ([d96c41f](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/d96c41f))
+
+### ✅ Tests
+
+- **embedded:** E2e test against the embedded MongoCamp server ([f02cd1d](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/f02cd1d))
+
+### 🤖 CI
+
+- Node 24 and a MongoDB service for the embedded server test ([3d421b2](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/3d421b2))
+
+#### ⚠️ Breaking Changes
+
+- ⚠️  Nitro 3 and the embedded MongoCamp server in the playground ([4c45790](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/4c45790))
+- **documents:** ⚠️  Read relaxed Extended JSON from server 2.0 ([523d3cb](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/523d3cb))
+- **query:** ⚠️  Write Lucene for server 2.0, drop the Scala workarounds ([5f6d580](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/5f6d580))
+- **deps:** ⚠️  @sfxcode/nuxt-mongocamp-server 2.0 ([d96c41f](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/d96c41f))
+
+### ❤️ Contributors
+
+- Sfxcode ([@sfxcode](https://github.com/sfxcode))
+
 ## v1.5.8
 
 [compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v1.5.7...v1.5.8)
