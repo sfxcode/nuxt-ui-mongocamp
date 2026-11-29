@@ -301,12 +301,12 @@ describe('getSchemaAnalysis', () => {
     expect(mockCollectionApi.getSchemaAnalysis.mock.calls.map(call => call[0].sampleSize)).toEqual([1, 1])
   })
 
-  it('caps the size at 200 000 documents and passes a custom depth', async () => {
+  it('caps the size at 1 000 000 documents and passes a custom depth', async () => {
     mockCollectionApi.getSchemaAnalysis.mockResolvedValueOnce({ count: 1, sample: 1, percentageOfAnalysed: 1 })
 
     await useMongocampAdmin().getSchemaAnalysis('big', 5_000_000, 1)
 
-    expect(mockCollectionApi.getSchemaAnalysis).toHaveBeenCalledWith({ collectionName: 'big', sampleSize: 200_000, depth: 1 }, withSignal())
+    expect(mockCollectionApi.getSchemaAnalysis).toHaveBeenCalledWith({ collectionName: 'big', sampleSize: 1_000_000, depth: 1 }, withSignal())
   })
 
   it('lets a failure through to the caller', async () => {

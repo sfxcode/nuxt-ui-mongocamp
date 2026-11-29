@@ -84,20 +84,21 @@ export function useMongocampSystem() {
     return { coordinator: cluster.coordinator, members: cluster.members?.length ? cluster.members : [cluster.coordinator] }
   }
 
-  // `GET /system/info` (server 1.9.0, needs a login): the version of the MongoDB server behind MongoCamp.
+  // `GET /system/info` (administrators only — a non-admin gets 401, code 4011): the version of the MongoDB server behind
+  // MongoCamp. Every user can read the major version from `getCapabilities().mongoDbMajor`.
   async function getServerInfo(): Promise<ServerInfo> {
     const info = await systemApi.systemInfo(withTimeout())
     return { mongoDbVersion: info.mongoDbVersion, mongoDbVersionArray: info.mongoDbVersionArray ?? [] }
   }
 
-  // `GET /system/stats` (server 1.9.0): uptime, connections, operation counters (totals since the database server started)
+  // `GET /system/stats` (administrators only): uptime, connections, operation counters (totals since the database server started)
   // and the replica set. `partial: true` = the database user lacks the clusterMonitor role, so those parts are absent.
   async function getStats(): Promise<SystemStats> {
     return systemApi.systemStats(withTimeout())
   }
 
-  // `GET /system/capabilities` (server 1.9.0, every logged-in user): feature names, MongoDB major version, limits and the
-  // aggregation operators the server refuses. A server without the route is older than 1.9.0.
+  // `GET /system/capabilities` (every logged-in user): server version, feature names, MongoDB major version, limits (incl.
+  // the status a missing grant is answered with) and the aggregation operators the server refuses.
   async function getCapabilities(): Promise<Capabilities> {
     return systemApi.systemCapabilities(withTimeout())
   }

@@ -400,7 +400,6 @@
       "importMaxBytes": "Größter Import",
       "grantDeniedStatus": "Status bei fehlender Berechtigung",
       "deniedStages": "Abgelehnte Aggregations-Operatoren",
-      "olderServer": "Dieser Server hat keine Capabilities-Route (älter als 1.9.0).",
       "partFailed": "{part} konnte nicht geladen werden.",
       "partStats": "Die Datenbanklast",
       "partCapabilities": "Die Fähigkeiten",
@@ -617,6 +616,7 @@
       "importFile": "Datei importieren",
       "ndjsonImporting": "Der Server liest die Datei …",
       "ndjsonFailed": "{failed} von {read} Zeilen konnten nicht importiert werden",
+      "ndjsonAborted": "Nichts wurde importiert – der Server hat nichts aus der Datei behalten. Ursache beheben und die ganze Datei erneut senden.",
       "ndjsonLine": "Zeile {line}: {reason}",
       "ndjsonMoreErrors": "Nur die ersten fehlgeschlagenen Zeilen werden genannt."
     },

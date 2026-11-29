@@ -5,36 +5,47 @@ import { useNuxtApp } from '#app'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
-  /** Hide the MongoDB version badge (it is also hidden while the server cannot tell, e.g. before login or below server 1.9.0). */
+  /** Hide the MongoDB version badge (it is also hidden while the server cannot tell, e.g. before login). */
   hideDatabase?: boolean
 }>(), { hideDatabase: false })
 
 const { t } = useI18n()
 const ui = useMongocampUi()
 const { $mongocampVersion } = useNuxtApp()
-const { getServerInfo } = useMongocampSystem()
+const { getServerInfo, getCapabilities } = useMongocampSystem()
 const state = useMongocampStorage()
 const isProxyMode = useMongocampProxyMode()
 
 // `$mongocampVersion` is provided by the module's runtime plugin as a Ref
 const version = computed(() => $mongocampVersion.value)
 
-// `GET /system/info` needs a login (the version endpoint does not), so ask only once there is a session or in proxy
-// mode, and never show an error: a server without the endpoint (< 1.9.0) or a refusal just leaves the badge out.
+// Both routes need a login (the version endpoint does not), so ask only once there is a session or in proxy mode, and
+// never show an error. `GET /system/info` (the full version) is for administrators; everybody else gets the major
+// version from `GET /system/capabilities`.
 const mongoDbVersion = ref<string | null>(null)
 const canAsk = computed(() => !props.hideDatabase && (isProxyMode || !!state.value?.profile))
 
-watch(canAsk, async (ask) => {
-  if (!ask) {
-    mongoDbVersion.value = null
-    return
+async function loadDatabaseVersion(): Promise<string | null> {
+  if (isProxyMode || state.value?.profile?.isAdmin === true) {
+    try {
+      const full = (await getServerInfo()).mongoDbVersion
+      if (full) return full
+    }
+    catch {
+      // fall back to the major version below
+    }
   }
   try {
-    mongoDbVersion.value = (await getServerInfo()).mongoDbVersion || null
+    const major = (await getCapabilities()).mongoDbMajor
+    return major ? String(major) : null
   }
   catch {
-    mongoDbVersion.value = null
+    return null
   }
+}
+
+watch(canAsk, async (ask) => {
+  mongoDbVersion.value = ask ? await loadDatabaseVersion() : null
 }, { immediate: true })
 </script>
 

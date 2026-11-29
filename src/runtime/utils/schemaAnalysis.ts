@@ -3,24 +3,24 @@ import { comparePaths } from './analyzeSamples'
 import type { FieldStatistic, SampleAnalysis, ValueKind } from './analyzeSamples'
 
 // The server's own field analysis (`GET …/schema/analysis`) in the shape of the client-side one, so the same table can
-// show either. Verified on server 1.6.3 (2026-11-03, 5 000 and 50 000 documents, brain/project/mongocamp-server-1-6-3-caveat-recheck.md):
-// counts and type splits are exact for nested objects, arrays of objects, mixed types, nulls and sparse fields; it
-// scans about 10 000 documents per second (50 000 in 5.4 s); `sampleSize=0` ("all") returns no fields at all and
-// `-1` is a 500 — so the caller always passes an explicit size; the server gives no common values.
+// show either. Server 2.0 (measured 2026-11-29, brain/project/mongocamp-server-2-0-behavior.md): about 86 000 documents per
+// second (100 000 in 1.2 s, local MongoDB 7); `sampleSize` n analyses n documents, n ≥ the count (or 0) every one, a
+// negative size is a 400; without a size the server samples 1 000. The caller passes the count to analyse all of them;
+// the server gives no common values.
 
-/** More documents than this are never analysed in one request (≈ 20 s on the dev server); use a sample instead. */
-export const FULL_ANALYSIS_MAX_DOCUMENTS = 200_000
+/** More documents than this are never analysed in one request; use a sample instead. */
+export const FULL_ANALYSIS_MAX_DOCUMENTS = 1_000_000
 
 const BASE_TIMEOUT_MS = 15_000
-const MS_PER_DOCUMENT = 0.4
+const MS_PER_DOCUMENT = 0.05
 const MAX_TIMEOUT_MS = 120_000
 
-/** Time to wait for an analysis of `documents` documents: a fixed allowance plus 0.4 ms each (measured: 0.11 ms), at most 2 minutes. */
+/** Time to wait for an analysis of `documents` documents: a fixed allowance plus 0.05 ms each (measured: 0.012 ms), at most 2 minutes. */
 export function analysisTimeoutMs(documents: number): number {
   return Math.min(MAX_TIMEOUT_MS, Math.round(BASE_TIMEOUT_MS + Math.max(0, documents) * MS_PER_DOCUMENT))
 }
 
-/** What to ask for: the server needs a positive size, and more than the collection holds is the same as all of it. */
+/** What to ask for: the count (every document; more than the collection holds is the same), capped, never 0. */
 export function analysisSampleSize(documents: number): number {
   return Math.min(FULL_ANALYSIS_MAX_DOCUMENTS, Math.max(1, Math.floor(documents) || 1))
 }

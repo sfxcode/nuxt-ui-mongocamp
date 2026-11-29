@@ -243,7 +243,7 @@ describe('MongocampCollectionData', () => {
 
     it('refuses a filter too long for the request instead of sending it', async () => {
       const component = await mountRows()
-      await component.find('input[placeholder="Filter rows..."]').setValue('x'.repeat(2200))
+      await component.find('input[placeholder="Filter rows..."]').setValue('x'.repeat(6200))
       await wait(450)
       await chartButton(component).trigger('click')
       await wait()

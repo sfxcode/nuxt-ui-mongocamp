@@ -82,10 +82,9 @@ export default () => {
     return collectionApi.getJsonSchema({ collectionName }, withTimeout())
   }
 
-  // The server's own field analysis of up to `documents` documents (default depth 3). Slow on big collections — about
-  // 10 000 documents per second — so the timeout grows with the size; the size is always explicit because the server
-  // answers `sampleSize=0` with no fields at all. Not used by default: the client-side `$sample` statistics need no
-  // extra request, this is the explicit "analyse everything" action.
+  // The server's own field analysis of up to `documents` documents (default depth 3; server 2.0 reads ~86 000 documents per
+  // second), so the timeout grows with the size. Not used by default: the client-side `$sample` statistics need no extra
+  // request, this is the explicit "analyse everything" action.
   async function getSchemaAnalysis(collectionName: string, documents: number, depth: number = 3): Promise<SchemaAnalysis> {
     const sampleSize = analysisSampleSize(documents)
     return collectionApi.getSchemaAnalysis({ collectionName, sampleSize, depth }, { signal: AbortSignal.timeout(analysisTimeoutMs(sampleSize)) })

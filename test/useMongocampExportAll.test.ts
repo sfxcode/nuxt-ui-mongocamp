@@ -119,7 +119,7 @@ describe('exportCollection', () => {
   })
 
   it('refuses a filter that would not fit in the URL before any request', async () => {
-    const failure = await useMongocampExportAll().exportCollection({ collection: 'c', format: 'json', filter: `name:(${'x'.repeat(2000)})`, download: false }).catch(e => e)
+    const failure = await useMongocampExportAll().exportCollection({ collection: 'c', format: 'json', filter: `name:(${'x'.repeat(6100)})`, download: false }).catch(e => e)
 
     expect(failure.name).toBe('FilterTooLongError')
     expect(mockExportDocumentsRaw).not.toHaveBeenCalled()

@@ -43,13 +43,14 @@ export function useMongocampImport() {
   }
 
   /**
-   * Sends a NDJSON file (one JSON document per line, as the export writes it) to the server as it is — `POST …/documents/import`,
-   * server 1.8.1. The file is the request body, so the browser streams it from disk and nothing is parsed or held here: no row
+   * Sends a NDJSON file (one JSON document per line, as the export writes it) to the server as it is — `POST …/documents/import`. The file is the request body, so the browser streams it from disk and nothing is parsed or held here: no row
    * cap and no memory limit (the server's `IMPORT_MAX_BYTES` answers `413` above its size limit, and there is no time limit).
    * Each line is read like the body of an insert (extended-JSON wrappers, a timestamp-shaped string becomes a date); no
    * metadata is stamped. The documents are stored in unordered batches, so a line that cannot be stored does not stop the
    * others: the answer counts what was read, stored and failed and names the first failed lines (`errors[].index` is the
-   * 1-based line number, blank lines count; `errorsTruncated` when there are more).
+   * 1-based line number, blank lines count; `errorsTruncated` when there are more). All or nothing (server 2.0): when the import
+   * is aborted (body over `IMPORT_MAX_BYTES` → 413, a line over 17 MB → 400, a database error) the server deletes what the earlier
+   * batches stored and the call rejects — send the whole file again.
    */
   async function importNdjson(collectionName: string, file: Blob, options: { signal?: AbortSignal } = {}): Promise<ImportResponse> {
     // the generated client types the body as a string; a Blob is sent as it is

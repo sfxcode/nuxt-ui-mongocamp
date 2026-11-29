@@ -568,11 +568,14 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
         class="flex flex-col gap-3"
         data-test="ndjson-result"
       >
+        <!-- server 2.0 imports all or nothing: an aborted import removes what earlier batches stored -->
         <UAlert
           v-if="serverError"
           color="error"
           :variant="ui.alert.variant"
           icon="i-lucide-circle-alert"
+          data-test="ndjson-aborted"
+          :title="t('nuxtUiMongocamp.import.ndjsonAborted')"
           :description="serverError"
         />
         <template v-else-if="serverResult">

@@ -3,8 +3,8 @@
 export type ServerHealth = 'ok' | 'partial' | 'down'
 
 /**
- * What one request did: it answered (`ok`), the server answered with an error (`refused` — no right, or a server older than
- * 1.9.0 without the route), nothing came back (`failed`), or it was not sent (`skipped` — not signed in, not allowed).
+ * What one request did: it answered (`ok`), the server answered with an error (`refused` — e.g. no right: `/system/stats` is
+ * for administrators), nothing came back (`failed`), or it was not sent (`skipped` — not signed in, not allowed).
  */
 export type Outcome = 'ok' | 'refused' | 'failed' | 'skipped'
 

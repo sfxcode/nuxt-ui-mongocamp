@@ -150,8 +150,8 @@ describe('analysisSampleSize / analysisTimeoutMs', () => {
 
   it('grows the timeout with the number of documents, from a 15 s base to at most 2 minutes', () => {
     expect(analysisTimeoutMs(0)).toBe(15_000)
-    expect(analysisTimeoutMs(50_000)).toBe(35_000) // measured: 5.4 s
-    expect(analysisTimeoutMs(FULL_ANALYSIS_MAX_DOCUMENTS)).toBe(95_000)
+    expect(analysisTimeoutMs(100_000)).toBe(20_000) // measured on server 2.0: 1.2 s
+    expect(analysisTimeoutMs(FULL_ANALYSIS_MAX_DOCUMENTS)).toBe(65_000)
     expect(analysisTimeoutMs(10_000_000)).toBe(120_000)
     expect(analysisTimeoutMs(-1)).toBe(15_000)
   })

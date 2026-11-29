@@ -40,7 +40,7 @@ describe('runAggregation', () => {
   })
 
   it('refuses a filter that would not fit in the URL before any request', async () => {
-    const failure = await useMongocampAggregation().runAggregation('people', [{ stage: '$count', value: 'c' }], {}, { filter: `name:(${'x'.repeat(2000)})` }).catch(e => e)
+    const failure = await useMongocampAggregation().runAggregation('people', [{ stage: '$count', value: 'c' }], {}, { filter: `name:(${'x'.repeat(6100)})` }).catch(e => e)
 
     expect(failure.name).toBe('FilterTooLongError')
     expect(mockCollectionApi.aggregateRaw).not.toHaveBeenCalled()

@@ -329,10 +329,10 @@ describe('MongocampCollectionInfos — analyze all documents (server analysis)',
     const empty = await mountInfos()
     expect(allButton(empty).attributes('disabled')).toBeDefined()
 
-    mockGetCollectionInformation.mockResolvedValue({ count: 250_000, size: 1, storageSize: 1, avgObjSize: 1, nindexes: 1, totalIndexSize: 1, indexSizes: {} })
+    mockGetCollectionInformation.mockResolvedValue({ count: 1_250_000, size: 1, storageSize: 1, avgObjSize: 1, nindexes: 1, totalIndexSize: 1, indexSizes: {} })
     const huge = await mountInfos()
     expect(allButton(huge).attributes('disabled')).toBeDefined()
-    expect(allButton(huge).attributes('title')).toContain('More than 200000 documents')
+    expect(allButton(huge).attributes('title')).toContain('More than 1000000 documents')
   })
 
   it('shows a clear message when the analysis takes too long, and Retry runs the server analysis again', async () => {

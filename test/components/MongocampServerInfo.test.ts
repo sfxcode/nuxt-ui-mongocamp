@@ -77,12 +77,11 @@ describe('MongocampServerInfo', () => {
     expect(c.find('[data-testid="features"]').exists()).toBe(true)
   })
 
-  it('says "older server" for a missing capabilities route, not "failed"', async () => {
+  it('names a failing capabilities request like any other part (every 2.0 server has the route)', async () => {
     getCapabilities.mockRejectedValue({ response: { status: 404 } })
     const c = await mountInfo()
 
-    expect(c.find('[data-testid="older-server"]').exists()).toBe(true)
-    expect(c.find('[data-testid="capabilities-failed"]').exists()).toBe(false)
+    expect(c.find('[data-testid="capabilities-failed"]').exists()).toBe(true)
   })
 
   it('skips the requests of hidden parts', async () => {

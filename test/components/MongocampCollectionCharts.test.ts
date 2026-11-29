@@ -280,7 +280,7 @@ describe('chart of a filter', () => {
 
   it('says so instead of sending a filter that does not fit in the URL', async () => {
     serve(sampleOf('cat', ['a']), () => [])
-    const c = await mountChart({ filter: `name:(${'x'.repeat(2000)})` })
+    const c = await mountChart({ filter: `name:(${'x'.repeat(6100)})` })
     expect(chartCalls()).toHaveLength(0)
     expect(c.text()).toContain('The filter is too long to chart')
   })

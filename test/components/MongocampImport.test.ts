@@ -244,6 +244,8 @@ describe('MongocampImport', () => {
       await wait()
 
       expect(modal().find('[data-test="ndjson-result"]').text()).toContain('the body is larger than the limit')
+      // server 2.0 imports all or nothing: the user is told that nothing was kept
+      expect(modal().find('[data-test="ndjson-aborted"]').text()).toContain('Nothing was imported')
       expect(component.findComponent(MongocampImport).emitted('imported')).toBeUndefined()
     })
 

@@ -400,7 +400,6 @@
       "importMaxBytes": "Largest import",
       "grantDeniedStatus": "Status for a missing grant",
       "deniedStages": "Refused aggregation operators",
-      "olderServer": "This server has no capabilities route (older than 1.9.0).",
       "partFailed": "{part} could not be loaded.",
       "partStats": "The database load",
       "partCapabilities": "The capabilities",
@@ -617,6 +616,7 @@
       "importFile": "Import file",
       "ndjsonImporting": "The server is reading the file…",
       "ndjsonFailed": "{failed} of {read} lines could not be imported",
+      "ndjsonAborted": "Nothing was imported — the server kept none of the file. Fix the cause and send the whole file again.",
       "ndjsonLine": "Line {line}: {reason}",
       "ndjsonMoreErrors": "Only the first failed lines are named."
     },

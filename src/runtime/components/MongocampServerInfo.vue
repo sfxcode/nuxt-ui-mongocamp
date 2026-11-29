@@ -41,12 +41,6 @@ const capabilities = ref<Capabilities | null>(null)
 const loading = ref(false)
 // the parts are independent: one failing endpoint names itself and leaves the others on screen
 const failed = ref<{ info: boolean, stats: boolean, capabilities: boolean }>({ info: false, stats: false, capabilities: false })
-// a server without the capabilities route is older than 1.9.0 — say so instead of "failed"
-const olderServer = ref(false)
-
-function statusOf(error: unknown): number | undefined {
-  return (error as { response?: { status?: number } } | null)?.response?.status
-}
 
 async function load() {
   const [info, loadedStats, loadedCapabilities] = await Promise.allSettled([
@@ -57,12 +51,10 @@ async function load() {
   mongoDbVersion.value = info.status === 'fulfilled' ? info.value.mongoDbVersion || null : mongoDbVersion.value
   stats.value = loadedStats.status === 'fulfilled' ? loadedStats.value : stats.value
   capabilities.value = loadedCapabilities.status === 'fulfilled' ? loadedCapabilities.value : capabilities.value
-  const missing = loadedCapabilities.status === 'rejected' && [404, 405].includes(statusOf(loadedCapabilities.reason) ?? 0)
-  olderServer.value = missing
   failed.value = {
     info: info.status === 'rejected',
     stats: loadedStats.status === 'rejected',
-    capabilities: loadedCapabilities.status === 'rejected' && !missing,
+    capabilities: loadedCapabilities.status === 'rejected',
   }
   // every part failing is one outcome worth raising to the auto-refresh backoff
   if ([info, loadedStats, loadedCapabilities].every(r => r.status === 'rejected')) throw (info as PromiseRejectedResult).reason
@@ -302,13 +294,6 @@ defineExpose({ refresh })
       </div>
     </UCard>
 
-    <UAlert
-      v-if="olderServer && !hideCapabilities"
-      color="neutral"
-      :variant="ui.alert.variant"
-      data-testid="older-server"
-      :description="t('nuxtUiMongocamp.serverInfo.olderServer')"
-    />
     <UCard v-if="!hideCapabilities && capabilities">
       <template #header>
         <span class="font-semibold">{{ t('nuxtUiMongocamp.serverInfo.capabilitiesHeading') }}</span>
