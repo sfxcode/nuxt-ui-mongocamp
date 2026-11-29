@@ -256,7 +256,6 @@
       "chartField": "Feld",
       "chartScopeAll": "Alle {count} Dokumente der Sammlung. | Alle {count} Dokumente der Sammlung.",
       "chartScopeFiltered": "Das {count} Dokument, das zum aktuellen Filter passt. | Die {count} Dokumente, die zum aktuellen Filter passen.",
-      "chartTooLong": "Der aktuelle Filter ist zu lang für eine Diagrammanfrage. Bitte zuerst einschränken.",
       "aggregateTooltip": "Die passenden Dokumente aggregieren",
       "sensitiveFieldsNote": "Passwörter und API-Keys sind ausgeblendet, und die Collection ist hier schreibgeschützt – Benutzer werden auf der Benutzerseite verwaltet."
     },
@@ -348,11 +347,6 @@
       "clusterHeading": "Cluster",
       "clusterCoordinator": "Koordinator",
       "clusterSiteMaster": "Site-Master",
-      "pluginsHeading": "Plugins",
-      "routesPlugins": "Routen-Plugins",
-      "filePlugins": "Datei-Plugins",
-      "ignoredPlugins": "Ignorierte Plugins",
-      "noPlugins": "Keine",
       "searchPlaceholder": "Einstellungen durchsuchen...",
       "maskedNote": "Geheime Werte (Passwörter, Schlüssel, Zugangsdaten, Hosts) werden nie angezeigt.",
       "maskedHint": "Verborgen: dieser Wert ist geheim",
@@ -626,8 +620,7 @@
         "forbidden": "Diese Pipeline verwendet {operator}, was hier nicht erlaubt ist.",
         "sensitiveField": "Diese Pipeline liest {field}, ein ausgeblendetes Feld der MongoCamp-Benutzer (Passwort-Hash oder API-Key).",
         "retryable": "Die Anfrage wurde auf dem Weg zum Server blockiert. Bitte erneut versuchen.",
-        "unavailable": "Der Server hat diese Anfrage nicht beantwortet. Versuche es erneut.",
-        "filterTooLong": "Der Filter ist zu lang für ein Diagramm (höchstens {max} Zeichen). Bitte zuerst einschränken."
+        "unavailable": "Der Server hat diese Anfrage nicht beantwortet. Versuche es erneut."
       },
       "modeVisual": "Stufen",
       "modeJson": "JSON",

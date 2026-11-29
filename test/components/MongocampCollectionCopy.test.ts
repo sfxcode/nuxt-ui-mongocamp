@@ -16,7 +16,7 @@ const mockCountDocuments = vi.fn()
 
 mockNuxtImport('useMongocampApi', () => () => ({
   collectionApi: { listCollections: mockListCollections, copyCollection: mockCopyCollection },
-  documentApi: { countDocuments: mockCountDocuments },
+  documentApi: { countDocumentsByBody: mockCountDocuments },
 }))
 mockNuxtImport('useMongocampStorage', () => () => ({ value: { profile: { user: 'alice@example.com' } } }))
 
@@ -79,7 +79,7 @@ describe('MongocampCollectionCopy — form', () => {
     await mountCopy({ filter: 'status:open' })
     expect(modal().text()).toContain('Copy matching documents of orders')
     expect(modal().find('[data-test="copy-count"]').text()).toBe('3 matching documents will be copied.')
-    expect(mockCountDocuments.mock.calls[0]![0]).toMatchObject({ collectionName: 'orders', filter: 'status:open' })
+    expect(mockCountDocuments.mock.calls[0]![0]).toMatchObject({ collectionName: 'orders', countRequest: { filter: 'status:open' } })
   })
 
   it('has no document cap any more', async () => {

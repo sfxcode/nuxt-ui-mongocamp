@@ -284,8 +284,7 @@ async function handleSave() {
       }
       const body: Record<string, unknown> = { ...payload }
       delete body._id
-      // UpdateRequest name collides with a models type in the generated client — cast through unknown
-      await documentApi.update({ collectionName: props.collectionName, documentId: editDocId.value, requestBody: body as { [key: string]: string } } as unknown as Parameters<typeof documentApi.update>[0])
+      await documentApi.update({ collectionName: props.collectionName, documentId: editDocId.value, requestBody: body })
     }
     isEditModalOpen.value = false
     await fetchDocuments()
@@ -1006,7 +1005,8 @@ const chartField = ref('')
 const chartFields = computed(() => filterFields.value.filter(f => f.type === 'string' || f.type === 'number' || f.type === 'date-time' || f.type === 'boolean').map(f => f.key))
 const chartItems = computed(() => chartFields.value.map(key => ({ label: key, value: key })))
 const chartFilter = computed(() => buildLuceneFilter(filterText.value))
-const chartFilterTooLong = computed(() => isFilterTooLong(chartFilter.value))
+// the aggregate page gets the filter in its own URL (`?filter=`): a filter too long for a URL leaves the link disabled
+const aggregateLinkTooLong = computed(() => isFilterTooLong(chartFilter.value))
 
 function openChart() {
   if (!chartFields.value.includes(chartField.value)) chartField.value = chartFields.value[0] ?? ''
@@ -1187,7 +1187,7 @@ defineExpose({ refresh: init })
           v-if="aggregatePath && !isBucketCollection(collectionName)"
           icon="i-lucide-sigma"
           v-bind="ui.iconButton"
-          :disabled="chartFilterTooLong"
+          :disabled="aggregateLinkTooLong"
           :to="{ path: `${aggregatePath}/${collectionName}/aggregate`, query: chartFilter ? { filter: chartFilter, ...(query.matchCase ? { matchCase: 'true' } : {}) } : {} }"
           :aria-label="t('nuxtUiMongocamp.collectionData.aggregateTooltip')"
           data-test="aggregate-link"
@@ -1346,16 +1346,8 @@ defineExpose({ refresh: init })
               :aria-label="t('nuxtUiMongocamp.collectionData.chartField')"
             />
           </UFormField>
-          <UAlert
-            v-if="chartFilterTooLong"
-            color="warning"
-            :variant="ui.alert.variant"
-            icon="i-lucide-triangle-alert"
-            :description="t('nuxtUiMongocamp.collectionData.chartTooLong')"
-            data-test="chart-too-long"
-          />
           <MongocampCollectionCharts
-            v-else-if="chartOpen && chartField"
+            v-if="chartOpen && chartField"
             :collection-name="collectionName"
             :field="chartField"
             :filter="chartFilter"

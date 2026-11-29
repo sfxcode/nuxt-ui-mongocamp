@@ -3,10 +3,9 @@ import type { FieldInfo, PipelineStage } from '@sfxcode/nuxt-mongocamp-server'
 import { useMongocampError } from './useMongocampError'
 import { findForbidden, STATS_OPERATORS } from '../utils/aggregationPipeline'
 import type { RequestStage } from '../utils/aggregationPipeline'
-import { FilterTooLongError, ForbiddenPipelineError } from '../utils/aggregationErrors'
+import { ForbiddenPipelineError } from '../utils/aggregationErrors'
 import { sensitiveFieldReferences, sensitiveFieldsOf, sensitiveFieldsOfPipeline, withoutFieldsDeep } from '../utils/sensitiveFields'
 import { fieldPathsOf } from '../utils/fieldDetails'
-import { isFilterTooLong, MAX_ENCODED_FILTER_LENGTH } from '../utils/requestLimits'
 import { stripServerFields } from '../utils/aggregationResult'
 import { readJsonKeepingLongs } from '../utils/bigIntJson'
 import { headerNumber } from '../utils/paginationHeaders'
@@ -47,8 +46,7 @@ export interface AggregationOptions {
   allowStatsStages?: boolean
   /**
    * A Lucene filter (the syntax of the document list) applied by the server as the first `$match` (server 1.7.0), so an
-   * aggregation can follow what a table shows. It travels in the URL: one over ~1 800 encoded characters is refused up front
-   * with a `FilterTooLongError` instead of becoming an opaque network failure.
+   * aggregation can follow what a table shows. It travels in the request body (server 2.2), so its length has no limit.
    */
   filter?: string
   /** Match the wildcards of `filter` without regard to case (server 2.0 matches them case-sensitively otherwise). */
@@ -110,17 +108,16 @@ export function useMongocampAggregation() {
     if (hiddenUses.length > 0) {
       throw new ForbiddenPipelineError(hiddenUses.map(use => ({ stageIndex: use.stageIndex, operator: use.reference, path: use.reference, sensitive: true })))
     }
-    if (isFilterTooLong(options.filter)) throw new FilterTooLongError(MAX_ENCODED_FILTER_LENGTH)
 
     const page = paging.page ?? 1
     // no result at all is a normal `200 []`
     const response = await collectionApi.aggregateRaw({
       collectionName,
       // the generated type says string values; the server takes any JSON. allowDiskUse is required.
-      mongoAggregateRequest: { pipeline: pipeline as unknown as PipelineStage[], allowDiskUse: false },
+      // the filter goes in the body (server 2.2) — no URL limit; in both places the server answers 400 (code 4004)
+      mongoAggregateRequest: { pipeline: pipeline as unknown as PipelineStage[], allowDiskUse: false, filter: options.filter?.trim() ? options.filter : undefined },
       rowsPerPage: paging.rowsPerPage,
       page,
-      filter: options.filter?.trim() ? options.filter : undefined,
       filterCaseInsensitive: options.filter?.trim() ? options.filterCaseInsensitive : undefined,
       count: options.skipCount ? 'none' : undefined,
       extendedJson: 'relaxed',
@@ -180,7 +177,6 @@ export function useMongocampAggregation() {
   // Turns whatever a call threw into one showable message. The server's own text for a failed command
   // names the database server's host and port, so only the quoted MongoDB message is ever shown.
   async function describeAggregationError(error: unknown): Promise<DescribedAggregationError> {
-    if (error instanceof FilterTooLongError) return { kind: 'other', message: t('nuxtUiMongocamp.aggregation.errors.filterTooLong', { max: error.max }) }
     if (error instanceof ForbiddenPipelineError) {
       const first = error.findings[0]
       if (first?.sensitive) return { kind: 'forbidden', message: t('nuxtUiMongocamp.aggregation.errors.sensitiveField', { field: first.operator }) }

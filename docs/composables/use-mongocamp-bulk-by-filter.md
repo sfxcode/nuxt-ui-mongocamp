@@ -5,7 +5,7 @@ Count, delete and update by the **Lucene filter** of the document list — one r
 ```ts
 const { countDocuments, deleteByFilter, updateByFilter } = useMongocampBulkByFilter()
 
-const n = await countDocuments('orders', 'status:open')                 // GET …/documents/count?filter=
+const n = await countDocuments('orders', 'status:open')                 // POST …/documents/count, filter in the body
 const deleted = await deleteByFilter('orders', 'status:cancelled')      // DELETE …/documents/many/delete?filter= (body {})
 const { matched, modified } = await updateByFilter('orders', 'status:open', { status: 'archived' })
 const open = await countDocuments('orders', 'name:ali*', { filterCaseInsensitive: true, signal })

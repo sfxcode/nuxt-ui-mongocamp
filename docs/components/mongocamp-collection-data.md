@@ -15,7 +15,7 @@ Paginated, filterable, sortable document table for a collection, with insert/edi
 | Prop | Type | Description |
 |---|---|---|
 | `collectionName` | `string` | Required. Collection to browse. |
-| `aggregatePath` | `string` | Base path of the page rendering [`MongocampAggregationBuilder`](/components/mongocamp-aggregation-builder). With it the toolbar has an **Aggregate the matching documents** link to `<aggregatePath>/<collectionName>/aggregate?filter=<applied Lucene>`, plus `&matchCase=true` when the table matches case (the page passes both to the builder). No link without it (default empty). |
+| `aggregatePath` | `string` | Base path of the page rendering [`MongocampAggregationBuilder`](/components/mongocamp-aggregation-builder). With it the toolbar has an **Aggregate the matching documents** link to `<aggregatePath>/<collectionName>/aggregate?filter=<applied Lucene>`, plus `&matchCase=true` when the table matches case (the page passes both to the builder). The filter is in that page's URL, so the link is disabled for a filter over 6 000 encoded characters. No link without it (default empty). |
 | `infoPath` | `string` | Base path of the page rendering [`MongocampCollectionInfos`](/components/mongocamp-collection-infos); the "index created" toast links to `<infoPath>/<collectionName>`. Default `/secured/admin/collections`. |
 | `persistState` | `boolean` | Remember page size, sort and hidden columns per collection in `localStorage` (see [`useMongocampPersistedState`](/composables/use-mongocamp-persisted-state)). Default `true`; the quick search and filters are **not** remembered. |
 | `stateKey` | `string` | Extra key part so two tables over the same collection keep separate state. |
@@ -77,7 +77,7 @@ On success a toast names the index and offers **View indexes** (the info page, s
 - **Case:** the server matches wildcards case-sensitively, so every request whose filter has a wildcard (the quick search always does) is sent with `filterCaseInsensitive=true` — unless **Match case** is on in the [query bar](#query-bar). The same rule goes with the count, select-all-matching delete/edit, export all, the chart and the copy dialog.
 - Column headers are clickable and trigger a server-side sort (`field` / `-field`). Every request gets a total order: the sort, then `_id` (`stableSort` in `utils/cursorPaging.ts`), so ties are always broken the same way.
 - The **Filters** button (badge = number of active conditions) opens a [`MongocampFilterBuilder`](/components/mongocamp-filter-builder) panel. **Apply filters** reloads from page 1; each applied condition shows as a removable chip with a **Clear filters** link. The builder and the search input narrow the result together (AND).
-  - The fields offered come from the rows on the first page, with their types inferred from the values. `_id` is offered with the exact operators only (`equals`, `notEquals`, `oneOf` with 24-character hex ids — a wildcard never matches an ObjectId); arrays and objects offer *exists* / *does not exist*. The button is disabled for an empty collection.
+  - The fields offered come from the rows on the first page, with their types inferred from the values. `_id` is offered with `equals`, `notEquals`, `oneOf` (24-character hex ids) and, since server 2.2, *starts with* / *ends with* / *contains* on its hex text (hex characters only, any case); arrays and objects offer *exists* / *does not exist*. The button is disabled for an empty collection.
   - Applied filters, the panel and the draft are reset when `collectionName` changes and by the reload button.
   - **Value suggestions:** focusing the value of a text field's *equals* / *not equals* / *is one of* condition lists that field's distinct values (one `distinct` request per field, cached until the collection changes or the table is reloaded; sorted, up to 100). A field with more than 100 distinct values (names, ids) gets no suggestions — an arbitrary hundred would only mislead — and a failed lookup quietly leaves a plain input.
 
@@ -155,7 +155,7 @@ The filter builder's field list comes from the server's field analysis for the *
 
 ## Charting what the table shows
 
-The **Chart a field** button (not for GridFS collections) opens a dialog with a field select and a chart ([`MongocampCollectionCharts`](/components/mongocamp-collection-charts)) of that field over **the documents the table currently matches**: the applied Lucene filter (quick search + filter builder) is sent as `aggregate?filter=` (with the table's case rule) and the server applies it as the first `$match`. Only fields with something to count are offered — text, numbers, dates, booleans (no `_id`, objects or arrays). A filter too long for the URL is refused with a message instead of being sent.
+The **Chart a field** button (not for GridFS collections) opens a dialog with a field select and a chart ([`MongocampCollectionCharts`](/components/mongocamp-collection-charts)) of that field over **the documents the table currently matches**: the applied Lucene filter (quick search + filter builder) is sent in the aggregate request body (any length, with the table's case rule) and the server applies it as the first `$match`. Only fields with something to count are offered — text, numbers, dates, booleans (no `_id`, objects or arrays).
 
 ## Comparing two documents
 
@@ -190,4 +190,4 @@ Tick the header checkbox to select the page. When more documents match the curre
 
 ## Export all matching
 
-The export menu has **Export all matching…** next to the page exports: it opens [`MongocampExportAll`](/components/mongocamp-export-all) with the current filter, sort and fields and the match count, and the server streams every matching document as JSON, NDJSON or CSV (no document cap; a file cut short is reported as incomplete).
+The export menu has **Export all matching…** next to the page exports: it opens [`MongocampExportAll`](/components/mongocamp-export-all) with the current filter, sort and fields and the match count, and the server streams every matching document as JSON, NDJSON or CSV (no document cap; a file cut short — no end marker from the server — is reported as incomplete).

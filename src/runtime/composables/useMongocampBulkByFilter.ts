@@ -19,10 +19,10 @@ export function useMongocampBulkByFilter() {
 
   const clean = (filter?: string): string | undefined => (filter && filter.trim() !== '' ? filter : undefined)
 
-  /** How many documents match (`GET .../documents/count`). */
+  /** How many documents match (`POST .../documents/count`, server 2.2: the filter in the body, so any length). */
   async function countDocuments(collectionName: string, filter?: string, options?: AbortSignal | FilterCallOptions): Promise<number> {
     const { signal, filterCaseInsensitive } = filterCallOptions(options)
-    const response = await documentApi.countDocuments({ collectionName, filter: clean(filter), filterCaseInsensitive }, signal ? { signal } : undefined)
+    const response = await documentApi.countDocumentsByBody({ collectionName, countRequest: { filter: clean(filter) }, filterCaseInsensitive }, signal ? { signal } : undefined)
     return response.count
   }
 

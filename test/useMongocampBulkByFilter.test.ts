@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const countDocuments = vi.fn()
+const countDocumentsByBody = vi.fn()
 const deleteMany = vi.fn()
 const updateMany = vi.fn()
 
 vi.mock('#imports', () => ({
-  useMongocampClientApi: () => ({ documentApi: { countDocuments, deleteMany, updateMany } }),
+  useMongocampClientApi: () => ({ documentApi: { countDocumentsByBody, deleteMany, updateMany } }),
 }))
 
 const { useMongocampBulkByFilter } = await import('../src/runtime/composables/useMongocampBulkByFilter')
@@ -14,25 +14,25 @@ beforeEach(() => vi.clearAllMocks())
 
 describe('useMongocampBulkByFilter', () => {
   it('counts with the Lucene filter, and without one for an empty filter', async () => {
-    countDocuments.mockResolvedValue({ count: 7 })
+    countDocumentsByBody.mockResolvedValue({ count: 7 })
     const { countDocuments: count } = useMongocampBulkByFilter()
 
     expect(await count('people', 'age:[18 TO 99]')).toBe(7)
-    expect(countDocuments).toHaveBeenLastCalledWith({ collectionName: 'people', filter: 'age:[18 TO 99]' }, undefined)
+    expect(countDocumentsByBody).toHaveBeenLastCalledWith({ collectionName: 'people', countRequest: { filter: 'age:[18 TO 99]' } }, undefined)
 
     await count('people', '  ')
-    expect(countDocuments).toHaveBeenLastCalledWith({ collectionName: 'people', filter: undefined }, undefined)
+    expect(countDocumentsByBody).toHaveBeenLastCalledWith({ collectionName: 'people', countRequest: { filter: undefined } }, undefined)
   })
 
   it('passes filterCaseInsensitive and a signal from the options object to every call', async () => {
-    countDocuments.mockResolvedValue({ count: 2 })
+    countDocumentsByBody.mockResolvedValue({ count: 2 })
     deleteMany.mockResolvedValue({ deletedCount: 2 })
     updateMany.mockResolvedValue({ matchedCount: 2, modifiedCount: 2 })
     const signal = new AbortController().signal
     const bulk = useMongocampBulkByFilter()
 
     await bulk.countDocuments('people', 'name:ali*', { filterCaseInsensitive: true, signal })
-    expect(countDocuments).toHaveBeenLastCalledWith({ collectionName: 'people', filter: 'name:ali*', filterCaseInsensitive: true }, { signal })
+    expect(countDocumentsByBody).toHaveBeenLastCalledWith({ collectionName: 'people', countRequest: { filter: 'name:ali*' }, filterCaseInsensitive: true }, { signal })
     await bulk.deleteByFilter('people', 'name:ali*', { filterCaseInsensitive: true })
     expect(deleteMany.mock.lastCall![0]).toMatchObject({ filter: 'name:ali*', filterCaseInsensitive: true })
     await bulk.updateByFilter('people', 'name:ali*', { seen: true }, { filterCaseInsensitive: true })

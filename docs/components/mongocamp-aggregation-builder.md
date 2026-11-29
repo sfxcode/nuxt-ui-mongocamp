@@ -17,7 +17,7 @@ The playground has it at `/secured/admin/collections/<name>/aggregate`, linked f
 | Prop | Type | Description |
 |---|---|---|
 | `collectionName` | `string` | Required. Collection the pipeline runs on. Changing it clears the shown result. |
-| `filter` | `string` | Optional Lucene filter (what a table shows). The server applies it as the first `$match` of every run — stage previews and the result page — via `aggregate?filter=`. It is shown as a chip *Applies to: …* with a remove button that drops it for the next runs; a filter over 6 000 encoded characters is refused with a message. |
+| `filter` | `string` | Optional Lucene filter (what a table shows). The server applies it as the first `$match` of every run — stage previews and the result page — sent in the request body (any length). It is shown as a chip *Applies to: …* with a remove button that drops it for the next runs. |
 | `matchCase` | `boolean` | Match the filter's wildcards case-sensitively (default `false`: `filterCaseInsensitive` is sent with a wildcard filter, also by the stage previews). [`MongocampCollectionData`](/components/mongocamp-collection-data)'s aggregate link carries `?matchCase=true` when the table matches case. |
 
 ## The two views

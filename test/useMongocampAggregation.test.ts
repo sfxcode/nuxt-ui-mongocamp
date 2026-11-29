@@ -28,22 +28,26 @@ function rawResponse(value: unknown, headers: Record<string, string> = {}) {
 const withAbortSignal = () => expect.objectContaining({ signal: expect.any(AbortSignal) })
 
 describe('runAggregation', () => {
-  it('sends the Lucene filter as the filter parameter, and no parameter for a blank one', async () => {
+  it('sends the Lucene filter in the request body (server 2.2), never as a parameter, and none for a blank one', async () => {
     mockCollectionApi.aggregateRaw.mockResolvedValue(rawResponse([]))
     const { runAggregation } = useMongocampAggregation()
 
-    await runAggregation('people', [{ stage: '$count', value: 'c' }], {}, { filter: 'age:[18 TO 99]' })
-    expect(mockCollectionApi.aggregateRaw.mock.calls[0]![0].filter).toBe('age:[18 TO 99]')
+    await runAggregation('people', [{ stage: '$count', value: 'c' }], {}, { filter: 'age:[18 TO 99]', filterCaseInsensitive: true })
+    expect(mockCollectionApi.aggregateRaw.mock.calls[0]![0].mongoAggregateRequest.filter).toBe('age:[18 TO 99]')
+    expect(mockCollectionApi.aggregateRaw.mock.calls[0]![0].filter).toBeUndefined()
+    expect(mockCollectionApi.aggregateRaw.mock.calls[0]![0].filterCaseInsensitive).toBe(true)
 
-    await runAggregation('people', [{ stage: '$count', value: 'c' }], {}, { filter: '   ' })
-    expect(mockCollectionApi.aggregateRaw.mock.calls[1]![0].filter).toBeUndefined()
+    await runAggregation('people', [{ stage: '$count', value: 'c' }], {}, { filter: '   ', filterCaseInsensitive: true })
+    expect(mockCollectionApi.aggregateRaw.mock.calls[1]![0].mongoAggregateRequest.filter).toBeUndefined()
+    expect(mockCollectionApi.aggregateRaw.mock.calls[1]![0].filterCaseInsensitive).toBeUndefined()
   })
 
-  it('refuses a filter that would not fit in the URL before any request', async () => {
-    const failure = await useMongocampAggregation().runAggregation('people', [{ stage: '$count', value: 'c' }], {}, { filter: `name:(${'x'.repeat(6100)})` }).catch(e => e)
+  it('takes a filter of any length', async () => {
+    mockCollectionApi.aggregateRaw.mockResolvedValue(rawResponse([]))
+    const filter = `name:(${'x'.repeat(10_000)})`
+    await useMongocampAggregation().runAggregation('people', [{ stage: '$count', value: 'c' }], {}, { filter })
 
-    expect(failure.name).toBe('FilterTooLongError')
-    expect(mockCollectionApi.aggregateRaw).not.toHaveBeenCalled()
+    expect(mockCollectionApi.aggregateRaw.mock.calls[0]![0].mongoAggregateRequest.filter).toBe(filter)
   })
 
   it('sends the pipeline as raw JSON with allowDiskUse (required by the server), paging and a timeout signal', async () => {

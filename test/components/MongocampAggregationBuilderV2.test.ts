@@ -384,7 +384,7 @@ describe('a filter from the table', () => {
     await button(c, 'Run')!.trigger('click')
     await wait()
 
-    expect(mockAggregateRaw.mock.calls[0]![0].filter).toBe('status:open')
+    expect(mockAggregateRaw.mock.calls[0]![0].mongoAggregateRequest.filter).toBe('status:open')
   })
 
   it('sends it with the stage previews too', async () => {
@@ -393,7 +393,7 @@ describe('a filter from the table', () => {
     await previewButton(c).trigger('click')
     await wait()
 
-    expect(mockAggregateRaw.mock.calls[0]![0].filter).toBe('status:open')
+    expect(mockAggregateRaw.mock.calls[0]![0].mongoAggregateRequest.filter).toBe('status:open')
   })
 
   it('the chip\'s remove button drops it for the next runs', async () => {
@@ -404,7 +404,7 @@ describe('a filter from the table', () => {
 
     await button(c, 'Run')!.trigger('click')
     await wait()
-    expect(mockAggregateRaw.mock.calls[0]![0].filter).toBeUndefined()
+    expect(mockAggregateRaw.mock.calls[0]![0].mongoAggregateRequest.filter).toBeUndefined()
   })
 
   it('is absent without a filter', async () => {
@@ -412,6 +412,6 @@ describe('a filter from the table', () => {
     expect(c.find('[data-test="applied-filter"]').exists()).toBe(false)
     await button(c, 'Run')!.trigger('click')
     await wait()
-    expect(mockAggregateRaw.mock.calls[0]![0].filter).toBeUndefined()
+    expect(mockAggregateRaw.mock.calls[0]![0].mongoAggregateRequest.filter).toBeUndefined()
   })
 })

@@ -4,7 +4,7 @@ const mockCollectionApi = { listCollections: vi.fn(), copyCollection: vi.fn(), r
 const mockCountDocuments = vi.fn()
 
 vi.mock('#imports', () => ({
-  useMongocampClientApi: () => ({ collectionApi: mockCollectionApi, documentApi: { countDocuments: mockCountDocuments } }),
+  useMongocampClientApi: () => ({ collectionApi: mockCollectionApi, documentApi: { countDocumentsByBody: mockCountDocuments } }),
 }))
 
 const { useMongocampCollectionCopy } = await import('../src/runtime/composables/useMongocampCollectionCopy')
@@ -95,6 +95,6 @@ describe('countDocuments', () => {
     mockCountDocuments.mockResolvedValue({ count: 12 })
 
     expect(await useMongocampCollectionCopy().countDocuments('orders', 'a:1')).toBe(12)
-    expect(mockCountDocuments.mock.calls[0]![0]).toMatchObject({ collectionName: 'orders', filter: 'a:1' })
+    expect(mockCountDocuments.mock.calls[0]![0]).toMatchObject({ collectionName: 'orders', countRequest: { filter: 'a:1' } })
   })
 })

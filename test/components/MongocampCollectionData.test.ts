@@ -103,7 +103,7 @@ mockNuxtImport('useMongocampApi', () => {
       updateDocumentPartial: mockUpdatePartial,
       updateMany: mockUpdateMany,
       deleteMany: mockDeleteMany,
-      countDocuments: mockCountDocuments,
+      countDocumentsByBody: mockCountDocuments,
       _delete: mockDelete,
     },
     fileApi: {
@@ -241,15 +241,16 @@ describe('MongocampCollectionData', () => {
       expect(chartButton(component).exists()).toBe(false)
     })
 
-    it('refuses a filter too long for the request instead of sending it', async () => {
+    it('charts a filter of any length — the server takes it in the aggregate body (2.2)', async () => {
       const component = await mountRows()
       await component.find('input[placeholder="Filter rows..."]').setValue('x'.repeat(6200))
       await wait(450)
       await chartButton(component).trigger('click')
       await wait()
 
-      expect(modal().find('[data-test="chart-too-long"]').exists()).toBe(true)
-      expect(component.findComponent(MongocampCollectionCharts).exists()).toBe(false)
+      const charts = component.findComponent(MongocampCollectionCharts)
+      expect(charts.exists()).toBe(true)
+      expect(charts.props('filter')).toContain('x'.repeat(6200))
     })
   })
 
@@ -387,7 +388,7 @@ describe('MongocampCollectionData', () => {
 
       expect(mockCountDocuments).toHaveBeenCalledTimes(1)
       expect(mockCountDocuments.mock.calls[0]![0]).toMatchObject({ collectionName: 'customers' })
-      expect(mockCountDocuments.mock.calls[0]![0].filter).toContain('ali')
+      expect(mockCountDocuments.mock.calls[0]![0].countRequest.filter).toContain('ali')
       expect(mockListDocumentsRaw).not.toHaveBeenCalled()
       expect(component.text()).toContain('All 45 matching documents are selected.')
       expect(component.find('[data-test="select-all-banner"]').exists()).toBe(false)

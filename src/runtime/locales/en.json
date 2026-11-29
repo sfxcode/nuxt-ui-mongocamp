@@ -256,7 +256,6 @@
       "chartField": "Field",
       "chartScopeAll": "All {count} document of the collection. | All {count} documents of the collection.",
       "chartScopeFiltered": "The {count} document that match the current filter. | The {count} documents that match the current filter.",
-      "chartTooLong": "The current filter is too long to send with a chart request. Narrow it first.",
       "aggregateTooltip": "Aggregate the matching documents",
       "sensitiveFieldsNote": "Passwords and API keys are hidden, and the collection is read-only here — manage users on the users page."
     },
@@ -348,11 +347,6 @@
       "clusterHeading": "Cluster",
       "clusterCoordinator": "coordinator",
       "clusterSiteMaster": "site master",
-      "pluginsHeading": "Plugins",
-      "routesPlugins": "Route plugins",
-      "filePlugins": "File plugins",
-      "ignoredPlugins": "Ignored plugins",
-      "noPlugins": "None",
       "searchPlaceholder": "Search settings...",
       "maskedNote": "Secret values (passwords, keys, credentials, hosts) are never shown.",
       "maskedHint": "Hidden: this value is a secret",
@@ -626,8 +620,7 @@
         "forbidden": "This pipeline uses {operator}, which is not allowed here.",
         "sensitiveField": "This pipeline reads {field}, a hidden field of MongoCamp's users (password hash or API key).",
         "retryable": "The request was blocked on its way to the server. Try again.",
-        "unavailable": "The server did not answer this request. Try again.",
-        "filterTooLong": "The filter is too long to chart ({max} characters at most). Narrow it first."
+        "unavailable": "The server did not answer this request. Try again."
       },
       "modeVisual": "Stages",
       "modeJson": "JSON",

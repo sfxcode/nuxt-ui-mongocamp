@@ -269,19 +269,20 @@ describe('chart of a filter', () => {
     await wait()
 
     expect(chartCalls()).toHaveLength(1)
-    expect(chartCalls()[0]![0].filter).toBe('status:open')
+    expect(chartCalls()[0]![0].mongoAggregateRequest.filter).toBe('status:open')
     expect(mockFieldDetails.mock.calls[0]![0]).not.toHaveProperty('filter')
 
     filter.value = 'status:closed'
     await wait(100)
-    expect(chartCalls().at(-1)![0].filter).toBe('status:closed')
+    expect(chartCalls().at(-1)![0].mongoAggregateRequest.filter).toBe('status:closed')
     component.unmount()
   })
 
-  it('says so instead of sending a filter that does not fit in the URL', async () => {
+  it('sends a filter of any length — it travels in the aggregate body (server 2.2)', async () => {
     serve(sampleOf('cat', ['a']), () => [])
-    const c = await mountChart({ filter: `name:(${'x'.repeat(6100)})` })
-    expect(chartCalls()).toHaveLength(0)
-    expect(c.text()).toContain('The filter is too long to chart')
+    const filter = `name:(${'x'.repeat(6100)})`
+    await mountChart({ filter })
+    expect(chartCalls()).toHaveLength(1)
+    expect(chartCalls()[0]![0].mongoAggregateRequest.filter).toBe(filter)
   })
 })
