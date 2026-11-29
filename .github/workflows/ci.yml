@@ -17,7 +17,7 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
 
       - run: npm i -g --force corepack@latest && corepack enable
 
@@ -30,12 +30,29 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
+    # MongoDB for test/embedded.test.ts (the embedded MongoCamp server of test/fixtures/embedded)
+    services:
+      mongodb:
+        image: mongo:8
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      CONNECTION_HOST: localhost
+      CONNECTION_PORT: 27017
+      CONNECTION_DATABASE: nuxt-ui-mongocamp-test
+
     steps:
       - uses: actions/checkout@v6
 
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
 
       - run: npm i -g --force corepack@latest && corepack enable
 
