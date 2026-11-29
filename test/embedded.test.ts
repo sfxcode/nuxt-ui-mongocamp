@@ -1,7 +1,7 @@
 import { connect } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
-import { setup, $fetch } from '@nuxt/test-utils/e2e'
+import { setup, $fetch, fetch } from '@nuxt/test-utils/e2e'
 
 const host = process.env.CONNECTION_HOST ?? 'localhost'
 const port = Number(process.env.CONNECTION_PORT ?? 27017)
@@ -63,6 +63,114 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
     })
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ name: 'embedded', count: 1 })
+  })
+
+  // Server behaviour the module relies on since server 2.2 (each one retired a workaround in the module). If one of these
+  // breaks after a server update, the module's filters, exports or permission handling are wrong — not just this test.
+  describe('server 2.2 contract', () => {
+    const docs = `${base}/mongodb/collections/${collection}/documents`
+    const list = (filter: string) => $fetch<Array<{ name: string }>>(docs, { headers: auth(), query: { filter } })
+    const names = async (filter: string) => (await list(filter)).map(row => row.name).sort()
+    let aliceId = ''
+
+    it('seeds the documents', async () => {
+      for (const body of [
+        { name: 'Alice', note: '2024-06-15T12:00:00Z', at: { $date: '2024-06-15T23:30:00Z' } },
+        { name: 'Ali*', at: { $date: '2024-06-16T00:30:00Z' } },
+        { name: 'John Doe' },
+      ]) {
+        await $fetch(docs, { method: 'PUT', headers: auth(), body })
+      }
+      const [alice] = await $fetch<Array<{ _id: { $oid: string } }>>(docs, { headers: auth(), query: { filter: 'name:Alice' } })
+      aliceId = alice!._id.$oid
+    })
+
+    it('treats a quoted * as literal and an unquoted one as a wildcard', async () => {
+      // what useMongocampQuery's equals() writes: quoted, * escaped
+      expect(await names('name:"Ali\\*"')).toEqual(['Ali*'])
+      expect(await names('name:"Ali*"')).toEqual(['Ali*'])
+      expect(await names('name:Ali*')).toEqual(['Ali*', 'Alice'])
+      expect(await names('name:John\\ Do*')).toEqual(['John Doe'])
+    })
+
+    it('matches an ObjectId _id by a hex prefix', async () => {
+      // ids made in the same second by one process share their leading hex — the counter at the end differs
+      expect(await names(`_id:*${aliceId.slice(-6)}`)).toEqual(['Alice'])
+      expect(await names(`_id:${aliceId.slice(0, 8).toUpperCase()}*`)).toContain('Alice')
+    })
+
+    it('finds date-like text by an exact quoted value', async () => {
+      expect(await names('note:"2024-06-15T12:00:00Z"')).toEqual(['Alice'])
+    })
+
+    it('lets a bare inclusive upper date cover its whole day', async () => {
+      expect(await names('at:[* TO 2024-06-15]')).toEqual(['Alice'])
+      expect(await names('at:[2024-06-15 TO 2024-06-15]')).toEqual(['Alice'])
+    })
+
+    it('counts by a filter in the body', async () => {
+      const result = await $fetch<{ count: number }>(`${docs}/count`, { method: 'POST', headers: auth(), body: { filter: 'name:Ali*' } })
+      expect(result.count).toBe(2)
+      // the case flag stays a query parameter and applies to a filter from the body
+      const insensitive = await $fetch<{ count: number }>(`${docs}/count`, { method: 'POST', headers: auth(), query: { filterCaseInsensitive: true }, body: { filter: 'name:ali*' } })
+      expect(insensitive.count).toBe(2)
+    })
+
+    it('applies a filter from the aggregate body', async () => {
+      const rows = await $fetch<Array<{ count: number }>>(`${base}/mongodb/collections/${collection}/aggregate`, {
+        method: 'POST',
+        headers: auth(),
+        body: { pipeline: [{ stage: '$count', value: 'count' }], allowDiskUse: false, filter: 'name:Ali*' },
+      })
+      expect(rows).toEqual([{ count: 2 }])
+      const insensitive = await $fetch<Array<{ count: number }>>(`${base}/mongodb/collections/${collection}/aggregate`, {
+        method: 'POST',
+        headers: auth(),
+        query: { filterCaseInsensitive: true },
+        body: { pipeline: [{ stage: '$count', value: 'count' }], allowDiskUse: false, filter: 'name:ali*' },
+      })
+      expect(insensitive).toEqual([{ count: 2 }])
+    })
+
+    it('ends an export with a trailer when asked', async () => {
+      const ndjson = await $fetch<string>(`${docs}/export`, {
+        method: 'POST',
+        headers: auth(),
+        query: { format: 'ndjson', trailer: true },
+        body: { filter: 'name:Ali*' },
+        responseType: 'text',
+      })
+      const lines = ndjson.trim().split('\n')
+      expect(lines).toHaveLength(3)
+      expect(JSON.parse(lines.at(-1)!)).toEqual({ $end: true, count: 2 })
+      const csv = await $fetch<string>(`${docs}/export`, { headers: auth(), query: { format: 'csv', trailer: true, filter: 'name:Ali*' }, responseType: 'text' })
+      expect(csv.trim().split('\n').at(-1)).toBe('# end 2')
+    })
+
+    it('never answers the password hash of mc_users', async () => {
+      const users = await $fetch<Array<Record<string, unknown>>>(`${base}/mongodb/collections/mc_users/documents`, { headers: auth() })
+      expect(users.length).toBeGreaterThan(0)
+      expect(users.every(user => !('password' in user))).toBe(true)
+    })
+
+    // The default is 403 since 2.2, but the server stores its settings in mc_configuration at the first start: a database first
+    // started on an older server keeps answering 401 (so utils/permissionDenied.ts stays). CI always starts on a fresh database.
+    it('answers a missing grant with the stored AUTH_GRANT_DENIED_STATUS — 403 on a fresh database', async () => {
+      const setting = await $fetch<{ value: number }>(`${base}/system/configurations/AUTH_GRANT_DENIED_STATUS`, { headers: auth() })
+      if (process.env.CI) expect(setting.value).toBe(403)
+      await $fetch(`${base}/admin/users`, { method: 'PUT', headers: auth(), body: { userId: 'e2e-reader', password: 'e2e-reader-password' } })
+      try {
+        const login = await $fetch<{ authToken: string }>(`${base}/auth/login`, { method: 'POST', body: { userId: 'e2e-reader', password: 'e2e-reader-password' } })
+        const headers = { authorization: `Bearer ${login.authToken}` }
+        const denied = await fetch(docs, { headers })
+        expect(denied.status).toBe(setting.value === 401 ? 401 : 403)
+        expect(await denied.json()).toMatchObject({ code: 4011 })
+        expect(await $fetch(`${base}/auth/authenticated`, { headers })).toEqual({ value: true })
+      }
+      finally {
+        await $fetch(`${base}/admin/users/e2e-reader`, { method: 'DELETE', headers: auth() })
+      }
+    })
   })
 
   // a test, not afterAll: setup() stops the server in its own afterAll, which runs first
