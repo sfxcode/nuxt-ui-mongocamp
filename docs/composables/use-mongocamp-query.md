@@ -50,7 +50,7 @@ type QueryValue = string | number | boolean | null | undefined
 | `isTrue(field)` / `isFalse(field)` | `field:true` / `field:false` | a boolean field; a document without the field matches neither |
 | `arrayContains(field, value)` | `field:"x"` / `field:5` | the array has this element (text quoted, numbers not); `''` for an empty value |
 | `hasItems(field)` | `field.0:*` | an array with at least one element — see [Arrays](#arrays) |
-| `onDay(field, 'YYYY-MM-DD')` | `field:[YYYY-MM-DD TO YYYY-MM-DDT23:59:59.999Z]` | the whole UTC day; throws for anything that is not a real calendar date |
+| `onDay(field, 'YYYY-MM-DD')` | `field:[YYYY-MM-DD TO YYYY-MM-DD]` | the whole UTC day; throws for anything that is not a real calendar date |
 | `notOnDay(field, 'YYYY-MM-DD')` | `-field:[the whole day]` | everything except that day, documents without the field included |
 | `not(part)` | `-(part)` | a single clause becomes `-clause` (and back) — see [Negating groups](#negating-groups) |
 | `notAnd(...parts)` | `-(a AND b)` | "not all of these"; same as `not(and(...))` |
@@ -79,7 +79,7 @@ h.notExists('dateDeleted')  // -_exists_:dateDeleted
 
 ## Ids and days
 
-`_id:"<hex>"` and `_id:("a" OR "b")` find documents by ObjectId; an id that does not exist simply matches nothing. A wildcard on an ObjectId `_id` matches nothing, which is why there is no `like` for ids. A bare date is **midnight UTC** for the server, so `onDay` writes the day as `[day TO dayT23:59:59.999Z]`.
+`_id:"<hex>"` and `_id:("a" OR "b")` find documents by ObjectId; an id that does not exist simply matches nothing. Since server 2.2 a prefix or wildcard of hex characters also matches an ObjectId by its hex text, ignoring case (`startsWith('_id', '6ad7')` → `_id:6ad7*`). A bare date is **midnight UTC** for the server, but as the inclusive upper bound it covers its whole day (server 2.2), so `onDay` writes the day as `[day TO day]`.
 
 ## Negating groups
 
@@ -97,14 +97,14 @@ An empty expression stays empty (no filter, never "match nothing"). Mixing `AND`
 ## Ranges
 
 - **Open ends** are written as `*`: `inRange('age', 20, null)` → `age:[20 TO *]`. Both ends open means "has a value" and returns `exists(field)` (`notInRange` then returns `notExists`).
-- **Dates:** a date without a time is midnight UTC. As the **upper** bound it is widened to the end of that day (`T23:59:59.999Z`), so "up to 2024-06-15" includes the 15th; a lower bound and full timestamps are used as given.
+- **Dates:** a date without a time is midnight UTC. As the inclusive **upper** bound the server (2.2) covers that whole day, so "up to 2024-06-15" includes the 15th; the module writes every bound as given.
 - **Numbers:** a numeric string keeps its digits, so ids beyond 2^53 aren't rounded.
 - **Safety:** brackets, quotes, whitespace and other characters that could end the range or start a new clause are escaped in a bound, so user input can't add query syntax. Field names are escaped by every helper (`first name` works; dots in MongoDB paths are left alone).
 
 ## Known server limits
 
-- A quoted `*` is still a wildcard (`name:"Ali*"` matches `Alice`); `:`, `?`, `(`, `)` and an escaped backslash inside quotes are literal.
-- Equality on **date-like text** (a `{ $string }` value such as `"2024-06-15T12:00:00Z"`) finds nothing: the server reads the quoted value as a date. Only a wildcard can find such text.
+- A quoted value is exact (server 2.2): `*`, `?`, `:`, `(`, `)` and an escaped backslash inside quotes are literal (`name:"Ali*"` finds only the text `Ali*`). Write a wildcard unquoted, with an escaped space — as `like`, `startsWith` and `endsWith` do.
+- A quoted value that converts matches the converted value **or** the same text (server 2.2): `equals('note', '2024-06-15T12:00:00Z')` finds a stored date and date-like text (`{ $string }`); `equals('zip', '12345')` finds the number and the text.
 - Fuzzy (`~`) and boost (`^`) terms are refused with `400` (see [`useMongocampQueryBuilder`](/composables/use-mongocamp-query-builder)).
 
 ## Building a filter from form state

@@ -50,8 +50,8 @@ const query = buildFilterQuery(
 - **`contains` keeps `*` and `?` as wildcards**, so `a*b` matches "a…b". A leading wildcard (`contains`, `endsWith`) cannot use an index and is slow on large collections.
 - **Wildcards match case-sensitively** on the server; the query string itself carries no case rule. The components send `filterCaseInsensitive=true` with a wildcard filter unless **Match case** is on (see [`useMongocampQuery`](/composables/use-mongocamp-query#case)).
 - **Numbers keep the digits as typed** and are written unquoted (`age:30`); only plain decimals are accepted (no `1e3`). Ids and account numbers beyond 2^53 therefore aren't rounded. Strings are written quoted (`name:"ali"`).
-- **Dates**: a bare date is midnight UTC — `gte 2024-01-01` is `[2024-01-01 TO *]`, `lte 2024-01-01` ends at `2024-01-01T23:59:59.999Z`, so the whole day is included. A full timestamp is used as given.
+- **Dates**: a bare date is midnight UTC — `gte 2024-01-01` is `[2024-01-01 TO *]`, `lte 2024-01-01` is `[* TO 2024-01-01]`, which the server (2.2) reads as the whole day. A full timestamp is used as given.
 - **Open-ended ranges** (`gte`, `lte`) are written with `*` for the open end. The date and range handling lives in `useMongocampQuery().inRange`; this composable only validates what was typed.
-- **`_id` takes exact operators only** — a wildcard never matches an ObjectId.
+- **`_id`** takes `equals` / `notEquals` / `oneOf` with 24-character hex ids, and `startsWith` / `endsWith` / `contains` with 1–24 hex characters (server 2.2 matches them against the id's hex text, ignoring case: `_id:6ad7e7*`). Any other value skips the row. There is no existence test on `_id`.
 
 See also [`useMongocampQuery`](/composables/use-mongocamp-query).

@@ -23,7 +23,7 @@ describe('operator tables', () => {
     expect(operatorsFor('number')).not.toContain('contains')
     expect(operatorsFor('date-time')).toEqual(['gte', 'lte', 'between', 'isEmpty', 'isNotEmpty'])
     expect(operatorsFor('boolean')).toEqual(['isTrue', 'isFalse', 'isEmpty', 'isNotEmpty'])
-    expect(operatorsFor('objectId')).toEqual(['equals', 'notEquals', 'oneOf'])
+    expect(operatorsFor('objectId')).toEqual(['equals', 'notEquals', 'oneOf', 'startsWith', 'endsWith', 'contains'])
     expect(operatorsFor('array')).toEqual(['isEmpty', 'isNotEmpty'])
     expect(operatorsFor('object')).toEqual(['isEmpty', 'isNotEmpty'])
   })
@@ -112,11 +112,11 @@ describe('buildCondition: numbers', () => {
 describe('buildCondition: dates', () => {
   const created = (operator: FilterOperator, value?: string, value2?: string) => row(operator, value, value2, 'created')
 
-  it('makes a bare upper date the end of that day in UTC, so "on or before" includes that day', () => {
+  it('leaves a bare upper date as written — the server (2.2) lets it cover its whole day', () => {
     expect(buildCondition(created('gte', '2024-01-01'), 'date-time')).toBe('created:[2024-01-01 TO *]')
-    expect(buildCondition(created('lte', '2024-01-01'), 'date-time')).toBe('created:[* TO 2024-01-01T23:59:59.999Z]')
+    expect(buildCondition(created('lte', '2024-01-01'), 'date-time')).toBe('created:[* TO 2024-01-01]')
     expect(buildCondition(created('between', '2024-01-01', '2024-01-31'), 'date-time'))
-      .toBe('created:[2024-01-01 TO 2024-01-31T23:59:59.999Z]')
+      .toBe('created:[2024-01-01 TO 2024-01-31]')
   })
 
   it('leaves a full timestamp exactly as given', () => {
@@ -148,8 +148,20 @@ describe('buildCondition: document ids', () => {
     expect(buildCondition(row('oneOf', ' , ', undefined, '_id'), 'objectId')).toBe('')
   })
 
-  it('offers no wildcard or existence operator, which the server answers with "no match"', () => {
-    for (const operator of ['contains', 'startsWith', 'endsWith', 'isEmpty', 'isNotEmpty'] as const) {
+  it('matches a part of an id by its hex text (server 2.2: prefix and wildcards on _id)', () => {
+    expect(buildCondition(row('startsWith', '6ad7e7', undefined, '_id'), 'objectId')).toBe('_id:6ad7e7*')
+    expect(buildCondition(row('endsWith', 'CECD1', undefined, '_id'), 'objectId')).toBe('_id:*CECD1')
+    expect(buildCondition(row('contains', '3817a3', undefined, '_id'), 'objectId')).toBe('_id:*3817a3*')
+  })
+
+  it('skips a part of an id that is not hex or longer than an id, since it could never match', () => {
+    for (const value of ['', 'xyz', '6ad7*', '6ad 7', `${ID}0`]) {
+      expect(buildCondition(row('startsWith', value, undefined, '_id'), 'objectId')).toBe('')
+    }
+  })
+
+  it('offers no existence operator for the id, which every document has', () => {
+    for (const operator of ['isEmpty', 'isNotEmpty'] as const) {
       expect(buildCondition(row(operator, ID, undefined, '_id'), 'objectId')).toBe('')
     }
   })

@@ -1,5 +1,4 @@
 import { escapeFieldName } from '../utils/escapeFieldName'
-import { isIsoDateTimeString } from '../utils/isoDate'
 import { isObjectIdHex } from '../utils/objectId'
 import { useMongocampQueryBuilder } from './useMongocampQueryBuilder'
 import { idOf } from '../utils/relaxedValues'
@@ -41,9 +40,9 @@ export interface MongocampQueryHelper {
    *
    * Pass `null` (or `'*'`) for an open end (`[x TO *]`); both ends open is `exists(field)`.
    *
-   * A date without a time is midnight UTC for the server, so as the **upper** bound it is widened to the end of that day
-   * (`T23:59:59.999Z`) — "up to 2024-06-15" includes the 15th. Characters that would break out of the range (brackets,
-   * quotes, whitespace…) in a bound are escaped.
+   * A date without a time is midnight UTC for the server; as the inclusive **upper** bound the server (2.2) covers that whole
+   * day — "up to 2024-06-15" includes the 15th. Characters that would break out of the range (brackets, quotes,
+   * whitespace…) in a bound are escaped.
    */
   inRange: (fieldName: string, from: QueryValue, to: QueryValue) => string
   /**
@@ -129,8 +128,8 @@ export interface MongocampQueryHelper {
    */
   hasItems: (fieldName: string, type?: ExistsFieldType) => string
   /**
-   * The whole UTC day `YYYY-MM-DD`: `field:[YYYY-MM-DD TO YYYY-MM-DDT23:59:59.999Z]` (a bare date is midnight, so the upper
-   * bound is the end of the day). Throws a `TypeError` for anything that is not a real calendar date.
+   * The whole UTC day `YYYY-MM-DD`: `field:[YYYY-MM-DD TO YYYY-MM-DD]` (the server, 2.2, lets a bare inclusive upper date
+   * cover its whole day). Throws a `TypeError` for anything that is not a real calendar date.
    */
   onDay: (fieldName: string, day: string) => string
   /** `-field:[the whole UTC day]` — everything except that day (documents without the field included). */
@@ -176,11 +175,6 @@ function boundText(value: QueryValue): string | null {
 // Keeps ':' (timestamps) and the sign of a number, escapes what could end the range or start a new clause.
 function escapeBound(value: string): string {
   return value.replace(/[\s[\]{}()"\\^~!&|]/g, '\\$&')
-}
-
-// a bare date is midnight UTC for the server: as an upper bound "up to that day" means up to its last millisecond
-function endOfDay(value: string): string {
-  return DATE_ONLY_REGEX.test(value) && isIsoDateTimeString(value) ? `${value}T23:59:59.999Z` : value
 }
 
 // a single term (`name:"a b"`, `-age:[1 TO 5]`, `role:(a OR b)`, `_exists_:x`): no whitespace outside quotes, ranges and a
@@ -257,7 +251,7 @@ export function useMongocampQuery(): MongocampQueryHelper {
     if (lower === null && upper === null) return exists(fieldName)
 
     const fromStr = lower === null ? '*' : escapeBound(lower)
-    const toStr = upper === null ? '*' : escapeBound(endOfDay(upper))
+    const toStr = upper === null ? '*' : escapeBound(upper)
     return fieldTerm(fieldName, q.range(fromStr, toStr))
   }
 

@@ -72,8 +72,8 @@ describe('inRange / notInRange / between', () => {
     expect(h.inRange('name', 'A', 'M')).toBe('name:[A TO M]')
   })
 
-  it('keeps a bare lower date (midnight UTC) and makes a bare upper date the end of that day', () => {
-    expect(h.inRange('date', '2024-01-01', '2024-12-31')).toBe('date:[2024-01-01 TO 2024-12-31T23:59:59.999Z]')
+  it('writes bare dates as given — the server (2.2) lets an inclusive upper one cover its whole day', () => {
+    expect(h.inRange('date', '2024-01-01', '2024-12-31')).toBe('date:[2024-01-01 TO 2024-12-31]')
   })
 
   it('leaves full timestamps exactly as given', () => {
@@ -232,9 +232,9 @@ describe('open-ended ranges', () => {
     expect(h.inRange('age', 20, null)).toBe('age:[20 TO *]')
   })
 
-  it('an open date range keeps the given bound, a bare upper date reaching to the end of that day', () => {
+  it('an open date range keeps the given bound', () => {
     expect(h.inRange('created', '2024-01-01', null)).toBe('created:[2024-01-01 TO *]')
-    expect(h.inRange('created', null, '2024-01-01')).toBe('created:[* TO 2024-01-01T23:59:59.999Z]')
+    expect(h.inRange('created', null, '2024-01-01')).toBe('created:[* TO 2024-01-01]')
   })
 
   it('"*" or "" mean an open end like null', () => {
@@ -517,13 +517,13 @@ describe('arrayContains / hasItems', () => {
 })
 
 describe('onDay / notOnDay', () => {
-  it('is the whole UTC day: from midnight to the end of the day (a bare date alone is only midnight)', () => {
-    expect(h.onDay('createdAt', '2024-03-01')).toBe('createdAt:[2024-03-01 TO 2024-03-01T23:59:59.999Z]')
-    expect(h.notOnDay('createdAt', '2024-03-01')).toBe('-createdAt:[2024-03-01 TO 2024-03-01T23:59:59.999Z]')
+  it('is the whole UTC day: the day as both inclusive bounds', () => {
+    expect(h.onDay('createdAt', '2024-03-01')).toBe('createdAt:[2024-03-01 TO 2024-03-01]')
+    expect(h.notOnDay('createdAt', '2024-03-01')).toBe('-createdAt:[2024-03-01 TO 2024-03-01]')
   })
 
   it('accepts a leap day and rejects dates that are not on the calendar', () => {
-    expect(h.onDay('d', '2024-02-29')).toContain('2024-02-29T23:59:59.999Z')
+    expect(h.onDay('d', '2024-02-29')).toBe('d:[2024-02-29 TO 2024-02-29]')
     expect(() => h.onDay('d', '2023-02-29')).toThrow(TypeError)
     expect(() => h.onDay('d', '2024-13-01')).toThrow('onDay needs a calendar date like 2024-03-01')
     expect(() => h.onDay('d', '2024-04-31')).toThrow(TypeError)

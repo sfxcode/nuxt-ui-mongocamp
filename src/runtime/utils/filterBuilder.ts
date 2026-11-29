@@ -6,8 +6,10 @@ import { isObjectIdHex } from './objectId'
 // Pure logic behind the visual filter builder: turns a list of "field · operator · value" rows into
 // one Lucene query string. No Nuxt context, no UI — the component only edits `FilterGroup` data.
 
-// 'objectId' is the document `_id`: the server matches it exactly (`_id:"<hex>"`, a list of them, negated), but a
-// wildcard (`contains`, `startsWith`, `endsWith`) never matches an ObjectId, so only exact operators.
+// 'objectId' is the document `_id`: the server matches it exactly (`_id:"<hex>"`, a list of them, negated) and, since
+// server 2.2, a prefix or wildcard of hex characters by the id's hex text, ignoring the case (`_id:6ad7*`, `_id:*f607`).
+const OBJECT_ID_PART = /^[0-9a-f]{1,24}$/i
+
 export type FilterFieldType = 'string' | 'number' | 'date-time' | 'boolean' | 'array' | 'object' | 'objectId'
 
 export type FilterOperator
@@ -40,7 +42,7 @@ export const FILTER_OPERATORS_BY_TYPE: Record<FilterFieldType, FilterOperator[]>
   'number': ['equals', 'notEquals', 'gte', 'lte', 'between', 'oneOf', 'isEmpty', 'isNotEmpty'],
   'date-time': ['gte', 'lte', 'between', 'isEmpty', 'isNotEmpty'],
   'boolean': ['isTrue', 'isFalse', 'isEmpty', 'isNotEmpty'],
-  'objectId': ['equals', 'notEquals', 'oneOf'],
+  'objectId': ['equals', 'notEquals', 'oneOf', 'startsWith', 'endsWith', 'contains'],
   'array': ['isEmpty', 'isNotEmpty'],
   'object': ['isEmpty', 'isNotEmpty'],
 }
@@ -113,8 +115,14 @@ export function buildCondition(condition: FilterCondition, type: FilterFieldType
   const value = (condition.value ?? '').trim()
   const value2 = (condition.value2 ?? '').trim()
 
-  // an id the server cannot read as an ObjectId matches nothing, so the row is not applied at all
+  // an id the server cannot read as an ObjectId matches nothing, so the row is not applied at all; a part of an id must be
+  // hex characters only — anything else could never match
   if (type === 'objectId') {
+    if (condition.operator === 'startsWith' || condition.operator === 'endsWith' || condition.operator === 'contains') {
+      if (!OBJECT_ID_PART.test(value)) return ''
+      if (condition.operator === 'startsWith') return h.startsWith(field, value)
+      return condition.operator === 'endsWith' ? h.endsWith(field, value) : h.like(field, value)
+    }
     const ids = condition.operator === 'oneOf' ? splitList(value) : [value]
     if (ids.length === 0 || !ids.every(isObjectIdHex)) return ''
     if (condition.operator === 'oneOf') return h.byIds(ids)
