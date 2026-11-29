@@ -356,13 +356,16 @@ describe('saved pipelines', () => {
     localStorage.setItem('nuxt-ui-mongocamp:savedPipelines:people', JSON.stringify({ v: 1, data: { pipelines: [
       { name: 'Safe', pipeline: [{ stage: '$limit', value: 1 }] },
       { name: 'Evil', pipeline: [{ stage: '$out', value: 'stolen' }] },
+      { name: 'Merge', pipeline: [{ stage: '$facet', value: { a: [{ $merge: { into: 'x' } }] } }] },
       { name: 'Join', pipeline: [{ stage: '$lookup', value: { from: 'x', localField: 'a', foreignField: 'b', as: 'z' } }] },
     ] } }))
     const c = await mountBuilder()
     await openSaved(c)
     expect(body().text()).toContain('Safe')
     expect(body().text()).not.toContain('Evil')
-    expect(body().text()).not.toContain('Join')
+    expect(body().text()).not.toContain('Merge')
+    // a join is allowed: the server checks the read grant of every collection it reads
+    expect(body().text()).toContain('Join')
   })
 })
 

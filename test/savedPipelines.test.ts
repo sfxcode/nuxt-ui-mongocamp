@@ -17,9 +17,9 @@ describe('sanitizePipeline', () => {
   })
 
   it('refuses a denied stage or operator at any depth, so stored data cannot bring one back', () => {
-    for (const stage of ['$out', '$merge', '$lookup', '$unionWith', '$graphLookup', '$collStats', '$indexStats']) expect(sanitizePipeline([{ stage, value: 'x' }])).toBeUndefined()
+    for (const stage of ['$out', '$merge', '$currentOp', '$listSessions', '$collStats', '$indexStats']) expect(sanitizePipeline([{ stage, value: 'x' }])).toBeUndefined()
     expect(sanitizePipeline([{ stage: '$addFields', value: { a: { $function: { body: 'x', args: [], lang: 'js' } } } }])).toBeUndefined()
-    expect(sanitizePipeline([{ stage: '$facet', value: { a: [{ $lookup: { from: 'x' } }] } }])).toBeUndefined()
+    expect(sanitizePipeline([{ stage: '$facet', value: { a: [{ $merge: { into: 'x' } }] } }])).toBeUndefined()
     expect(sanitizePipeline([{ stage: '$match', value: { $where: 'true' } }])).toBeUndefined()
   })
 

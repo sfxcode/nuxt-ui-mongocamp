@@ -88,7 +88,7 @@ describe('findForbidden', () => {
   it('lets a caller opt into exactly the stats stages — every other deny-listed operator stays refused', () => {
     expect(STATS_OPERATORS).toEqual(['$collStats', '$indexStats'])
     expect(findForbidden([{ stage: '$indexStats', value: {} }, { stage: '$collStats', value: { count: {} } }], STATS_OPERATORS)).toEqual([])
-    expect(findForbidden([{ stage: '$indexStats', value: {} }, { stage: '$out', value: 'x' }, { stage: '$lookup', value: {} }], STATS_OPERATORS).map(f => f.operator)).toEqual(['$out', '$lookup'])
+    expect(findForbidden([{ stage: '$indexStats', value: {} }, { stage: '$out', value: 'x' }, { stage: '$currentOp', value: {} }], STATS_OPERATORS).map(f => f.operator)).toEqual(['$out', '$currentOp'])
     // nested use is covered the same way
     expect(findForbidden([{ stage: '$facet', value: { a: [{ $indexStats: {} }] } }], STATS_OPERATORS)).toEqual([])
     expect(findForbidden([{ stage: '$facet', value: { a: [{ $indexStats: {} }, { $function: {} }] } }], STATS_OPERATORS).map(f => f.operator)).toEqual(['$function'])
@@ -98,12 +98,21 @@ describe('findForbidden', () => {
     const pipeline: RequestStage[] = [
       { stage: '$match', value: { n: 1 } },
       { stage: '$match', value: { $expr: { $and: [{ $eq: [1, 1] }, { $function: { body: 'x', args: [], lang: 'js' } }] } } },
-      { stage: '$facet', value: { a: [{ $limit: 1 }, { $lookup: { from: 'secret', localField: 'a', foreignField: 'b', as: 'c' } }] } },
+      { stage: '$facet', value: { a: [{ $limit: 1 }, { $merge: { into: 'secret' } }] } },
     ]
     expect(findForbidden(pipeline)).toEqual([
       { stageIndex: 1, operator: '$function', path: '$match.$expr.$and[1].$function' },
-      { stageIndex: 2, operator: '$lookup', path: '$facet.a[1].$lookup' },
+      { stageIndex: 2, operator: '$merge', path: '$facet.a[1].$merge' },
     ])
+  })
+
+  it('mirrors the default deny-list of server 2.0 and allows the joins, whose grants the server checks', () => {
+    expect([...FORBIDDEN_OPERATORS].sort()).toEqual(['$accumulator', '$collStats', '$currentOp', '$function', '$indexStats', '$listSessions', '$merge', '$out', '$where'])
+    expect(findForbidden([
+      { stage: '$lookup', value: { from: 'orders', localField: 'a', foreignField: 'b', as: 'c' } },
+      { stage: '$unionWith', value: 'archive' },
+      { stage: '$graphLookup', value: { from: 'people', startWith: '$boss', connectFromField: 'boss', connectToField: 'name', as: 'chain' } },
+    ])).toEqual([])
   })
 
   it('only looks at keys: a string value, a field path or a field name is just data', () => {
@@ -172,7 +181,7 @@ describe('parsePipeline', () => {
       error: { code: 'forbidden-operator', stageIndex: 1, operator: '$function', path: '$addFields.x.$function' },
     })
     expect(parsePipeline('[{"$out":"somewhere"}]')).toMatchObject({ ok: false, error: { code: 'forbidden-operator', operator: '$out' } })
-    expect(parsePipeline('[{"stage":"$unionWith","value":"other"}]')).toMatchObject({ ok: false, error: { code: 'forbidden-operator', operator: '$unionWith' } })
+    expect(parsePipeline('[{"stage":"$listSessions","value":{}}]')).toMatchObject({ ok: false, error: { code: 'forbidden-operator', operator: '$listSessions' } })
   })
 
   it('reports an over-nested pipeline as too-deep', () => {

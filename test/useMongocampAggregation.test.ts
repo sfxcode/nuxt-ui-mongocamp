@@ -105,7 +105,7 @@ describe('runAggregation', () => {
     expect(mockCollectionApi.aggregateRaw).not.toHaveBeenCalled()
   })
 
-  it.each(['$out', '$merge', '$lookup', '$unionWith', '$graphLookup'])('refuses %s as a stage', async (stage) => {
+  it.each(['$out', '$merge', '$currentOp', '$listSessions'])('refuses %s as a stage', async (stage) => {
     await expect(useMongocampAggregation().runAggregation('people', [{ stage, value: 'x' }])).rejects.toBeInstanceOf(ForbiddenPipelineError)
     expect(mockCollectionApi.aggregateRaw).not.toHaveBeenCalled()
   })

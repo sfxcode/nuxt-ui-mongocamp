@@ -3,12 +3,13 @@
 // DOM, so they behave the same in session and server-proxy mode and run in plain Node.
 //
 // The request pipeline is `{ stage: "$match", value: <JSON> }[]`; `value` is real JSON (a number
-// for `$limit`), whatever the generated client type claims. Server 1.6.3 refuses `$function`, `$accumulator`,
-// `$where`, `$out`, `$merge` and `$currentOp` itself (403, code 4031) but still runs `$lookup`, `$unionWith`
-// and `$graphLookup` across collections (grant enforcement for non-admins is untested) — so the deny-list
-// below stays as early feedback and as the gate for those, applied to every stage name and operator key at any depth.
-// `$collStats` and `$indexStats` run too, but their results carry the database server's address (`host`), so the
-// builder never offers them; the module's own storage/index-usage calls opt in with `STATS_OPERATORS`.
+// for `$limit`), whatever the generated client type claims.
+//
+// The deny-list mirrors MongoCamp 2.0's default `AGGREGATION_STAGES_DENIED` (also reported by `/system/capabilities` as
+// `aggregationStagesDenied`): the server refuses these itself (403, code 4031), at any depth; the list here gives early
+// feedback before a request and guards saved pipelines. `$lookup`, `$unionWith` and `$graphLookup` are allowed: the server
+// checks the caller's read grant for every collection they read (403, code 4032; verified 2026-11-29), and an administrator
+// may read every collection anyway.
 
 export const FORBIDDEN_OPERATORS = [
   '$out',
@@ -16,9 +17,8 @@ export const FORBIDDEN_OPERATORS = [
   '$function',
   '$accumulator',
   '$where',
-  '$lookup',
-  '$unionWith',
-  '$graphLookup',
+  '$currentOp',
+  '$listSessions',
   '$collStats',
   '$indexStats',
 ] as const
@@ -27,7 +27,7 @@ export const FORBIDDEN_OPERATORS = [
 // everything else on the list stays refused for every caller.
 export const STATS_OPERATORS = ['$collStats', '$indexStats'] as const
 
-// Verified on server 1.6.3 (live, 2026-11-04): `$unwind` as a `$path` string or `{ path, preserveNullAndEmptyArrays, includeArrayIndex }`,
+// Verified live (server 1.6.3, 2026-11-04; the same stages run on 2.0): `$unwind` as a `$path` string or `{ path, preserveNullAndEmptyArrays, includeArrayIndex }`,
 // `$addFields` with expressions, `$count` with the output field name as a string, `$bucketAuto` with `groupBy`/`buckets`/`output`.
 export const VISUAL_STAGE_TYPES = ['$match', '$group', '$sort', '$project', '$limit', '$unwind', '$addFields', '$count', '$bucketAuto'] as const
 

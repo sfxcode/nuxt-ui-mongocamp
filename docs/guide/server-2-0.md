@@ -78,5 +78,5 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
   takes longer URLs, but a proxy in front of it may not. The document list sends its filter in the request body.
 - A wildcard on an ObjectId `_id` matches nothing, so `_id` keeps the exact operators only.
 - An equality filter on date-like text cannot match: the value is read as a date.
-- The aggregation builder still refuses `$lookup` / `$unionWith` and the other deny-listed operators in the UI. The module
-  strips `host`/`ns` from its own `$indexStats` rows.
+- The aggregation builder refuses the server's default deny-list up front (`$out`, `$merge`, `$function`, `$accumulator`,
+  `$where`, `$currentOp`, `$listSessions`, `$collStats`, `$indexStats`). Joins are allowed; the server checks their grants.

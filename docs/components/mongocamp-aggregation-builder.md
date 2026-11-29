@@ -48,16 +48,18 @@ Live, under the stage or the JSON: not valid JSON; a stage value that is not an 
 
 ## What is not allowed, and why
 
-These operators are refused **anywhere in a pipeline** — as a stage or nested inside another stage's value (a `$function` hides inside `$addFields`, a `$lookup` inside a `$facet`):
+These operators are refused **anywhere in a pipeline** — as a stage or nested inside another stage's value (a `$function` hides inside `$addFields`, a `$merge` inside a `$facet`). The list is the default deny-list of MongoCamp server 2.0 (`AGGREGATION_STAGES_DENIED`):
 
 | Operator | Why |
 |---|---|
 | `$function`, `$accumulator`, `$where` | run JavaScript on the database server |
 | `$out`, `$merge` | write to collections |
-| `$lookup`, `$unionWith`, `$graphLookup` | read other collections (the server enforces grants for them and refuses a collection without one; the builder still refuses them up front) |
-| `$collStats`, `$indexStats` | the server includes the database server's address (`host`) and namespace in every result row |
+| `$currentOp`, `$listSessions` | show what the database server is doing for everybody |
+| `$collStats`, `$indexStats` | their rows name the database server; index usage comes from `GET …/index/stats` instead |
 
-The server also refuses the JavaScript and write operators itself (`403`, code `4031`), even when nested; if one ever got past the check above, the alert reads "This pipeline uses $function, which is not allowed here." instead of a permission error.
+The server refuses these itself as well (`403`, code `4031`), even when nested; if one ever got past the check above, the alert reads "This pipeline uses $function, which is not allowed here." instead of a permission error.
+
+`$lookup`, `$unionWith` and `$graphLookup` are allowed: the server checks the caller's read grant for every collection they read and refuses one without a grant (`403`, code `4032`).
 
 The refusal names the operator (and the stage in the JSON view). The same check runs again in [`useMongocampAggregation().runAggregation`](/composables/use-mongocamp-aggregation), so nothing that bypasses this component can send such a pipeline either. Only keys count: a string value or field name such as `"$out"` or `merge` is just data.
 
