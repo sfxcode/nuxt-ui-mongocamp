@@ -4,13 +4,14 @@ import { UApp } from '#components'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import MongocampServerStatus from '../../src/runtime/components/MongocampServerStatus.vue'
 
-const { getServerInfo, getStats, storage } = vi.hoisted(() => ({
+const { getServerInfo, getStats, getCapabilities, storage } = vi.hoisted(() => ({
   getServerInfo: vi.fn(),
   getStats: vi.fn(),
+  getCapabilities: vi.fn(),
   storage: { value: { profile: { isAdmin: true } } as { profile?: { isAdmin?: boolean } } | undefined },
 }))
 
-mockNuxtImport('useMongocampSystem', () => () => ({ getServerInfo, getStats }))
+mockNuxtImport('useMongocampSystem', () => () => ({ getServerInfo, getStats, getCapabilities }))
 mockNuxtImport('useMongocampStorage', () => () => storage)
 
 const mount = (props: Record<string, unknown> = {}) =>
@@ -22,6 +23,7 @@ beforeEach(() => {
   storage.value = { profile: { isAdmin: true } }
   getServerInfo.mockResolvedValue({ mongoDbVersion: '9.0.4', mongoDbVersionArray: [9, 0, 4, 0] })
   getStats.mockResolvedValue({ uptimeSeconds: 3 * 86400 + 4 * 3600, connections: { current: 25, available: 75 } })
+  getCapabilities.mockResolvedValue({ serverVersion: '2.0.0', mongoDbMajor: 9, features: [] })
 })
 
 describe('MongocampServerStatus', () => {
@@ -41,12 +43,13 @@ describe('MongocampServerStatus', () => {
     expect(status(component).findAll('.sr-only').at(-1)?.text()).toBe('Server status details')
   })
 
-  it('does not ask a known non-administrator for the load, shows no link, and is still ok', async () => {
+  it('asks a known non-administrator neither for the load nor for /system/info (admin-only on 2.0), shows the major version, no link, and is ok', async () => {
     storage.value = { profile: { isAdmin: false } }
     const component = await mount()
-    await vi.waitFor(() => expect(component.text()).toContain('MongoDB 9.0.4'))
+    await vi.waitFor(() => expect(component.text()).toContain('MongoDB 9'))
 
     expect(getStats).not.toHaveBeenCalled()
+    expect(getServerInfo).not.toHaveBeenCalled()
     expect(status(component).attributes('data-health')).toBe('ok')
     expect(status(component).element.tagName).toBe('DIV')
     expect(component.find('[role="meter"]').exists()).toBe(false)

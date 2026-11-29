@@ -15,6 +15,7 @@ describe('@sfxcode/nuxt-ui-mongocamp/utils', () => {
       'formatCount',
       'formatUptime',
       'groupCollectionNames',
+      'idOf',
       'isBucketMemberCollection',
       'isNetworkFailure',
       'isProtectedCollection',
@@ -28,6 +29,7 @@ describe('@sfxcode/nuxt-ui-mongocamp/utils', () => {
     expect(publicUtils.connectionUsage(25, 75)).toBe(25)
     expect(publicUtils.isProtectedCollection('mc_users')).toBe(true)
     expect(publicUtils.bucketNameOf('images.files')).toBe('images')
+    expect(publicUtils.idOf({ $oid: '64b000000000000000000001' })).toBe('64b000000000000000000001')
     expect(publicUtils.isNetworkFailure(new TypeError('Failed to fetch'))).toBe(true)
   })
 

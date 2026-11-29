@@ -21,7 +21,7 @@ const props = withDefaults(defineProps<{
 const { t } = useI18n()
 const paths = useMongocampPaths()
 const { $mongocampVersion } = useNuxtApp()
-const { getStats, getServerInfo } = useMongocampSystem()
+const { getStats, getServerInfo, getCapabilities } = useMongocampSystem()
 const { canSeeAdmin } = useMongocampRoles()
 const { blocked } = useMongocampAdminGate()
 const state = useMongocampStorage()
@@ -35,13 +35,20 @@ const connections = ref<{ current: number, available: number }>()
 const uptimeSeconds = ref<number>()
 const outcome = ref<{ info: Outcome, stats: Outcome }>({ info: 'skipped', stats: 'skipped' })
 
-// both requests need a login; the load is for administrators (a known non-administrator is not asked at all)
+// both requests need a login. `/system/info` and the load (`/system/stats`) are for administrators on server 2.0: a known
+// non-administrator is asked for the capabilities instead (every user may read them; they carry the MongoDB major version)
 const canAskInfo = computed(() => isProxyMode || !!state.value?.profile)
 const canAskStats = computed(() => canAskInfo.value && !blocked.value)
 
+async function databaseInfo(): Promise<{ mongoDbVersion?: string }> {
+  if (!blocked.value) return getServerInfo()
+  const major = (await getCapabilities()).mongoDbMajor
+  return { mongoDbVersion: major ? String(major) : undefined }
+}
+
 async function refresh() {
   const [info, stats] = await Promise.allSettled([
-    canAskInfo.value ? getServerInfo() : Promise.reject(new Error('skipped')),
+    canAskInfo.value ? databaseInfo() : Promise.reject(new Error('skipped')),
     canAskStats.value ? getStats() : Promise.reject(new Error('skipped')),
   ])
 
