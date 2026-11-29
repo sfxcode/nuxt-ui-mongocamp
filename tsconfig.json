@@ -4,5 +4,7 @@
     "dist",
     "node_modules",
     "playground",
+    // Nitro auto-imports of the embedded server (useMongocampCore) only exist in that fixture's own build
+    "test/fixtures/embedded/server",
   ]
 }
