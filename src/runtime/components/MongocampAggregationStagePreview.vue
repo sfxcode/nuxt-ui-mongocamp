@@ -47,7 +47,7 @@ async function execute(pipeline: RequestStage[]) {
   loading.value = true
   error.value = null
   try {
-    const result = await runAggregation(props.collectionName, pipeline, { page: 1, rowsPerPage: PREVIEW_LIMIT }, { signal: own.signal, filter: props.filter, filterCaseInsensitive: caseInsensitiveFlag(props.filter, props.matchCase) })
+    const result = await runAggregation(props.collectionName, pipeline, { page: 1, rowsPerPage: PREVIEW_LIMIT }, { signal: own.signal, filter: props.filter, filterCaseInsensitive: caseInsensitiveFlag(props.filter, props.matchCase), skipCount: true })
     if (mine !== run) return
     rows.value = result.rows
   }

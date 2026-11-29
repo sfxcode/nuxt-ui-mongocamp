@@ -108,7 +108,7 @@ describe('MongocampCollectionInfos — page contract', () => {
 
     expect(mockGetCollectionInformation.mock.calls.length).toBeGreaterThan(before.info)
     expect(mockListDocuments.mock.calls.length).toBe(before.docs + 1)
-    expect(mockListDocuments.mock.calls.at(-1)![0]).toMatchObject({ collectionName: 'people', extendedJson: 'relaxed' })
+    expect(mockListDocuments.mock.calls.at(-1)![0]).toMatchObject({ collectionName: 'people', extendedJson: 'relaxed', count: 'none' })
     expect(mockListIndices.mock.calls.length).toBeGreaterThan(before.indexes)
   })
 })

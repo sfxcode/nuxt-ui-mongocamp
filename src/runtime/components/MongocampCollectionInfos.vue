@@ -52,6 +52,8 @@ async function fetchInfo() {
       page: 1,
       // the server's default, asked for by name: ids, dates and date-looking text keep their types for the inference
       extendedJson: 'relaxed',
+      // only the rows are used; the count is on the cards already
+      count: 'none',
     })
     columnDefinitions.value = schemaFromSamples(samples as Array<Record<string, unknown>>)
   }

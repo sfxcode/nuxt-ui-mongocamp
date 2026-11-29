@@ -23,7 +23,7 @@ export function useMongocampCollectionStats() {
 
   /** From `$indexStats`: how often each index was used since the server counted. Runs the stage through the gated internal path. */
   async function getIndexUsage(collection: string): Promise<IndexUsage[]> {
-    const { rows } = await runAggregation(collection, [{ stage: '$indexStats', value: {} }], { rowsPerPage: 1000 }, { allowStatsStages: true })
+    const { rows } = await runAggregation(collection, [{ stage: '$indexStats', value: {} }], { rowsPerPage: 1000 }, { allowStatsStages: true, skipCount: true })
     return mapIndexUsage(rows)
   }
 

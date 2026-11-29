@@ -26,6 +26,7 @@ describe('useMongocampCollectionStats', () => {
     })
     const usage = await useMongocampCollectionStats().getIndexUsage('c')
     expect(mockCollectionApi.aggregateRaw.mock.calls[0]![0].mongoAggregateRequest.pipeline).toEqual([{ stage: '$indexStats', value: {} }])
+    expect(mockCollectionApi.aggregateRaw.mock.calls[0]![0].count).toBe('none')
     expect(usage).toEqual([{ name: 'name_1', key: { name: 1 }, ops: 7, since: '2026-11-01T10:00:00.000Z', unused: false }])
     expect(JSON.stringify(usage)).not.toMatch(/mongo:27017|db\.c/)
   })

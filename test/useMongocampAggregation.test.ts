@@ -61,6 +61,14 @@ describe('runAggregation', () => {
     }, withAbortSignal())
   })
 
+  it('asks for no count with skipCount, and then reports the rows it got as the total', async () => {
+    mockCollectionApi.aggregateRaw.mockResolvedValueOnce(rawResponse([{ a: 1 }, { a: 2 }]))
+    const result = await useMongocampAggregation().runAggregation('people', [], { rowsPerPage: 5 }, { skipCount: true })
+
+    expect(mockCollectionApi.aggregateRaw.mock.lastCall![0].count).toBe('none')
+    expect(result).toMatchObject({ total: 2, pages: 1 })
+  })
+
   it('returns the rows with the totals from the pagination headers', async () => {
     mockCollectionApi.aggregateRaw.mockResolvedValueOnce(rawResponse([{ _id: 'A', n: 1 }], {
       'x-pagination-count-rows': '1000',
@@ -233,6 +241,8 @@ describe('sampleDocuments', () => {
       mongoAggregateRequest: { pipeline: [{ stage: '$sample', value: { size: 200 } }], allowDiskUse: false },
       rowsPerPage: 200,
       page: 1,
+      // the whole sample is one page: no count (server 2.0 count=none)
+      count: 'none',
       extendedJson: 'relaxed',
     }, withAbortSignal())
   })

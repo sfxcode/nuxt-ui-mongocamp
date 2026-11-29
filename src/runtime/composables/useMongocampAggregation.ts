@@ -50,6 +50,11 @@ export interface AggregationOptions {
   filter?: string
   /** Match the wildcards of `filter` without regard to case (server 2.0 matches them case-sensitively otherwise). */
   filterCaseInsensitive?: boolean
+  /**
+   * Skip the count (`count=none`, server 2.0) when only the rows are needed: the server does less work, and `total` is then
+   * the number of rows returned, `pages` 1.
+   */
+  skipCount?: boolean
   /** Aborting rejects the call (an `AbortError`); the 30 s timeout still applies. */
   signal?: AbortSignal
 }
@@ -108,6 +113,7 @@ export function useMongocampAggregation() {
       page,
       filter: options.filter?.trim() ? options.filter : undefined,
       filterCaseInsensitive: options.filter?.trim() ? options.filterCaseInsensitive : undefined,
+      count: options.skipCount ? 'none' : undefined,
       extendedJson: 'relaxed',
     }, requestInit(AGGREGATE_TIMEOUT_MS, options.signal))
     // read from the response text so integers beyond 2^53 stay exact; they (and the decimal/int wrappers the server
@@ -155,7 +161,8 @@ export function useMongocampAggregation() {
   // A random sample of documents in one page, for client-side statistics.
   async function sampleDocuments(collectionName: string, size = DEFAULT_SAMPLE_SIZE): Promise<AggregationResult> {
     const clamped = Math.min(Math.max(Math.floor(size) || DEFAULT_SAMPLE_SIZE, 1), MAX_SAMPLE_SIZE)
-    return runAggregation(collectionName, [{ stage: '$sample', value: { size: clamped } }], { page: 1, rowsPerPage: clamped })
+    // the whole sample is one page, so its count is never needed
+    return runAggregation(collectionName, [{ stage: '$sample', value: { size: clamped } }], { page: 1, rowsPerPage: clamped }, { skipCount: true })
   }
 
   // Turns whatever a call threw into one showable message. The server's own text for a failed command

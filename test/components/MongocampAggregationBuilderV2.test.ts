@@ -110,7 +110,8 @@ describe('preview after a stage', () => {
     await wait()
 
     expect(mockAggregateRaw).toHaveBeenCalledTimes(1)
-    expect(mockAggregateRaw.mock.calls[0]![0]).toMatchObject({ collectionName: 'people', rowsPerPage: 5, page: 1 })
+    // a preview shows rows only: no count (server 2.0 count=none)
+    expect(mockAggregateRaw.mock.calls[0]![0]).toMatchObject({ collectionName: 'people', rowsPerPage: 5, page: 1, count: 'none' })
     expect(pipelineOf(0)).toEqual([{ stage: '$match', value: { price: { $gte: 10 } } }, { stage: '$limit', value: 5 }])
     const table = c.find('[data-test="preview-table"]')
     expect(table.text()).toContain('20')
