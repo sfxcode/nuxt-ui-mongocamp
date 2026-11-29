@@ -25,6 +25,8 @@ Stat-card grid for a single collection — document count, data size, storage si
 
 Documents, Data Size, Storage Size, Avg Doc Size, Indexes, Index Size — from `collectionApi.getCollectionInformation()`.
 
+A collection that does not exist (any more) answers `404`: instead of an empty page the component shows a [`MongocampErrorAlert`](/components/mongocamp-error-alert) titled *Could not load* plus the collection name, with the server's message and **Retry**.
+
 ## Indexes card
 
 The card is [`MongocampIndexes`](/components/mongocamp-indexes): every index with its keys in order, type flags, size and usage (a *never used since …* hint), **Create Index** (standard, unique, text, expiring — compound for standard and unique) and a drop button behind a typed confirmation, never for `_id_`. After an index was created or dropped the stat cards above are refreshed.
@@ -35,7 +37,7 @@ Choose a field (text, true/false, date or number) and [`MongocampCollectionChart
 
 ## Schema card
 
-The table below is **not** built from `collectionApi.getJsonSchema()` — it's inferred client-side by sampling up to `sampleSize` real documents (`documentApi.listDocuments`) and running them through [`useMongocampSchema().schemaFromSamples()`](/composables/use-mongocamp-schema). This means:
+The table below is **not** built from `collectionApi.getJsonSchema()` — it's inferred client-side by sampling up to `sampleSize` real documents (`documentApi.listDocuments`, relaxed Extended JSON so ids, dates and date-looking text keep their types; no count, `count=none`) and running them through [`useMongocampSchema().schemaFromSamples()`](/composables/use-mongocamp-schema). This means:
 
 - Nested objects and arrays (including arrays of objects) get real inferred shapes, not just a generic "object"/"array" label.
 - The **Type** badge uses the app's semantic color tokens (`neutral`/`warning`/`info`/`success`/`secondary`/`primary`) per type.
@@ -86,13 +88,13 @@ An **Analyze fields** button (nothing is requested until it is clicked) with a *
 
 The badge in the card header says how many of the collection's documents were sampled, and a note reminds you it is a sample, not the whole collection. A field with many distinct values or large values makes the sample heavier — pick a smaller size for a collection with big documents. Asking again always gives a fresh, equally sized answer.
 
-The statistics are computed in the browser from the sample by default, which needs no extra request and works the same on every server version.
+The statistics are computed in the browser from the sample by default, which needs no extra request.
 
 ### Analyze all documents
 
-The second button, **Analyze all documents**, asks the server for its own analysis of *every* document (`getSchemaAnalysis`, see [`useMongocampAdmin`](/composables/use-mongocamp-admin#getschemaanalysis)) and shows it in the same table: the badge reads "All N documents analyzed" and the note says the server did it. Use it when a sample of a few hundred documents could miss rare fields or skew the shares. Differences to the sample: the numbers are exact, the *Common values* column is empty (the server lists none), and the share of a field inside array elements (`items[].sku`) is the share of documents that have it. It scans about 10 000 documents per second (50 000 took 5.4 s on the dev server) and is therefore refused — the button is disabled with an explanation — for collections of more than 200 000 documents, and for an empty one; a request that outlasts its timeout (15 s plus 0.4 ms per document) says so and offers **Retry**. **Retry** repeats whichever analysis failed.
+The second button, **Analyze all documents**, asks the server for its own analysis of *every* document (`getSchemaAnalysis`, see [`useMongocampAdmin`](/composables/use-mongocamp-admin#getschemaanalysis)) and shows it in the same table: the badge reads "All N documents analyzed" and the note says the server did it. Use it when a sample of a few hundred documents could miss rare fields or skew the shares. Differences to the sample: the numbers are exact, the *Common values* column is empty (the server lists none), and the share of a field inside array elements (`items[].sku`) is the share of documents that have it. The server reads tens of thousands of documents per second (100 000 took 1.2 s on a local server); the analysis is refused — the button is disabled with an explanation — for collections of more than 1 000 000 documents, and for an empty one; a request that outlasts its timeout (15 s plus 0.05 ms per document) says so and offers **Retry**. **Retry** repeats whichever analysis failed.
 
-(Notes on the server endpoint: (On MongoCamp up to 1.5.x that endpoint returned an accumulation of every analysis made since the server started — fields of *other* collections included; it is clean since 1.6.1, re-verified on 1.6.3.) The card also drops its result when `collectionName` changes.
+The card drops its result when `collectionName` changes.
 
 After a field analysis, a collapsed **Field presence chart** under the table shows the share of documents that have each field (the 20 sparsest, ties by name) — from the analysis already computed, no request.
 

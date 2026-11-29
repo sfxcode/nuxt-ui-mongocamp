@@ -1,6 +1,6 @@
 # useMongocampSession
 
-Answers "is my MongoCamp login still usable?" from the token alone. A token the server refuses is a readable `401` (server 1.6.1+), which the dependency and [`MongocampErrorAlert`](/components/mongocamp-error-alert) handle themselves; this composable covers what no request has noticed yet — a token whose own `exp` has passed. Used by the opt-in [session guard](/guide/route-protection#the-session-guard-opt-in).
+Answers "is my MongoCamp login still usable?" from the token alone. A token the server refuses is a readable `401`, which the dependency and [`MongocampErrorAlert`](/components/mongocamp-error-alert) handle themselves; this composable covers what no request has noticed yet — a token whose own `exp` has passed. Used by the opt-in [session guard](/guide/route-protection#the-session-guard-opt-in).
 
 ```ts
 const {

@@ -1,6 +1,6 @@
 # MongocampServerInfo
 
-What the server tells about itself, from three read-only endpoints of **MongoCamp server 1.9.0**: the MongoDB version (`GET /system/info`), the database load (`GET /system/stats`) and the capabilities (`GET /system/capabilities`, every logged-in user).
+What the server tells about itself, from three read-only endpoints: the MongoDB version (`GET /system/info`), the database load (`GET /system/stats`) — both for administrators only — and the capabilities (`GET /system/capabilities`, every logged-in user).
 
 ## Usage
 
@@ -28,7 +28,7 @@ Exposes `refresh()`.
 - **Database load** — connections in use / available (with a bar) / opened since start, and the operation counters (insert, query, update, delete, getmore, command; totals since the database server started). A database user without the `clusterMonitor` role makes the server answer `partial: true` without those numbers — the card says so instead of showing zeros.
 - **Capabilities** — feature names, the largest import, the status a missing grant is answered with, and the aggregation operators the server refuses.
 
-The three parts load independently: one that fails is named and leaves the others on screen. A server without the capabilities route is older than 1.9.0 and is reported as such, not as a failure.
+The three parts load independently: one that fails is named and leaves the others on screen.
 
 ## Related
 

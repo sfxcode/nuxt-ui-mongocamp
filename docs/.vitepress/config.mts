@@ -35,7 +35,7 @@ export default defineConfig({
             { text: 'Building an admin app', link: '/guide/admin-app' },
             { text: 'Theming', link: '/guide/theming' },
             { text: 'Utilities', link: '/guide/utilities' },
-            { text: 'Server 1.8', link: '/guide/server-1-8' },
+            { text: 'Server 2.0', link: '/guide/server-2-0' },
           ],
         },
       ],

@@ -40,7 +40,7 @@ The indexes of one collection with their **size** and **how often each was used*
 | Usage | `12 uses since 11/1/2026`, or a **never used since …** badge |
 
 ::: tip The order is the server's
-The indexes come from `GET …/index/details` (server 1.8.1), which lists the keys as an **ordered** array — so the order is right for a custom-named compound index too (before 1.8.1 it only survived in the standard name `c_1_b_1`). Order matters: queries must filter on the first field.
+The indexes come from `GET …/index/details`, which lists the keys as an **ordered** array — so the order is right for a custom-named compound index too. Order matters: queries must filter on the first field.
 :::
 
 ::: warning A partial filter is shown as a flag only

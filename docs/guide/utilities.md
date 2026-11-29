@@ -54,6 +54,19 @@ For a list that several components share, [`useMongocampCollectionNames`](/compo
 
 The same test decides what [`useMongocampConnection().report(error)`](/composables/use-mongocamp-connection#report) counts as lost connection — use it in an app's own data layer to tell "the server said no" from "there is no server right now".
 
+## Documents
+
+| Helper | Result |
+|---|---|
+| `idOf(value)` | A document id as text, as the server's relaxed Extended JSON returns it: the hex of `{ $oid }`, the value of `{ $numberLong }` / `{ $numberInt }` / `{ $string }`, a plain string or number as it is; `undefined` for anything else (an object or binary id) |
+
+```ts
+import { idOf } from '@sfxcode/nuxt-ui-mongocamp/utils'
+
+const { rows } = await useMongocampFetchAll().fetchAllDocuments('orders')
+const ids = rows.map(row => idOf(row._id))
+```
+
 ## What is not exported
 
 Only the helpers on this page are public API. The module has many more files under `runtime/utils` — they are internal and can change in any release, so do not import them by a deep path.

@@ -1,6 +1,6 @@
 # useMongocampCollectionCopy
 
-Copy a collection into a new one, make a quick timestamped backup, and rename a collection — all **inside the database** (server 1.8.1, `POST …/collections/{name}/copy` and `…/rename`). The logic behind [`MongocampCollectionCopy`](/components/mongocamp-collection-copy) and [`MongocampCollectionRename`](/components/mongocamp-collection-rename).
+Copy a collection into a new one, make a quick timestamped backup, and rename a collection — all **inside the database** (`POST …/collections/{name}/copy` and `…/rename`). The logic behind [`MongocampCollectionCopy`](/components/mongocamp-collection-copy) and [`MongocampCollectionRename`](/components/mongocamp-collection-rename).
 
 ```ts
 const { copyCollection, backupCollection, renameCollection, listCollectionNames, countDocuments } = useMongocampCollectionCopy()
@@ -13,7 +13,7 @@ await renameCollection('orders_2025', 'orders_archive')                         
 
 ## `copyCollection(options)`
 
-One request. The server copies with its own checks — no cap, nothing held in the browser, and the copy is a snapshot taken by the server (before 1.8.1 the browser read every page and wrote batches, capped at 50 000 documents). `filter` is a Lucene filter (only matching documents are copied). With `withIndexes` the server recreates every index except `_id_` from the **real index specifications** (compound order, unique, expiry, partial filter, text weights, collation) — nothing is skipped or approximated any more. Grants, the schema and GridFS files are not copied.
+One request. The server copies with its own checks — no cap, nothing held in the browser, and the copy is a snapshot taken by the server. `filter` is a Lucene filter (only matching documents are copied); `filterCaseInsensitive: true` matches its wildcards without regard to case (sent only with a filter). With `withIndexes` the server recreates every index except `_id_` from the **real index specifications** (compound order, unique, expiry, partial filter, text weights, collation) — nothing is skipped or approximated any more. Grants, the schema and GridFS files are not copied.
 
 Returns `{ target, count, indexes }` (documents in the new collection, indexes created). A target that exists (`409`, code `4091`) is returned as `{ refused: 'target-exists', target, count: 0, indexes: 0 }`; every other refusal (a reserved name: `400`, code `4007`) is thrown so the caller can show the server's message.
 
@@ -27,4 +27,4 @@ Documents and indexes stay, the name changes. **Grants are matched by name**: ev
 
 ## Helpers
 
-`listCollectionNames()` and `countDocuments(collection, filter?)` (the count endpoint, see [`useMongocampBulkByFilter`](/composables/use-mongocamp-bulk-by-filter)). The name rules (`validateTargetName`, `backupName`, `canCopyCollection`) are pure functions in `utils/collectionCopy.ts`.
+`listCollectionNames()` and `countDocuments(collection, filter?, { filterCaseInsensitive }?)` (the count endpoint, see [`useMongocampBulkByFilter`](/composables/use-mongocamp-bulk-by-filter)). The name rules (`validateTargetName`, `backupName`, `canCopyCollection`) are pure functions in `utils/collectionCopy.ts`.

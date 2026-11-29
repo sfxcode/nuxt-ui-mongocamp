@@ -2,14 +2,14 @@
 
 Wraps `indexApi` for MongoDB index management — used by [`MongocampCollectionInfos`](/components/mongocamp-collection-infos)'s Indexes card.
 
-::: warning Prefer the 1.8 calls
-`listIndexes` (unordered keys) and `createIndex` (unordered `keys` map) are kept for apps and are **deprecated**: use [`listIndexDetails` and `createOrderedIndex`](#listindexdetails-and-createorderedindex-server-1-8-1), which keep a compound index's field order and take `sparse`, `hidden`, partial filters and more. The module's own components use the new calls only (and `createExpiringIndex`, `createIndexForField`).
+::: warning Prefer the ordered calls
+`listIndexes` (unordered keys) and `createIndex` (unordered `keys` map) are kept for apps and are **deprecated**: use [`listIndexDetails` and `createOrderedIndex`](#listindexdetails-and-createorderedindex), which keep a compound index's field order and take `sparse`, `hidden`, partial filters and more. The module's own components use the new calls only (and `createExpiringIndex`, `createIndexForField`).
 :::
 
 ```ts
 const {
   listIndexes,         // (collectionName: string) => Promise<MongoIndex[]> — the old, unordered listing
-  listIndexDetails,    // (collectionName: string) => Promise<IndexInfo[]> — ordered keys and all options (server 1.8.1)
+  listIndexDetails,    // (collectionName: string) => Promise<IndexInfo[]> — ordered keys and all options
   createOrderedIndex,  // (collectionName: string, orderedKeys: { field, direction }[], options?: IndexOptionsRequest) => Promise<IndexCreateResponse>
   createIndex,          // (collectionName: string, keys: Record<string, number>, options?: IndexOptionsRequest) => Promise<IndexCreateResponse>
   createIndexForField,   // (collectionName: string, fieldName: string, sortAscending?: boolean) => Promise<IndexCreateResponse>
@@ -20,11 +20,11 @@ const {
 } = useMongocampIndex()
 ```
 
-## `listIndexDetails` and `createOrderedIndex` (server 1.8.1)
+## `listIndexDetails` and `createOrderedIndex`
 
 `listIndexDetails` calls `GET …/index/details` (15 s timeout) and returns, per index, the keys as an **ordered** array `{ field, direction }` (`direction` is the text `'1'`, `'-1'` or `'text'`) with `unique`, `sparse`, `hidden`, `weights`, `defaultLanguage`, `expireAfterSeconds` and `collation` — what [`MongocampIndexes`](/components/mongocamp-indexes) shows. `partialFilterExpression` is listed but **garbled by the server** (`{ "n": { "underlying": null } }`): treat it as "there is one".
 
-`createOrderedIndex` creates from the same ordered keys, so the field order of a compound index is kept, and takes the options of the newer servers (`unique`, `sparse`, `hidden`, `name`, `partialFilterExpression`, `weights`, `defaultLanguage`, `collation`):
+`createOrderedIndex` creates from the same ordered keys, so the field order of a compound index is kept, and takes every option (`unique`, `sparse`, `hidden`, `name`, `partialFilterExpression`, `weights`, `defaultLanguage`, `collation`):
 
 ```ts
 await createOrderedIndex('users', [{ field: 'country', direction: '1' }, { field: 'age', direction: '-1' }], { name: 'by_country_age', hidden: true })
@@ -35,7 +35,7 @@ Refusals (verified live): a direction other than `1`/`-1`/`text` is a `400` (cod
 
 ## Request shapes differ per creator
 
-`createIndex` is the general-purpose compound-key creator (verified on server 1.6.3: several keys, `unique: true` for a compound unique index, `name`, `expireAfter`; the key order of a compound index is only kept in its name — the listing is unordered; the server also accepts a direction other than `1`/`-1`, e.g. `z_5`, so validate before sending) — `keys`/`options` are nested under `indexCreateRequest` on the wire:
+`createIndex` is the general-purpose compound-key creator (several keys, `unique: true` for a compound unique index, `name`, `expireAfter`; a `keys` map does not promise an order, so use `createOrderedIndex` for a compound index) — `keys`/`options` are nested under `indexCreateRequest` on the wire:
 
 ```ts
 await createIndex('users', { email: 1 }, { unique: true })

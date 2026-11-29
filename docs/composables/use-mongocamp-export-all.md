@@ -1,6 +1,6 @@
 # useMongocampExportAll
 
-Exports a **whole collection**, or every document matching a filter, as JSON, NDJSON or CSV — not just the rows on screen (that is [`useMongocampExport`](/composables/use-mongocamp-export), which the table's page export uses). The **server streams the file** (`GET …/documents/export`, server 1.8.1): there is no document cap, and the browser never parses a document. (Before 1.8.1 every page was read through [`useMongocampFetchAll`](/composables/use-mongocamp-fetch-all) and the file built in memory, capped at 50 000 documents.)
+Exports a **whole collection**, or every document matching a filter, as JSON, NDJSON or CSV — not just the rows on screen (that is [`useMongocampExport`](/composables/use-mongocamp-export), which the table's page export uses). The **server streams the file** (`GET …/documents/export`): there is no document cap, and the browser never parses a document.
 
 ```ts
 const { exportCollection } = useMongocampExportAll()
@@ -23,7 +23,9 @@ if (result.incomplete) toast('The server stopped early — the file is incomplet
 | Option | Meaning |
 |---|---|
 | `collection`, `format` | what to export and as what |
-| `filter`, `sort`, `projection` | as for the document list; `projection: ['_id', 'name']` limits the fields and, for a CSV, **is** its columns, in that order (`columns` is the old name for it). The filter travels in the URL: over ~1 800 encoded characters it throws `FilterTooLongError` — the export endpoint has no POST variant |
+| `filter`, `sort`, `projection` | as for the document list; `projection: ['_id', 'name']` limits the fields and, for a CSV, **is** its columns, in that order (`columns` is the old name for it). The filter travels in the URL: over 6 000 encoded characters it throws `FilterTooLongError` — the export endpoint has no POST variant |
+| `filterCaseInsensitive` | `true` matches the filter's wildcards without regard to case (the server matches them case-sensitively otherwise); sent only with a non-empty filter |
+| `extendedJson` | JSON/NDJSON only: `'relaxed'` (default) or `'canonical'` — see [The formats](#the-formats); ignored for CSV |
 | `maxRows` | the server's `limit`: stop after this many documents (default: all) |
 | `expected` | how many documents you expect (the count of the filter): a file with fewer is reported as `incomplete` |
 | `onProgress`, `signal` | `onProgress({ bytes, lines })` after every chunk of the stream; aborting **rejects** with an `AbortError` and downloads nothing |
@@ -42,15 +44,17 @@ Returns `{ blob, filename, mimeType, format, bytes, documents?, incomplete }`.
 | `ndjson` | one compact document per line — what `mongoimport` and most tools read, and what the import wizard now reads too |
 | `csv` | a header row and one row per document; nested values as JSON, a text with a comma, a quote or a line break in quotes. The columns are the `projection`, by default the fields of the first 1 000 documents |
 
-Values are plain JSON as the server writes them: ids as text, dates as ISO text (`2026-01-01T00:00:00Z` — a zero millisecond part is dropped). (The endpoint also takes `extendedJson` for explicit types; this composable does not use it.)
+**JSON and NDJSON files are relaxed Extended JSON** (breaking — they used to be plain JSON): `_id` is `{ "$oid" }`, dates `{ "$date" }`, integers beyond 2^53 `{ "$numberLong" }`, decimals `{ "$numberDecimal" }`, date-looking text `{ "$string" }`; int and double are bare numbers. A re-import keeps ids, dates, big integers, decimals and that text, but stores every whole number as **Int64**. `extendedJson: 'canonical'` wraps every number too (`$numberInt`, `$numberDouble`, …), so a re-import keeps Int32/Int64/Double exactly — at the cost of larger files.
+
+**CSV stays plain**: ids as text, dates as ISO text, a big integer as bare digits, arrays and objects as JSON text.
 
 ### Large integers
 
-An integer beyond ±(2^53 − 1) keeps **every digit**: the server writes it as a bare number (`"big":9007199254740993`, verified live), and the browser only passes the bytes on — it never calls `JSON.parse` on the file, so nothing is rounded.
+An integer beyond ±(2^53 − 1) keeps **every digit**: in JSON/NDJSON it is a `{ "$numberLong": "…" }` wrapper, in CSV bare digits, and the browser only passes the bytes on — it never calls `JSON.parse` on the file, so nothing is rounded.
 
 ## Importing it again
 
-Export as **NDJSON** and the [import wizard](/components/mongocamp-import) sends that file back to the server as it is. JSON arrays and CSV go through the wizard's own parser and type inference as before.
+Export as **NDJSON** and the [import wizard](/components/mongocamp-import) sends that file back to the server as it is; the server honours the Extended JSON wrappers. Choose `canonical` when whole numbers must stay Int32. JSON arrays and CSV go through the wizard's own parser and type inference as before.
 
 ## Memory and size
 

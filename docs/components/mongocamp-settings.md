@@ -48,7 +48,7 @@ The configuration table is a named, keyboard-focusable region ("Server configura
 
 ## Secrets are never shown
 
-The server's configuration list contains real secrets — on a stock MongoCamp 1.5.10 the auth secret, the database user name and password, and the database host. A value is **masked** (shown as a "••••••••" badge) when its key looks secret (`pass`, `secret`, `token`, `api key`, `credential`, `private`, `username`, `host`) and the value is text or a non-empty list. Switches and numbers stay visible even under such a key (`AUTH_TOKEN` is just a boolean, `AUTH_APIKEYLENGTH` just a number), and an unset secret shows "—".
+The server's configuration list contains real secrets — the auth secret, the database user name and password, and the database host. A value is **masked** (shown as a "••••••••" badge) when its key looks secret (`pass`, `secret`, `token`, `api key`, `credential`, `private`, `username`, `host`) and the value is text or a non-empty list. Switches and numbers stay visible even under such a key (`AUTH_TOKEN` is just a boolean, `AUTH_APIKEYLENGTH` just a number), and an unset secret shows "—".
 
 Masking happens while the rows are built, before anything is rendered: the original value is never copied into a row, so it cannot reach the page, the search box or a copy/paste, and **there is no reveal button**. The key-based rule is a heuristic — a secret stored under an innocent-looking key would be shown, so treat the page as admin-only regardless. The `/system/settings` response repeats the whole configuration map; it is dropped, only its plugin lists are used.
 

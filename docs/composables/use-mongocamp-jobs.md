@@ -48,4 +48,4 @@ There's no partial update — `updateJob(jobGroup, jobName, jobConfig)` replaces
 
 ## `executeJob` / `deleteJob` return a plain boolean
 
-Both unwrap the underlying `JsonValueBoolean` (`{ value: boolean }`) response for you — no need to reach into `.value` yourself.
+Both unwrap the underlying `JsonValueBoolean` (`{ value: boolean }`) response for you — no need to reach into `.value` yourself. A job that is already gone (`404`) counts as deleted: `deleteJob` returns `true`.

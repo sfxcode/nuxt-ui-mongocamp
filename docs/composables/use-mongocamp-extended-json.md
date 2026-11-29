@@ -17,11 +17,13 @@ function unwrapExtendedJson(value: unknown): unknown
 Recursively converts extended-JSON wrappers into plain values:
 
 - `{ $oid: '...' }` → the plain string
-- `{ $string: '...' }` → the text (the server's marker, in a typed read, for text that looks like a date)
+- `{ $string: '...' }` → the text (the server's marker, in relaxed and canonical reads, for text that looks like a date)
 - `{ $date: ... }` (string, epoch millis, or `{ $numberLong: '...' }`) → an ISO string
 - `{ $numberInt/$numberLong/$numberDouble/$numberDecimal: '...' }` → a JS number — except a `$numberLong` beyond ±(2^53 − 1), which stays its **exact digit string** (`unwrapExtendedJson(value, { exactLongs: false })` gives the rounded number instead, used only for type inference). A `$numberDecimal` still becomes a JS number, so more than ~15 significant digits are rounded
 - Nested objects and arrays recurse
-- Any other value passes through untouched
+- Any other value passes through untouched — including the wrappers that have no plain value (`$binary`, `$regularExpression`, `$timestamp`, `$minKey`, `$maxKey`); the table and the document view show them as short text
+
+Documents arrive as relaxed Extended JSON by default (table pages, aggregation results, export-all files); for an id as text alone see [`idOf`](/guide/utilities#documents).
 
 The result is valid both as a live form value and as one entry of the `samples` array passed to `FUAutoForm`'s `data` prop for schema inference.
 
@@ -37,8 +39,8 @@ The inverse conversion, safe to hand to `documentApi.insert`/`documentApi.update
 - A string whose matching field in `originalDoc` was `$oid`-wrapped → rewrapped to `{ $oid: value }`
 - A string of digits whose matching field in `originalDoc` was a `$numberLong` wrapper → rewrapped to `{ $numberLong: value }`, so an exact long stays a 64-bit integer (and an untouched one compares equal to the original, so it is never sent)
 - Nested objects and arrays of objects recurse, matched positionally/by-key against `originalDoc` so oid detection still works inside them
-- `{ $date }` is what the server wants on write: since MongoCamp 1.6.3 it is converted into a real date by insert, full update, partial update and `updateMany` (1.5.x and 1.6.1 stored it as a literal sub-document, so the date could not be filtered). A bare date string such as `2024-03-01` stays plain text.
-- **With a typed original** (a document read with `extendedJson=canonical`, server 1.8.1) the types survive the round trip, because the server honours every wrapper on insert, update, partial update and `updateMany` (verified live):
+- `{ $date }` is what the server wants on write: it is converted into a real date by insert, full update, partial update and `updateMany`. A bare date string such as `2024-03-01` stays plain text.
+- **With a typed original** (a document read with `extendedJson=canonical`) the types survive the round trip, because the server honours every wrapper on insert, update, partial update and `updateMany` (verified live):
   - a string whose original was `{ $string }` → `{ $string: value }`, so date-looking **text stays text** (the server would store a plain timestamp-shaped string as a date);
   - a number whose original was `{ $numberInt }` (and fits int32) → `{ $numberInt }`; `{ $numberLong }` (a safe integer) → `{ $numberLong }`; `{ $numberDouble }` → `{ $numberDouble }`; `{ $numberDecimal }` → `{ $numberDecimal }`. A value that no longer fits its type (`2.5` for an int) is sent plain and the server picks the type
 - A date-looking string of a field the original did not have is still a `{ $date }`, as the form means it
@@ -67,7 +69,7 @@ Without an original there is nothing that says a number was an `int` or a text i
 | `objectId` | `{ $oid }` for 24 hex characters |
 | `string` | `{ $string }` for a full timestamp (so the server keeps it as text), else the text |
 
-A value that does not fit its type (`2.5` as an `int`) is sent unchanged and the server picks the type. A **typed original always wins** over a hint; paths are dotted (`address.zip`), array elements `tags[]`. `wireValue(type, value)` is the pure core. Verified live on 1.8.1: every wrapper above is stored with that type on insert (the server normalises `1e3` to `1E+3` and `2` to `2.0` when reading back).
+A value that does not fit its type (`2.5` as an `int`) is sent unchanged and the server picks the type. A **typed original always wins** over a hint; paths are dotted (`address.zip`), array elements `tags[]`. `wireValue(type, value)` is the pure core. Every wrapper above is stored with that type on insert (the server normalises `1e3` to `1E+3` and `2` to `2.0` when reading back).
 
 ## Related
 

@@ -10,20 +10,20 @@ All components are auto-imported — no manual import needed once the module is 
 | [`MongocampRoleGrants`](/components/mongocamp-role-grants) | Per-role collection grant management |
 | [`MongocampCollections`](/components/mongocamp-collections) | Table of all collections, with links to info/data pages |
 | [`MongocampCollectionInfos`](/components/mongocamp-collection-infos) | Stat cards + inferred schema (and the server's JSON schema) for one collection |
-| [`MongocampCollectionData`](/components/mongocamp-collection-data) | Paginated, filterable, sortable document table; edit sends only the changed fields |
+| [`MongocampCollectionData`](/components/mongocamp-collection-data) | Paginated (next/previous by cursor), filterable, sortable document table; edit sends only the changed fields |
 | [`MongocampBucketFiles`](/components/mongocamp-bucket-files) | Paginated, filterable GridFS bucket file browser with upload (multi-file, drag and drop)/preview/download/delete/rename (JSON metadata editor) |
 | [`MongocampJobs`](/components/mongocamp-jobs) | Full CRUD table for scheduled background jobs |
 | [`MongocampAccount`](/components/mongocamp-account) | Current-user account page: profile, password change, API key |
 | [`MongocampSettings`](/components/mongocamp-settings) | Read-only server settings: plugins and a searchable, paged configuration table with secrets masked (admins only); `hide*` props toggle its parts |
 | [`MongocampDatabases`](/components/mongocamp-databases) | Read-only table of all databases (size, collection count) |
-| [`MongocampServerInfo`](/components/mongocamp-server-info) | MongoDB version, database load and server capabilities (server 1.9.0) |
+| [`MongocampServerInfo`](/components/mongocamp-server-info) | MongoDB version, database load and server capabilities |
 | [`MongocampServerStatus`](/components/mongocamp-server-status) | Compact server status for a sidebar: health dot, versions, connections meter, uptime; auto-refresh |
 | [`MongocampUserAccess`](/components/mongocamp-user-access) | What the signed-in user may do per collection (counts + read/write/administrate table) |
 | [`MongocampVersion`](/components/mongocamp-version) | Server name/version badge, plus the MongoDB server version once signed in |
 | [`MongocampFilterBuilder`](/components/mongocamp-filter-builder) | Visual filter builder: type-aware conditions, match all/any, emits a Lucene query |
 | [`MongocampBulkDelete`](/components/mongocamp-bulk-delete) | Selection bar + confirmation modal for bulk delete (used by Users, Roles, CollectionData) |
 | [`MongocampBulkEdit`](/components/mongocamp-bulk-edit) | Dialog to set one field to one value on every selected document (used by CollectionData) |
-| [`MongocampImport`](/components/mongocamp-import) | Dialog to import documents from a JSON or CSV file in batches (part of CollectionData's toolbar) |
+| [`MongocampImport`](/components/mongocamp-import) | Dialog to import documents from a JSON or CSV file in batches, or a NDJSON file sent as it is (part of CollectionData's toolbar) |
 | [`MongocampAggregationBuilder`](/components/mongocamp-aggregation-builder) | Build and run an aggregation pipeline (stage editor or JSON), page through and export the result |
 | [`MongocampDashboard`](/components/mongocamp-dashboard) | Admin landing page: linked collection/user/role counts, server version, slot for extra content |
 | [`MongocampGrantList`](/components/mongocamp-grant-list) | Read-only grants table (used by the user and role detail drawers) |
@@ -33,7 +33,7 @@ All components are auto-imported — no manual import needed once the module is 
 | [`MongocampFilePreview`](/components/mongocamp-file-preview) | Drawer previewing a bucket file: image, PDF, JSON/CSV/text with size caps, otherwise metadata + download |
 | [`MongocampConfirmByName`](/components/mongocamp-confirm-by-name) | Type-the-name confirmation modal for destructive actions (clear/drop collection, bucket clear/delete) |
 | [`MongocampDocumentView`](/components/mongocamp-document-view) | Read-only typed tree / JSON view of one document with copy of path and value (opened from the data table's View button) |
-| [`MongocampQueryBar`](/components/mongocamp-query-bar) | Filter + sort + fields to load + history and saved queries in one bar (used by the data table) |
+| [`MongocampQueryBar`](/components/mongocamp-query-bar) | Filter + match case + sort + fields to load + history and saved queries in one bar (used by the data table) |
 | [`MongocampIndexes`](/components/mongocamp-indexes) | Indexes of a collection with size and usage, compound/unique/text/expiring create, typed drop (the info page's index card) |
 | [`MongocampCollectionCharts`](/components/mongocamp-collection-charts) | Distribution of one field as a chart (top values, documents over time, number ranges) with Nuxt UI's `UChart` |
 | [`MongocampChart`](/components/mongocamp-chart) | `UChart` with the theme's six series colours and a text/table alternative (the base of the module's charts) |

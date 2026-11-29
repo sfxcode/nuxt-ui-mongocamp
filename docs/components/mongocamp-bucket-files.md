@@ -64,14 +64,14 @@ const list = useTemplateRef<{ refresh: () => void }>('list')
 
 ## Filtering, sorting, pagination
 
-The filter input searches `filename` via a Lucene `like` expression (debounced, same convention as [`MongocampCollectionData`](/components/mongocamp-collection-data)). Sorting and pagination both refetch through [`useMongocampBucket`](/composables/use-mongocamp-bucket)'s `listFiles`, which reads the total row count from the `x-pagination-count-rows` response header. A search term that would make the URL too long for the server (over 1800 characters once URL-encoded) is refused with a clear error instead of an opaque network failure.
+The filter input searches `filename` (debounced, case-insensitive): the file list takes a MongoDB query, not Lucene, so the term is sent as `{"filename":{"$regex":…,"$options":"i"}}` with the typed text escaped as a literal (`.`, `*`, `(` match themselves). Sorting and pagination both refetch through [`useMongocampBucket`](/composables/use-mongocamp-bucket)'s `listFiles`, which reads the total row count from the `x-pagination-count-rows` response header. A search term that would make the URL too long for the server (over 6 000 characters once URL-encoded) is refused with a clear error instead of an opaque network failure.
 
 ## Actions
 
 - **Download** — reuses `useMongocampBucket`'s `downloadFile`, tracked via `downloadingFileIds`
 - **Preview** — opens [`MongocampFilePreview`](/components/mongocamp-file-preview) in a drawer
 - **Rename / edit metadata** — a dialog with the filename and the metadata as one **JSON text** (must be a single JSON object, empty = none; invalid text shows an error and disables Save), saved via `updateFileInformation`. Nested values are kept as typed
-- **Delete** — behind a confirmation modal, calls `deleteFile`
+- **Delete** — behind a confirmation modal, calls `deleteFile`; a file that is already gone counts as deleted and the list reloads
 - **Upload** — toolbar button (several files at once) **or drag and drop** files onto the component. Files go up one after the other via `uploadFiles`; progress ("Uploading 2 of 5") and a summary with the failed files (name and server message) are shown, a failure never stops the rest, and the table reloads when anything was uploaded
 
 Download, rename and delete are tracked via `useMongocampBucket`'s own loading-state refs (`downloadingFileIds`, `fileActionInFlight`, `uploading`) and show success/error toasts from the composable itself — the component doesn't duplicate that feedback.

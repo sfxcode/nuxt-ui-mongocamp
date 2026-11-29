@@ -43,9 +43,9 @@ function onApply(query: string) {
 ## Behaviour
 
 - Choosing a different field resets the condition's values, and its operator too unless the new field's type also supports it (a name's "contains" becomes a number's "equals").
-- **Exclude matching documents (NOT)** — a checkbox shown once there is at least one condition; it sets `negate` and the query is written with De Morgan (the server evaluates a negated `AND` group wrongly). `MongocampCollectionData` marks an applied exclusion with an "Excluding documents that match" badge before the chips.
+- **Exclude matching documents (NOT)** — a checkbox shown once there is at least one condition; it sets `negate` and the query is written as `-( … )`. `MongocampCollectionData` marks an applied exclusion with an "Excluding documents that match" badge before the chips.
 - Rows that are incomplete or invalid (empty value, a non-numeric number, a non-ISO date) are ignored rather than matching everything.
-- **Value suggestions** (only with `loadDistinct`, only for text fields and the operators *equals*, *not equals* and *is one of*): the value input becomes a combo box — type freely or pick a value (a native `<datalist>`). For *is one of* a choice extends the list typed so far and values already in it are not offered again. Values containing `: * ? ( )` or a backslash are never suggested — the server treats those as query syntax even inside quotes, so a filter on them fails or misses; neither are values with a comma in a list.
+- **Value suggestions** (only with `loadDistinct`, only for text fields and the operators *equals*, *not equals* and *is one of*): the value input becomes a combo box — type freely or pick a value (a native `<datalist>`). For *is one of* a choice extends the list typed so far and values already in it are not offered again. Values containing `*` are never suggested — the server treats it as a wildcard even inside quotes, so a filter on such a value would match too much; neither are values with a comma in a list.
 - Labels are translated (English and German); date operators read "on or after" / "on or before".
 
 ## Related

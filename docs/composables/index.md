@@ -19,9 +19,9 @@ All composables are auto-imported.
 | [`useMongocampFieldTypes`](/composables/use-mongocamp-field-types) | field paths with the types of their values for a collection (`fields/detail`, cached): filter fields, write hints |
 | [`useMongocampBulkByFilter`](/composables/use-mongocamp-bulk-by-filter) | `countDocuments` / `deleteByFilter` / `updateByFilter`: one request each by the Lucene filter of the list |
 | [`useMongocampBulkDelete`](/composables/use-mongocamp-bulk-delete) | `runBulkDelete`: delete many items with limited concurrency (or one request per chunk) and a per-item failure report |
-| [`useMongocampImport`](/composables/use-mongocamp-import) | `importRows`: insert documents in batches with a per-batch failure report |
-| [`useMongocampAggregation`](/composables/use-mongocamp-aggregation) | `runAggregation` (server-side paging, deny-listed stages refused), `listDistinct`, `sampleDocuments`, readable aggregation errors |
-| [`useMongocampError`](/composables/use-mongocamp-error) | Maps API errors (network / 401 / 403 / other) to readable messages |
+| [`useMongocampImport`](/composables/use-mongocamp-import) | `importRows`: insert documents in batches with a per-batch failure report; `importNdjson`: send a NDJSON file to the server as it is |
+| [`useMongocampAggregation`](/composables/use-mongocamp-aggregation) | `runAggregation` (server-side paging, optional `count=none`, deny-listed stages refused), `listDistinct`, `sampleDocuments`, readable aggregation errors |
+| [`useMongocampError`](/composables/use-mongocamp-error) | Maps API errors (network / 401 / 403 / 404 / other) to readable messages |
 | [`useMongocampQuery`](/composables/use-mongocamp-query) | High-level Lucene query helpers (`equals`, `like`, `inRange`, `and`, `or`, …) |
 | [`useMongocampQueryBuilder`](/composables/use-mongocamp-query-builder) | Low-level Lucene syntax builder used by `useMongocampQuery` |
 | [`useMongocampExtendedJson`](/composables/use-mongocamp-extended-json) | Converts MongoDB extended-JSON documents to/from the plain values `FUAutoForm` binds to |
@@ -35,15 +35,15 @@ All composables are auto-imported.
 | [`useMongocampProxyMode`](/composables/use-mongocamp-proxy-mode) | `true` in server proxy mode (no login, the api key decides) |
 | [`useMongocampUi`](/composables/use-mongocamp-ui) | The module's look from `app.config.ts` (`nuxtUiMongocamp.ui`), merged over the defaults |
 | [`useMongocampPermissions`](/composables/use-mongocamp-permissions) | May the user read / write / administer a collection? From `GET /auth/permissions` (never from the session); UI-level gating that fails open |
-| [`useMongocampFetchAll`](/composables/use-mongocamp-fetch-all) | Reads every page of a document or file list with a cap, progress and abort (`fetchAllDocuments`, `fetchAllFiles`) |
-| [`useMongocampExportAll`](/composables/use-mongocamp-export-all) | Exports a whole collection or filter as JSON, NDJSON or CSV (cap, progress, abort; exact 64-bit integers) |
+| [`useMongocampFetchAll`](/composables/use-mongocamp-fetch-all) | Reads every page of a document or file list by cursor, with a cap, progress and abort (`fetchAllDocuments`, `fetchAllFiles`); rows are relaxed Extended JSON |
+| [`useMongocampExportAll`](/composables/use-mongocamp-export-all) | Exports a whole collection or filter as JSON, NDJSON (relaxed or canonical Extended JSON) or CSV, streamed by the server (progress, abort; exact 64-bit integers) |
 | [`useMongocampPersistedState`](/composables/use-mongocamp-persisted-state) | A ref remembered in `localStorage` (versioned, size-capped, never throws) |
 | [`useMongocampSavedQueries`](/composables/use-mongocamp-saved-queries) | Saved filters and recent history per collection, browser-only, validated and capped; JSON export/import |
 | [`useMongocampAutoRefresh`](/composables/use-mongocamp-auto-refresh) | Interval loads for live views: no overlap, backoff, pauses in a hidden tab, stops on unmount |
 | [`useMongocampCollectionStats`](/composables/use-mongocamp-collection-stats) | Typed storage sizes and per-index usage (`$indexStats`, host stripped) of one collection |
 | [`useMongocampCollectionCopy`](/composables/use-mongocamp-collection-copy) | Copy a collection into a new one (`copyCollection`) and a timestamped quick backup (`backupCollection`) |
 | [`useMongocampSavedPipelines`](/composables/use-mongocamp-saved-pipelines) | Saved aggregation pipelines per collection, browser-only, re-checked against the deny-list on every read |
-| [`useMongocampServerOverview`](/composables/use-mongocamp-server-overview) | Databases, per-collection sizes (one request each, capped, progress), cluster and jobs in one call; parts fail independently |
+| [`useMongocampServerOverview`](/composables/use-mongocamp-server-overview) | Databases, per-collection sizes (one request for all, capped), cluster and jobs in one call; parts fail independently |
 | [`useMongocampClientApi`](/composables/use-mongocamp-client-api) | Mode-switching drop-in for `useMongocampApi()` — session or [server proxy](/guide/server-proxy-auth) mode |
 | [`useMongocampProxyApi`](/composables/use-mongocamp-proxy-api) | The server-proxy-mode branch `useMongocampClientApi` switches to |
 

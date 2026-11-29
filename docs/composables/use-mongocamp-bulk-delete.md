@@ -21,7 +21,7 @@ await runBulkDelete(ids, id => documentApi._delete({ collectionName, documentId:
 ```
 
 - `run` receives chunks of up to `chunkSize` items (never an empty one — an empty filter would delete the whole collection) and returns how many it deleted.
-- A chunk whose `run` throws, returns no count, or returns a count below the chunk size is deleted again one by one with `remove`. That is safe to repeat: deleting something that is already gone must be harmless (it is, on the MongoCamp server: 200 with a count of 0). A short count is therefore never reported as success.
+- A chunk whose `run` throws, returns no count, or returns a count below the chunk size is deleted again one by one with `remove`. That is safe to repeat: deleting something that is already gone must be harmless — the server answers a single delete of a missing document with `404`, so `remove` should treat that as done (the module's own callers wrap it in `ignoringNotFound`; `deleteMany` with no match is `200` with a count of 0). A short count is therefore never reported as success.
 - The result keeps the input order, exactly as without `removeMany`.
 
 Used by `MongocampUsers`, `MongocampRoles` and `MongocampCollectionData`; the UI side is [`MongocampBulkDelete`](/components/mongocamp-bulk-delete).

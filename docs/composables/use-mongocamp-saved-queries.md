@@ -21,10 +21,11 @@ interface SavedQuery {
   lucene?: string             // a quick search, or what the builder produced
   sort?: string[]             // e.g. ['-createdAt']
   projection?: string[]
+  matchCase?: true            // the filter's wildcards match case exactly; absent = ignore case
 }
 ```
 
-Restoring a `filterGroup` and running it through `buildFilterQuery` gives the same Lucene string as the original.
+Restoring a `filterGroup` and running it through `buildFilterQuery` gives the same Lucene string as the original. `matchCase` is kept only next to a filter (`filterGroup` or `lucene`) — on its own it is no query.
 
 ## Rules
 

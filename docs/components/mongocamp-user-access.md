@@ -2,7 +2,7 @@
 
 Shows the signed-in user what they may do: four counts and a table with one row per collection and a Yes/No for read, write and administrate. A landing page for users who are not administrators.
 
-The server works the answer out from the user's roles and grants (`GET /auth/permissions`, MongoCamp server 1.7.0), so the table shows what the server will actually allow.
+The server works the answer out from the user's roles and grants (`GET /auth/permissions`), so the table shows what the server will actually allow.
 
 ## Usage
 

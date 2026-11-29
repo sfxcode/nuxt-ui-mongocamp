@@ -12,7 +12,7 @@ A Nuxt module that wraps [`@sfxcode/nuxt-mongocamp-server`](https://www.npmjs.co
 
 ## Requirements
 
-MongoCamp server **1.8.1 or later** (with `@sfxcode/nuxt-mongocamp-server` ^1.8.0). Older servers are not supported — the module uses the 1.7/1.8 endpoints directly (counts, search, batch info, copy/rename, ordered indexes, typed reads, streaming export/import). Server **1.9.0** adds the MongoDB version badge and the `MongocampServerInfo` panel (`/system/info`, `/system/stats`, `/system/capabilities`); both degrade quietly on 1.8.x. See [Server 1.8](/guide/server-1-8).
+MongoCamp server **2.0** (`mongocamp-nitro-server`, with `@sfxcode/nuxt-mongocamp-server` ^2.0.0) — embedded in your Nuxt app (`mongocamp.server.enabled`) or as the standalone image. The Scala server and the 1.x line are not supported. The dependency runs on **Nitro 3**: add `nitro` to your app's dependencies. See [Server 2.0](https://sfxcode.github.io/nuxt-ui-mongocamp/guide/server-2-0).
 
 ## Features
 
@@ -37,22 +37,22 @@ These modules are declared as `moduleDependencies` and are automatically set up 
 ## Quick Setup
 
 ```bash
-npm install @sfxcode/nuxt-ui-mongocamp
+npm install @sfxcode/nuxt-ui-mongocamp nitro
 ```
 
-Add the module to `nuxt.config.ts`:
+Add the module to `nuxt.config.ts` — with the MongoCamp server embedded in your app:
 
 ```ts
 export default defineNuxtConfig({
   modules: ['@sfxcode/nuxt-ui-mongocamp'],
 
   mongocamp: {
-    url: process.env.MONGOCAMP_URL,
+    server: { enabled: true, config: { CONNECTION_DATABASE: 'mongocamp' } },
   },
 })
 ```
 
-The `mongocamp` key is forwarded to `@sfxcode/nuxt-mongocamp-server`. Set `MONGOCAMP_URL` (and optionally `MONGOCAMP_ADMIN_USER` / `MONGOCAMP_ADMIN_PASSWORD`) in your `.env` file.
+or with `mongocamp: { url: process.env.MONGOCAMP_URL }` for a running MongoCamp 2.0 server. The `mongocamp` key is forwarded to `@sfxcode/nuxt-mongocamp-server`; the embedded server uses MongoDB at `CONNECTION_HOST`/`CONNECTION_PORT` (default `localhost:27017`).
 
 ## Components
 

@@ -1,48 +1,82 @@
-# Server 1.8
+# Server 2.0
 
-The module needs **MongoCamp server 1.8.1 or later** (`@sfxcode/nuxt-mongocamp-server` ^1.8.0 — its generated client already has every endpoint below). There is deliberately no compatibility code for older servers. This page lists what the 1.7 / 1.8 servers made possible, what changed for you as a consumer, and what is still worked around.
+The module needs **MongoCamp server 2.0** (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^2.0.0). It runs
+**embedded** in your Nuxt app (`mongocamp.server.enabled`) or as the **standalone** image of the same package. The Scala
+`mongocamp-server` and the 1.x line are no longer supported, and there is no compatibility code for them.
 
-## What the module uses now
+The dependency needs **Nitro 3**, so add `nitro` to your app's dependencies; it is a peer dependency of this module.
+
+```ts
+// nuxt.config.ts — the embedded server
+export default defineNuxtConfig({
+  modules: ['@sfxcode/nuxt-ui-mongocamp'],
+  mongocamp: {
+    server: { enabled: true, config: { CONNECTION_DATABASE: 'mongocamp' } },
+    refreshToken: true,
+  },
+})
+```
+
+The server's own migration guide (`docs/migration-2.0.md` in `@sfxcode/nuxt-mongocamp-server`) covers the database side: moving
+from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
+
+## What changes for your code
+
+- **Documents are relaxed Extended JSON.** Ids are `{ $oid }`, dates `{ $date }`, integers beyond 2^53 `{ $numberLong }`,
+  decimals `{ $numberDecimal }`, and date-like text `{ $string }`.
+  - Plain values come from [`idOf`](/guide/utilities#documents) (`@sfxcode/nuxt-ui-mongocamp/utils`) and
+    `unwrapExtendedJson` ([`useMongocampExtendedJson`](/composables/use-mongocamp-extended-json)).
+  - **`useMongocampFetchAll`** rows come in this form.
+  - [`MongocampExportAll`](/components/mongocamp-export-all) / `useMongocampExportAll` JSON and NDJSON files do too. Pass
+    `extendedJson: 'canonical'` (the **Keep exact number types** checkbox) and a re-import keeps Int32/Int64/Double exactly.
+  - CSV stays plain.
+- **Wildcards are case-sensitive on the server.**
+  - The module still searches case-insensitively by default: it sends `filterCaseInsensitive=true` with every wildcard filter.
+  - **Match case** in [`MongocampQueryBar`](/components/mongocamp-query-bar) (`QueryState.matchCase`, kept with saved
+    queries) switches to the fast case-sensitive match.
+  - Components that take a `filter` got a `matchCase` prop. The composables take `filterCaseInsensitive`.
+- **Lucene follows Lucene.** [`useMongocampQuery`](/composables/use-mongocamp-query) now writes the direct forms:
+  - `_exists_:f` for every type. Like MongoDB `$exists`, it is also true for `null`, `''` and `[]`.
+  - open ranges as `*`.
+  - `-( … )` for negated groups; the De Morgan rewrite is gone.
+  - `f.0:*` for a non-empty array.
+
+  A bare date is midnight UTC, so an upper bound and `onDay` still reach to the end of that day. `fuzzy` and `boost` are
+  refused by the server (400).
+- **Saved raw Lucene strings** keep their text, and the server now reads them by Lucene's rules. In particular, `a AND b OR c`
+  means "a and b"; write `(a AND b) OR c`.
+- **404 instead of `200 false`.** Deletes treat "already gone" as done: users, roles, jobs, collections, bucket files, buckets,
+  and documents in the data table. `useMongocampError` has a `notFound` kind. A missing collection shows an error on its info
+  page.
+- **`byId` / `byIds`** also take `{ $oid }`. The `filter` of the bucket file list
+  ([`useMongocampBucket().listFiles`](/composables/use-mongocamp-bucket)) is a MongoDB query as JSON text, not Lucene; the
+  server ignores a Lucene string there and returns every file.
+- **NDJSON import is all or nothing.** After an aborted import, nothing is kept; send the whole file again.
+
+## What the module uses from 2.0
 
 | Server feature | Where you see it |
 |---|---|
-| `POST …/documents/search` | the data table and `useMongocampFetchAll` — a long filter is no longer a URL |
-| `GET …/documents/count`, Lucene `filter` on `updateMany` / `deleteMany` | **Select all matching** is one request ([`useMongocampBulkByFilter`](/composables/use-mongocamp-bulk-by-filter)) — no cap, no id snapshot |
-| `GET /auth/permissions` | [`useMongocampPermissions().load()`](/composables/use-mongocamp-permissions) — the server's answer, also in proxy mode |
-| `GET /mongodb/collections/info` | [`MongocampCollections`](/components/mongocamp-collections) and [`MongocampServerOverview`](/components/mongocamp-server-overview) read all collections in one request |
-| `aggregate?filter=` | [`runAggregation({ filter })`](/composables/use-mongocamp-aggregation), the `filter` prop of [`MongocampCollectionCharts`](/components/mongocamp-collection-charts) |
-| `insertMany?ordered=false` | the importer: a duplicate no longer stops its batch; refused rows are listed exactly |
-| `POST …/collections/{name}/copy`, `/rename` | [`MongocampCollectionCopy`](/components/mongocamp-collection-copy) (no cap, indexes copied from the real specs), new [`MongocampCollectionRename`](/components/mongocamp-collection-rename) |
-| `GET …/index/details`, ordered create | [`MongocampIndexes`](/components/mongocamp-indexes): real key order, sparse / hidden / partial / collation flags, multi-field text indexes |
-| `GET …/fields/detail` | [`listFieldDetails`](/composables/use-mongocamp-aggregation), the chart kind detection, nested field suggestions |
-| `extendedJson=canonical`, all wrappers on write | **View** and **Edit** in [`MongocampCollectionData`](/components/mongocamp-collection-data#typed-reads) keep int / long / double / decimal and date-looking text intact |
-| `GET …/documents/export`, `POST …/documents/import` | [`MongocampExportAll`](/components/mongocamp-export-all) streams with no cap; the import wizard sends NDJSON files as they are |
-
-## Changes that can affect your code
-
-- **`MongocampBulkDelete`** lost the props `collecting` and `progress` and the events `cancelCollect` and `stop`; it gained `counting` and `selectedCount`. **`MongocampBulkEdit`** lost `progress` and `stop`.
-- **`MongocampServerOverview`**: the progress bar and Stop button are gone; `useMongocampServerOverview().loadOverview()` no longer takes `concurrency` or `onProgress`.
-- **`useMongocampCollectionCopy`**: the browser-side copy is gone — `copyCollection` returns `{ target, count, indexes }`; `retryBatches`, `copyIndexes` and the 50 000 cap were removed.
-- **`useMongocampExportAll`**: no `maxRows` default of 50 000; the result is `{ blob, filename, mimeType, format, bytes, documents?, incomplete }` instead of text and `truncated`.
-- **`useMongocampPermissions`** gained `load()`; call it (the module's own components do) to get the server's answer — since server 1.9 it is the only source (the profile's grants are no longer used).
-- **`MongocampCollectionData`** edits always read the document first (`extendedJson=canonical`, one extra request), and the document path helper `inferStrings` was removed.
+| `count=none` | samples, `$indexStats` and stage previews skip the count (`runAggregation(…, { skipCount: true })`) |
+| cursor paging (`after=` / `x-pagination-next`) | `useMongocampFetchAll` pages by cursor; the data table steps next/previous by cursor and sorts by a total order (the chosen sort, then `_id`) |
+| `filterCaseInsensitive` | quick search, filter builder, select-all-matching, export, charts, aggregation, copy |
+| `GET /system/capabilities` (every user) | the **MongoDB** badge of [`MongocampVersion`](/components/mongocamp-version) for non-administrators; `/system/info` and `/system/stats` are for administrators |
+| schema analysis `sampleSize` | full analysis up to 1 000 000 documents (the server reads ~86 000 per second) |
 
 ## Server settings worth knowing
 
-- **`AUTH_GRANT_DENIED_STATUS`** — a request for a collection the user has no grant for answers `401` by default (the server plans `403` for the next major version). On `401` the dependency clears the session, so the module keeps a middleware that turns that `401` into a `403` ([`useMongocampClientApi`](/composables/use-mongocamp-client-api#a-missing-grant-is-not-a-dead-session)). Set `AUTH_GRANT_DENIED_STATUS=403` and it simply never fires.
-- **`IMPORT_MAX_BYTES`** — the size limit of an NDJSON import (`413` above it; there is no time limit).
+- **`AUTH_GRANT_DENIED_STATUS`**: a missing grant is answered with `401` by default. On a `401` the dependency would clear the
+  session, so the module turns that `401` into a `403`
+  ([`useMongocampClientApi`](/composables/use-mongocamp-client-api#a-missing-grant-is-not-a-dead-session)). With `403` the
+  middleware never fires.
+- **`FILTER_TIME_ZONE`**: the zone of dates without one in a filter (default UTC). The module always writes UTC (`Z`).
+- **`IMPORT_MAX_BYTES`**: the size limit of an NDJSON import (`413` above it).
 
-## Still worked around (server 1.8.1)
+## Still in place
 
-- **Lucene gaps**: open ranges, `>=`, `_exists_`, number/date wildcards, bare one-day ranges and negated `AND` groups (MongoCamp/mongocamp-server#69, #70) — see [`useMongocampQuery`](/composables/use-mongocamp-query).
-- **Raw aggregation stats stages**: `$indexStats` / `$collStats` rows still carry `host`, `ns` and `spec`; the module strips them for its own calls ([`runAggregation`](/composables/use-mongocamp-aggregation)). The dedicated `index/stats` endpoint is clean.
-- **`$lookup` and `$unionWith`** are not on the server's deny-list, but the server enforces the caller's grants for the other collection (a non-admin without a grant gets `403`, code `4032`; an admin can read every collection anyway, `mc_users` included). The aggregation builder still refuses them in the UI as an early, friendly stop.
-- **Partial index filters** are listed garbled by `index/details`; the index card shows only that there is one.
-- **Long filters in a URL**: aggregation, export and bucket file lists send the Lucene filter as a query parameter — over ~1 800 encoded characters the module refuses it up front (the server's `414` has no CORS headers). The document list uses `POST …/search` and has no such limit.
-
-## Server 1.9.0 additions (optional)
-
-Nothing here is required — on 1.8.x these parts simply stay out:
-
-- `GET /system/info` → the **MongoDB x.y.z** badge in [`MongocampVersion`](/components/mongocamp-version) (`useMongocampSystem().getServerInfo`, login required).
-- `GET /system/stats` and `GET /system/capabilities` → [`MongocampServerInfo`](/components/mongocamp-server-info) (`getStats`, `getCapabilities`). A 404/405 on capabilities is shown as "older than 1.9.0".
+- Filters sent in a URL (aggregation, export, count) are refused by the module above 6 000 encoded characters. The 2.0 server
+  takes longer URLs, but a proxy in front of it may not. The document list sends its filter in the request body.
+- A wildcard on an ObjectId `_id` matches nothing, so `_id` keeps the exact operators only.
+- An equality filter on date-like text cannot match: the value is read as a date.
+- The aggregation builder still refuses `$lookup` / `$unionWith` and the other deny-listed operators in the UI. The module
+  strips `host`/`ns` from its own `$indexStats` rows.

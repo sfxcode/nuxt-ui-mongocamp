@@ -1,6 +1,6 @@
 # useMongocampFieldTypes
 
-The fields of a collection with the types of their values, from the server's own sample (`GET …/fields/detail`, server 1.8.1) — **one request per collection**, shared by every component that asks (a `useState` cache), instead of guessing from the rows on screen.
+The fields of a collection with the types of their values, from the server's own sample (`GET …/fields/detail`) — **one request per collection**, shared by every component that asks (a `useState` cache), instead of guessing from the rows on screen.
 
 ```ts
 const types = useMongocampFieldTypes(() => props.collectionName)

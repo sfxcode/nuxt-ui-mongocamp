@@ -7,20 +7,40 @@
 ::: code-group
 
 ```bash [pnpm]
-pnpm add @sfxcode/nuxt-ui-mongocamp
+pnpm add @sfxcode/nuxt-ui-mongocamp nitro
 ```
 
 ```bash [npm]
-npm install @sfxcode/nuxt-ui-mongocamp
+npm install @sfxcode/nuxt-ui-mongocamp nitro
 ```
 
 ```bash [yarn]
-yarn add @sfxcode/nuxt-ui-mongocamp
+yarn add @sfxcode/nuxt-ui-mongocamp nitro
 ```
 
 :::
 
-Add the module to `nuxt.config.ts`:
+`nitro` is a peer dependency: the MongoCamp module runs on Nitro 3, and Nuxt builds with Nitro 3 when the app declares it.
+
+Add the module to `nuxt.config.ts`. The MongoCamp server (2.0) can run **inside your app**:
+
+```ts
+export default defineNuxtConfig({
+  modules: ['@sfxcode/nuxt-ui-mongocamp'],
+
+  mongocamp: {
+    server: {
+      enabled: true,
+      config: { CONNECTION_DATABASE: 'mongocamp' },
+    },
+  },
+})
+```
+
+The embedded server connects to MongoDB at `CONNECTION_HOST` / `CONNECTION_PORT` (default `localhost:27017`), serves the API at
+`/api/mongocamp-server` and creates the user `admin` with a random password on the first start (printed to the log).
+
+Or point the module at a running MongoCamp 2.0 server (the standalone image):
 
 ```ts
 export default defineNuxtConfig({
@@ -32,15 +52,7 @@ export default defineNuxtConfig({
 })
 ```
 
-The `mongocamp` key is forwarded to `@sfxcode/nuxt-mongocamp-server` — see [Configuration](/guide/configuration) for the full option list.
-
-Set the required environment variables in `.env`:
-
-```bash
-MONGOCAMP_URL=https://your-mongocamp-server
-MONGOCAMP_ADMIN_USER=admin
-MONGOCAMP_ADMIN_PASSWORD=changeme
-```
+The `mongocamp` key is forwarded to `@sfxcode/nuxt-mongocamp-server` — see [Configuration](/guide/configuration) for the full option list and [Server 2.0](/guide/server-2-0) for what the server version means for your code.
 
 ## Module dependencies
 

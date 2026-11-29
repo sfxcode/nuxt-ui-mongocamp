@@ -1,8 +1,8 @@
 # useMongocampFetchAll
 
-Reads **every** page of a document or file list — with a cap, progress and cancellation. Before server 1.8 it was the base for exporting a whole collection, copying one and "select all N matching"; the list components themselves page on screen and don't need it.
+Reads **every** page of a document or file list — with a cap, progress and cancellation. It follows the server's **cursor** (`after=` / `x-pagination-next`), so every page costs the same and documents written during the read don't shift the others.
 
-::: tip Not used by the module itself since server 1.8
+::: tip Not used by the module itself
 Bulk delete/edit by filter, copy, export and import now run on the server, so none of the module's own components call `fetchAllDocuments` / `fetchAllFiles` any more. They stay a public helper for apps that need every row of a collection in the browser (the document search is POSTed, so long filters work).
 :::
 
@@ -12,6 +12,7 @@ const { fetchAllDocuments, fetchAllFiles } = useMongocampFetchAll()
 const controller = new AbortController()
 const { rows, total, truncated } = await fetchAllDocuments('customers', {
   filter: 'country:"DE"',
+  filterCaseInsensitive: false, // true = match the filter's wildcards without regard to case
   sort: ['name'],
   projection: ['_id'],          // the cheap way to collect ids
   pageSize: 500,                // default 500
@@ -21,7 +22,7 @@ const { rows, total, truncated } = await fetchAllDocuments('customers', {
 })
 ```
 
-`fetchAllFiles(bucketName, { filter, sort, projection, … })` does the same for the files of a GridFS bucket (there `sort` and `projection` are strings, as the file list takes them).
+`fetchAllFiles(bucketName, { filter, sort, projection, … })` does the same for the files of a GridFS bucket (there `sort` and `projection` are strings, as the file list takes them, and `filter` is a **MongoDB query as JSON text**, not Lucene — the file list ignores Lucene).
 
 ## Options and result
 
@@ -33,29 +34,25 @@ const { rows, total, truncated } = await fetchAllDocuments('customers', {
 | `signal` | an `AbortSignal` — see below |
 | `keyOf` | identity of a row (`row => row._id`), to drop a row that shows up on two pages |
 
-Returns `{ rows, total, truncated, totalChanged, duplicates, pages }`: `total` is the server's count as of the last page, `truncated` says more rows exist than were read (the cap was hit), `totalChanged` that the collection changed while it was being read, `duplicates` how many rows `keyOf` dropped.
+Returns `{ rows, total, truncated, totalChanged, duplicates, pages }`: `total` is the server's count from the first page (later pages are requested with `count=none`), `truncated` says more rows exist than were read (the cap was hit), `duplicates` how many rows `keyOf` dropped. `totalChanged` is always `false` for a cursor read (it is kept for the page-number reader `fetchAllPages`).
 
 ## What it relies on
 
-Verified on MongoCamp 1.6.3 with a 20 000-document collection (2026-11-03):
-
-- The server honours `rowsPerPage` far beyond its default of 100 — 1 000 and even 100 000 in a single request — so **the page size is the speed lever**, not concurrency (the pages are read one after the other). A full read of 20 000 documents took 21 s at 100 per page, 4.7 s at 500 and 2.8 s at 1 000; 5 000 documents took 3.3 s, 0.8 s and 0.5 s. Very large documents make a big page heavy: lower `pageSize` for them.
-- The total arrives in the `x-pagination-count-rows` header of every page. A page past the end answers `200 []`; page 0 or a page size of 0 is a `400` and is never sent.
-- Deep pages cost almost nothing extra (page 1: 64 ms, page 190: 85 ms), and an unsorted list is repeatable — but add a `sort` for a stable order when the collection may change.
-
-It stops when the rows read reach the server's latest total, on an empty page, or at `maxRows`. A page shorter than asked for does **not** end the read as long as the server reports a total (a server may cap the page size); only without a total does a short page mean the end. A server that ignores the page number and repeats one page is stopped by the cap, or — with `keyOf` — as soon as a page brings nothing new.
+- The first request sends an empty `after=`; every answer carries `x-pagination-next` while more pages exist, and the read stops when it is missing, when a cursor repeats, on an empty page or at `maxRows`. No page number is ever sent (the server refuses `after` together with `page`).
+- The server honours `rowsPerPage` far beyond its default of 100, so **the page size is the speed lever**, not concurrency (the pages are read one after the other). Very large documents make a big page heavy: lower `pageSize` for them.
+- A cursor orders by the `sort` and then `_id`, so the order is total even when the sort has ties.
 
 ## Cancelling
 
-Aborting makes the call **reject** with an `AbortError` (or the signal's own `reason`), also while a request is in flight — a half-read list is never returned as if it were complete, so an export or a copy cannot quietly end up partial. Every page also has its own 60 s timeout.
+Aborting makes the call **reject** with an `AbortError` (or the signal's own `reason`), also while a request is in flight — a half-read list is never returned as if it were complete, so a caller cannot quietly end up with a partial list. Every page also has its own 60 s timeout.
 
 ## Documents changing while it reads
 
-Paging is skip/limit, so a document added or removed during the read shifts the later pages: the result can miss or repeat one. `totalChanged` tells you it happened; `keyOf` drops repeats (it cannot bring back a missed row). Checked live: 100 documents added while reading were picked up (the total followed, 5 100 rows, `totalChanged: true`). For a read that must be exact, do it when nobody is writing, or compare the row count with a fresh count afterwards.
+A document added or removed during the read does not shift the others, so no unchanged document is missed or repeated (checked live: 25 000 documents read while 279 were inserted — none lost or doubled).
 
 ## Rows
 
-The rows are what the list returns, read from the response text: integers beyond 2^53 are kept exact as `{ $numberLong }` wrappers (use `unwrapExtendedJson` for display, see [`useMongocampExtendedJson`](/composables/use-mongocamp-extended-json)) and dates are ISO strings. Calls go through [`useMongocampClientApi`](/composables/use-mongocamp-client-api), so session and server proxy mode both work. The pure function is `fetchAllPages(fetchPage, options)` in `utils/pagedFetch.ts` if you need another list.
+Document rows are **relaxed Extended JSON**, as the server sends them: `_id` is `{ $oid }`, dates `{ $date }`, integers beyond 2^53 `{ $numberLong }`, decimals `{ $numberDecimal }` and date-looking text `{ $string }`; int and double are plain numbers. Use [`idOf`](/guide/utilities#documents) for an id as text and `unwrapExtendedJson` for plain values (see [`useMongocampExtendedJson`](/composables/use-mongocamp-extended-json)). **Breaking:** these rows used to be plain (ids and dates as strings). File rows stay plain (`FileInformation`). Calls go through [`useMongocampClientApi`](/composables/use-mongocamp-client-api), so session and server proxy mode both work. The pure functions are `fetchAllByCursor(fetchPage, options)` and, for lists without a cursor, `fetchAllPages(fetchPage, options)` in `utils/pagedFetch.ts`.
 
 ## Related
 

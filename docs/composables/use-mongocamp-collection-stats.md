@@ -18,10 +18,10 @@ From the server's collection information. `size` is the uncompressed size of the
 
 ## `getIndexUsage(collection)`
 
-From a `$indexStats` aggregation. `ops` counts the operations that used the index **since `since`** — MongoDB resets the counters when the server restarts, so `unused: true` means "not used since then", a candidate to look at, not proof; never drop `_id_`.
+From a `$indexStats` aggregation (sent without a count, `count=none`). `ops` counts the operations that used the index **since `since`** — MongoDB resets the counters when the server restarts, so `unused: true` means "not used since then", a candidate to look at, not proof; never drop `_id_`.
 
 ::: warning The server leaks its address here
 The raw `$indexStats` (and `$collStats`) result contains `host` (the database server's address), `ns` and the index `spec`. The module strips them before the rows reach you; if you run these stages yourself, drop them too. Because the stage is deny-listed for ordinary pipelines, `getIndexUsage` goes through the internal gated path only.
 :::
 
-Verified against server 1.6.3 on a scratch collection: `count`, the number of indexes and `totalIndexSize = sum(indexSizes)` match the collection info card, and `ops` rises after a filtered read.
+`count`, the number of indexes and `totalIndexSize = sum(indexSizes)` match the collection info card, and `ops` rises after a filtered read.

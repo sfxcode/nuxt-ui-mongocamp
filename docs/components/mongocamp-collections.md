@@ -82,7 +82,7 @@ With two or more collections a collapsed **Chart** section shows the biggest ten
 Admins (`useMongocampRoles().isAdmin`) get two more actions on every ordinary collection:
 
 - **Clear collection** — deletes every document, keeps the collection (and its indexes).
-- **Drop collection** — deletes the collection with all its documents and indexes.
+- **Drop collection** — deletes the collection with all its documents and indexes. A collection that no longer exists (`404`) counts as cleared/dropped, so either action just refreshes the list.
 
 Both sit behind a [`MongocampConfirmByName`](/components/mongocamp-confirm-by-name) modal: nothing happens until the exact collection name is typed, and a refused call (for example `403`) keeps the modal open with the reason. On success a toast appears, the list is refetched and `changed` is emitted. Both are irreversible.
 

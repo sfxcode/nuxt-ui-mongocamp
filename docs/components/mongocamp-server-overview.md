@@ -69,7 +69,7 @@ MongoCamp's own `mc_*` collections are not counted. GridFS buckets are: their `.
 
 ## Requests, limits and failures
 
-- **One request for all collections** (`GET /mongodb/collections/info`, server 1.7.0).
+- **One request for all collections** (`GET /mongodb/collections/info`).
 - **Capped at `maxCollections`** (200). If there are more, the overview says *4 of 6 collections were read; 2 were left out*.
 - **Every part stands on its own.** If the databases, the cluster or the jobs cannot be read, a warning names the part with **Try again** and the rest still shows. A collection the server lists as unavailable is named (*1 collections could not be read: users*).
 

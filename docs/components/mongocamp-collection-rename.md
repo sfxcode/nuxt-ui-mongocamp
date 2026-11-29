@@ -1,6 +1,6 @@
 # MongocampCollectionRename
 
-Renames a collection inside the database (server 1.8.1, `POST …/collections/{name}/rename`): the documents and indexes stay, the name changes. A dialog without a trigger: the parent owns `v-model:open`. [`MongocampCollections`](/components/mongocamp-collections) opens it from the **Rename collection** button (administrators, ordinary collections only).
+Renames a collection inside the database (`POST …/collections/{name}/rename`): the documents and indexes stay, the name changes. A dialog without a trigger: the parent owns `v-model:open`. [`MongocampCollections`](/components/mongocamp-collections) opens it from the **Rename collection** button (administrators, ordinary collections only).
 
 ```vue
 <script setup lang="ts">

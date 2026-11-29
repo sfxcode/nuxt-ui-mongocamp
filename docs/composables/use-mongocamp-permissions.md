@@ -1,6 +1,6 @@
 # useMongocampPermissions
 
-What the signed-in user may do with a collection — answered by the server (`GET /auth/permissions`, server 1.7.0) once `load()` ran — so a component can hide an action the server would refuse instead of letting the click fail.
+What the signed-in user may do with a collection — answered by the server (`GET /auth/permissions`) once `load()` ran — so a component can hide an action the server would refuse instead of letting the click fail.
 
 ```ts
 const { canRead, canWrite, canAdminister, readableCollections, load } = useMongocampPermissions()
@@ -31,7 +31,7 @@ After a **full** `load()` (no argument) the list is complete: a collection the s
 
 ## Grants never come from the session
 
-Grants are not read from the token or from the profile stored in the session cookie. Since MongoCamp server 1.9 the token carries only `user` and `isAdmin` (plus `exp`, `iat`, `jti`, `iss`), and the session cookie should not carry the grant list either — a user with many grants would push it past the browser's 4 KB cookie limit and the session would silently be lost. `GET /auth/permissions` is the only source, and it is always current (the server evaluates grants live). `MongocampCollectionData` loads its own collection, `MongocampCommandPalette` loads all on first open.
+Grants are not read from the token or from the profile stored in the session cookie. The token carries only `user` and `isAdmin` (plus `exp`, `iat`, `jti`, `iss`), and the session cookie should not carry the grant list either — a user with many grants would push it past the browser's 4 KB cookie limit and the session would silently be lost. `GET /auth/permissions` is the only source, and it is always current (the server evaluates grants live). `MongocampCollectionData` loads its own collection, `MongocampCommandPalette` loads all on first open.
 
 ## It fails open
 
@@ -47,7 +47,7 @@ A full server answer is taken at its word: a collection missing from it means no
 
 ## How a grant is matched
 
-The server does the matching; verified on MongoCamp server 1.6.3 with a throwaway non-admin user (2026-11-03):
+The server does the matching:
 
 - the grant's `name` is compared with the collection name **exactly but ignoring case** — there are **no wildcards** (`cust*` gave no access to `customers`) and no prefixes. The helper trims the name, too;
 - `read`, `write` and `administrate` are independent: none implies another;

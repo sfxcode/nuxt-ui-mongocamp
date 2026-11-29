@@ -9,9 +9,9 @@ const {
   getDatabaseInfo,           // (databaseName: string) => Promise<DatabaseInfo>
   listCollectionsByDatabase, // (databaseName: string) => Promise<string[]>
   getCluster,                // () => Promise<{ coordinator, members }>
-  getStats,                  // () => Promise<SystemStats>  — uptime, connections, opcounters, replicaSet; `partial` without clusterMonitor (1.9.0)
-  getCapabilities,           // () => Promise<Capabilities> — features, mongoDbMajor, limits, refused aggregation stages (1.9.0)
-  getServerInfo,             // () => Promise<{ mongoDbVersion, mongoDbVersionArray }>  — MongoDB server version, MongoCamp 1.9.0+, login required
+  getStats,                  // () => Promise<SystemStats>  — uptime, connections, opcounters, replicaSet; `partial` without clusterMonitor; administrators only
+  getCapabilities,           // () => Promise<Capabilities> — features, mongoDbMajor, limits, refused aggregation stages; every logged-in user
+  getServerInfo,             // () => Promise<{ mongoDbVersion, mongoDbVersionArray }>  — MongoDB server version; administrators only (others: `getCapabilities().mongoDbMajor`)
   getSettings,               // () => Promise<{ routesPlugins, filePlugins, ignoredPlugins }>
   listConfigurations,        // () => Promise<ConfigRow[]>   — sorted by key, secrets already masked
   getConfig,                 // (configurationKey: string) => Promise<ConfigRow>  — masked

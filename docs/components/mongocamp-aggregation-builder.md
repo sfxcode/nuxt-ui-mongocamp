@@ -17,7 +17,8 @@ The playground has it at `/secured/admin/collections/<name>/aggregate`, linked f
 | Prop | Type | Description |
 |---|---|---|
 | `collectionName` | `string` | Required. Collection the pipeline runs on. Changing it clears the shown result. |
-| `filter` | `string` | Optional Lucene filter (what a table shows). The server applies it as the first `$match` of every run — stage previews and the result page — via `aggregate?filter=` (server 1.7.0). It is shown as a chip *Applies to: …* with a remove button that drops it for the next runs; a filter over ~1 800 encoded characters is refused with a message. |
+| `filter` | `string` | Optional Lucene filter (what a table shows). The server applies it as the first `$match` of every run — stage previews and the result page — via `aggregate?filter=`. It is shown as a chip *Applies to: …* with a remove button that drops it for the next runs; a filter over 6 000 encoded characters is refused with a message. |
+| `matchCase` | `boolean` | Match the filter's wildcards case-sensitively (default `false`: `filterCaseInsensitive` is sent with a wildcard filter, also by the stage previews). [`MongocampCollectionData`](/components/mongocamp-collection-data)'s aggregate link carries `?matchCase=true` when the table matches case. |
 
 ## The two views
 
@@ -56,13 +57,13 @@ These operators are refused **anywhere in a pipeline** — as a stage or nested 
 | `$lookup`, `$unionWith`, `$graphLookup` | read other collections (the server enforces grants for them and refuses a collection without one; the builder still refuses them up front) |
 | `$collStats`, `$indexStats` | the server includes the database server's address (`host`) and namespace in every result row |
 
-Since server 1.6.3 the server also refuses `$function`, `$accumulator`, `$where`, `$out`, `$merge` and `$currentOp` itself (`403`, code `4031`), even when nested; if one ever got past the check above, the alert reads "This pipeline uses $function, which is not allowed here." instead of a permission error. `$lookup`, `$unionWith`, `$graphLookup` and `$collStats` are still accepted by the server, which is why the client check stays.
+The server also refuses the JavaScript and write operators itself (`403`, code `4031`), even when nested; if one ever got past the check above, the alert reads "This pipeline uses $function, which is not allowed here." instead of a permission error.
 
-The refusal names the operator (and the stage in the JSON view). It exists because MongoCamp servers up to 1.5.x **did not restrict aggregation stages**: a `$function` stage executed JavaScript, and `$lookup`/`$unionWith` read other collections (whether the user's per-collection grants apply to them was not tested). Server 1.6.3 now refuses the JavaScript and write operators itself, but still runs the cross-collection stages, so the check stays. The same check runs again in [`useMongocampAggregation().runAggregation`](/composables/use-mongocamp-aggregation), so nothing that bypasses this component can send such a pipeline either. Only keys count: a string value or field name such as `"$out"` or `merge` is just data. (`$out` and `$merge` could never run on 1.5.x either: the server answered that they must be the final stage, and its own paging stages always follow.)
+The refusal names the operator (and the stage in the JSON view). The same check runs again in [`useMongocampAggregation().runAggregation`](/composables/use-mongocamp-aggregation), so nothing that bypasses this component can send such a pipeline either. Only keys count: a string value or field name such as `"$out"` or `merge` is just data.
 
 ## Preview after a stage
 
-Each stage has **Preview after this stage**: it runs the stages up to and including that one, cut by a `$limit` of 5, and shows those documents right under the stage — so you see what a `$group` or `$unwind` really produced before adding the next one. It runs when opened and again, **debounced (500 ms)**, when you edit any stage it depends on; an older request is **cancelled**. A closed preview makes no request. A stage with a mistake blocks the preview of itself and of every later stage until it is fixed, and a server error is shown with MongoDB's own message. The preview never replaces the real result.
+Each stage has **Preview after this stage**: it runs the stages up to and including that one, cut by a `$limit` of 5 and without a count (`count=none`), and shows those documents right under the stage — so you see what a `$group` or `$unwind` really produced before adding the next one. It runs when opened and again, **debounced (500 ms)**, when you edit any stage it depends on; an older request is **cancelled**. A closed preview makes no request. A stage with a mistake blocks the preview of itself and of every later stage until it is fixed, and a server error is shown with MongoDB's own message. The preview never replaces the real result.
 
 ## Templates
 
@@ -89,7 +90,7 @@ The field names of the collection are offered while typing (the server's field l
 - The table has one column per key found in the first rows, `_id` first (a `$group`'s key). Objects and arrays show as compact JSON with the full text as a tooltip; very long values are shortened.
 - The header shows the total number of results. **Export** (download icon) saves the **current page** as JSON or CSV — raise the page size first for more.
 - A pipeline with no results shows an empty state, not an error.
-- Results are plain JSON: dates arrive as ISO text (without milliseconds) and whole numbers beyond 2^53 are shown as text with every digit (the response is read from its text, because the generated client's `JSON.parse` would round them) — a note under the table says so.
+- Results arrive as relaxed Extended JSON and are shown as plain values: ids as hex text, dates as ISO text, and whole numbers beyond 2^53 as text with every digit (the response is read from its text, because the generated client's `JSON.parse` would round them) — a note under the table says so.
 
 ## Charting a result
 

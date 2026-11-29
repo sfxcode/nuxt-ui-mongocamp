@@ -1,6 +1,6 @@
 # MongocampCollectionCopy
 
-Copies the documents of one collection into a **new** collection, inside the database (server 1.8.1) — `$out` and `$merge` stay blocked. It has a **quick backup** that picks a timestamped name for you. A dialog without a trigger: the parent owns `v-model:open`. [`MongocampCollections`](/components/mongocamp-collections) opens it from the **Copy collection** button (administrators, ordinary collections only).
+Copies the documents of one collection into a **new** collection, inside the database — `$out` and `$merge` stay blocked. It has a **quick backup** that picks a timestamped name for you. A dialog without a trigger: the parent owns `v-model:open`. [`MongocampCollections`](/components/mongocamp-collections) opens it from the **Copy collection** button (administrators, ordinary collections only).
 
 ## Usage
 
@@ -22,6 +22,7 @@ const open = ref(false)
 | `v-model:open` | `boolean` | Whether the dialog is open; the names and the document count are read fresh every time it opens |
 | `source` | `string` | The collection to copy |
 | `filter` | `string` | Optional Lucene filter: copy only the matching documents |
+| `matchCase` | `boolean` | Match the filter's wildcards case-sensitively (default `false`: count and copy send `filterCaseInsensitive` with a wildcard filter) |
 | `done` | `{ target, copied }` | Emitted after the new collection exists (also when the dialog was closed meanwhile), so a list can reload |
 
 ## What it does

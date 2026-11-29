@@ -4,7 +4,7 @@ A MongoCamp login is a JWT stored in the `mongocamp-session` cookie. This page e
 
 ## How a dead session shows up
 
-A MongoCamp login lasts 6 hours on a stock server, and the browser only refreshes the token while a page of your app is open. When it expires — or the server stops accepting it — the cookie stays, so the app still looks logged in while every request fails. MongoCamp server 1.6.1 and later (this module needs 1.6.3+) answers such a request with a readable `401` (CORS headers included), so:
+A MongoCamp login lasts 6 hours on a stock server, and the browser only refreshes the token while a page of your app is open. When it expires — or the server stops accepting it — the cookie stays, so the app still looks logged in while every request fails. MongoCamp server 2.0 answers such a request with a readable `401` (CORS headers included), so:
 
 - the client library clears the session by itself, and
 - [`MongocampErrorAlert`](/components/mongocamp-error-alert) shows "Your session has expired" with a **Log in again** button.

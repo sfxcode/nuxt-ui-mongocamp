@@ -1,6 +1,6 @@
 # useMongocampQueryBuilder
 
-Low-level Lucene syntax builder — value escaping helpers (`q`) plus a chainable expression builder (`Q`). This is what [`useMongocampQuery`](/composables/use-mongocamp-query) is built on; reach for it directly when you need syntax `useMongocampQuery` doesn't cover (fuzzy/proximity search, boosting, manual grouping).
+Low-level Lucene syntax builder — value escaping helpers (`q`) plus a chainable expression builder (`Q`). This is what [`useMongocampQuery`](/composables/use-mongocamp-query) is built on; reach for it directly when you need syntax `useMongocampQuery` doesn't cover (manual grouping, exclusive ranges, required terms).
 
 ```ts
 const { q, Q } = useMongocampQueryBuilder()
@@ -13,10 +13,10 @@ const { q, Q } = useMongocampQueryBuilder()
 | `q.terms(value)` | `"value"` | escaped and quoted; negative integers preserved as-is |
 | `q.phrase(value)` | escaped value | wildcards `*`/`?` preserved |
 | `q.wildcard(pattern)` | escaped pattern | wildcards preserved, everything else escaped |
-| `q.fuzzy(term, similarity?)` | `term~` or `term~0.8` | |
-| `q.proximity(a, b, distance)` | `"a b"~distance` | |
+| `q.fuzzy(term, similarity?)` | `term~` or `term~0.8` | **deprecated** — the server refuses fuzzy terms with `400` (code `4001`) |
+| `q.proximity(a, b, distance)` | `"a b"~distance` | the server ignores the distance and matches the phrase exactly |
 | `q.range(from, to, includeLeft?, includeRight?)` | `[from TO to]` (or `{`/`}` for exclusive bounds) | both bounds inclusive by default |
-| `q.boost(term, factor)` | `term^factor` | |
+| `q.boost(term, factor)` | `term^factor` | **deprecated** — refused with `400` (code `4001`); a filter has no ranking to boost |
 | `q.required(term)` | `+term` | |
 | `q.not(term)` | `NOT term` | |
 | `q.field(name, value)` | `name:value` | |

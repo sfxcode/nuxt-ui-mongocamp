@@ -53,7 +53,7 @@ A user row shows its roles as links to their grant pages, an **Admin** badge, an
 
 ## The rule it follows
 
-Verified live on server 1.6.3 with a throwaway non-admin user (plan 17, phase 5):
+The server's rules, which the matrix applies:
 
 - a user's effective grants are the **union of the collection grants of its roles** (plus any grant listed with the user itself);
 - a grant's name matches a collection **exactly but ignoring case** — there are no wildcards;
