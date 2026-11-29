@@ -17,6 +17,12 @@ export interface ExportCollectionOptions {
   columns?: string[]
   /** Stop after this many documents (`limit`); default: all. */
   maxRows?: number
+  /**
+   * JSON/NDJSON only: `relaxed` (default) is readable and keeps ids, dates, big integers, decimals and date-like text, but a
+   * re-import stores every whole number as Int64; `canonical` wraps every number too, so a re-import keeps Int32/Int64/Double
+   * exactly (larger files). Ignored for CSV, which stays plain.
+   */
+  extendedJson?: 'relaxed' | 'canonical'
   /** How many documents the caller expects (the count of the filter): a file with fewer is reported as `incomplete`. */
   expected?: number
   /** After every chunk of the stream. */
@@ -70,7 +76,8 @@ function countingStream(onProgress: ((progress: ExportProgress) => void) | undef
 /**
  * Exports a whole collection, or every document matching a filter, as JSON, NDJSON or CSV — not just the rows on screen.
  * The server streams the file (`GET …/documents/export`, server 1.8.1): there is no document cap and the browser never parses
- * a document. Values are written as plain JSON, so an integer beyond 2^53 keeps every digit as the text the server wrote.
+ * a document. JSON and NDJSON files are relaxed Extended JSON (`{ "$oid" }`, `{ "$date" }`, `{ "$numberLong" }`, …), so they go
+ * back in through the importer with every type; CSV stays plain text (an integer beyond 2^53 keeps every digit).
  * The file ends up in a `Blob` (the browser may keep it on disk) and is handed to the browser as a download.
  */
 export function useMongocampExportAll() {
@@ -87,6 +94,8 @@ export function useMongocampExportAll() {
       sort: options.sort?.length ? options.sort : undefined,
       projection,
       limit: options.maxRows,
+      // CSV is plain unless a format is asked for; the JSON formats keep their types
+      extendedJson: format === 'csv' ? undefined : (options.extendedJson ?? 'relaxed'),
     }, options.signal ? { signal: options.signal } : undefined)
 
     const mimeType = EXPORT_MIME_TYPES[format]

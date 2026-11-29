@@ -1,6 +1,6 @@
-// Turning aggregation rows into table columns and cell text. Rows are plain JSON (the server sends
-// no extended-JSON wrappers for aggregation results), but their shape is arbitrary: every `$group`
-// or `$project` produces its own keys.
+// Turning aggregation rows into table columns and cell text. Rows arrive unwrapped (`runAggregation`
+// reads relaxed Extended JSON and turns ids, dates and numbers into plain values), but their shape is
+// arbitrary: every `$group` or `$project` produces its own keys.
 
 const MAX_COLUMNS = 100
 const MAX_ROWS_FOR_COLUMNS = 200

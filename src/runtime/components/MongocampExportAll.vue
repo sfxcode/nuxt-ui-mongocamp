@@ -30,6 +30,8 @@ const { exportCollection } = useMongocampExportAll()
 type Step = 'form' | 'running' | 'done'
 const step = ref<Step>('form')
 const format = ref<ExportFormat>('json')
+// canonical keeps every number type on a re-import (Int32 stays Int32); relaxed files are smaller and easier to read
+const exactTypes = ref(false)
 const progress = ref({ bytes: 0, lines: 0 })
 const result = ref<ExportResult | null>(null)
 const cancelled = ref(false)
@@ -66,6 +68,7 @@ async function start() {
     result.value = await exportCollection({
       collection: props.collection,
       format: format.value,
+      extendedJson: exactTypes.value ? 'canonical' : 'relaxed',
       filter: props.filter,
       sort: props.sort?.length ? props.sort : undefined,
       projection: props.projection?.length ? props.projection : undefined,
@@ -124,6 +127,13 @@ function cancel() {
             :aria-label="t('nuxtUiMongocamp.exportAll.formatLabel')"
           />
         </UFormField>
+        <UCheckbox
+          v-if="format !== 'csv'"
+          v-model="exactTypes"
+          data-testid="export-exact-types"
+          :label="t('nuxtUiMongocamp.exportAll.exactTypes')"
+          :description="t('nuxtUiMongocamp.exportAll.exactTypesHint')"
+        />
         <p class="text-xs text-dimmed">
           {{ t('nuxtUiMongocamp.exportAll.streamNote') }}
         </p>

@@ -95,8 +95,8 @@ mockNuxtImport('useMongocampApi', () => {
     documentApi: {
       listDocumentsRaw: mockListDocumentsRaw,
       // the table POSTs the search; the assertions keep reading the flat `{ filter, sort, projection, page }` shape
-      searchDocumentsRaw: (request: { collectionName: string, searchRequest: object, page?: number, rowsPerPage?: number }, init?: unknown) =>
-        (init === undefined ? mockListDocumentsRaw : (r: object) => mockListDocumentsRaw(r, init))({ collectionName: request.collectionName, ...request.searchRequest, page: request.page, rowsPerPage: request.rowsPerPage }),
+      searchDocumentsRaw: (request: { collectionName: string, searchRequest: object, page?: number, rowsPerPage?: number, extendedJson?: string }, init?: unknown) =>
+        (init === undefined ? mockListDocumentsRaw : (r: object) => mockListDocumentsRaw(r, init))({ collectionName: request.collectionName, ...request.searchRequest, page: request.page, rowsPerPage: request.rowsPerPage, extendedJson: request.extendedJson }),
       getDocumentRaw: mockGetDocumentRaw,
       insert: mockInsert,
       update: mockUpdate,
@@ -856,6 +856,8 @@ describe('MongocampCollectionData', () => {
       page: 1,
       sort: undefined,
       filter: undefined,
+      // the server's default, asked for by name
+      extendedJson: 'relaxed',
     })
     expect(component.text()).toContain('Alice')
     expect(component.text()).toContain('Bob')

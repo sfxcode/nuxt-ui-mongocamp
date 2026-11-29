@@ -105,6 +105,7 @@ export function useMongocampAggregation() {
       rowsPerPage: paging.rowsPerPage,
       page,
       filter: options.filter?.trim() ? options.filter : undefined,
+      extendedJson: 'relaxed',
     }, requestInit(AGGREGATE_TIMEOUT_MS, options.signal))
     // read from the response text so integers beyond 2^53 stay exact; they (and the decimal/int wrappers the server
     // writes) come out of unwrapExtendedJson as an exact digit string / a number

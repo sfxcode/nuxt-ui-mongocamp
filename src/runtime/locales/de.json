@@ -876,6 +876,8 @@
       "scopeFiltered": "Die Dokumente von {collection}, die zum aktuellen Filter passen",
       "count": "{count} Dokument | {count} Dokumente",
       "formatLabel": "Format",
+      "exactTypes": "Genaue Zahlentypen behalten",
+      "exactTypesHint": "Größere Datei; ein erneuter Import behält ganze Zahlen genau als Int32 bzw. Int64. Ohne diese Option ist die Datei leichter lesbar und ein erneuter Import speichert ganze Zahlen als Int64.",
       "formatJson": "JSON (ein Array)",
       "formatNdjson": "NDJSON (ein Dokument pro Zeile)",
       "formatCsv": "CSV",

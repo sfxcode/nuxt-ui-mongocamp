@@ -41,7 +41,7 @@ describe('exportCollection', () => {
     const result = await exportCollection({ collection: 'customers', format: 'ndjson', filter: 'a:1', sort: ['-n'], projection: ['n'], maxRows: 10, filename: 'all.ndjson' })
 
     expect(mockExportDocumentsRaw).toHaveBeenCalledTimes(1)
-    expect(mockExportDocumentsRaw.mock.calls[0]![0]).toEqual({ collectionName: 'customers', format: 'ndjson', filter: 'a:1', sort: ['-n'], projection: ['n'], limit: 10 })
+    expect(mockExportDocumentsRaw.mock.calls[0]![0]).toEqual({ collectionName: 'customers', format: 'ndjson', filter: 'a:1', sort: ['-n'], projection: ['n'], limit: 10, extendedJson: 'relaxed' })
     expect(mockDownloadBlob).toHaveBeenCalledWith('all.ndjson', result.blob)
     expect(result).toMatchObject({ filename: 'all.ndjson', mimeType: 'application/x-ndjson', format: 'ndjson', bytes: NDJSON.length, documents: 3, incomplete: false })
   })
@@ -58,14 +58,22 @@ describe('exportCollection', () => {
     serve('[]')
     await useMongocampExportAll().exportCollection({ collection: 'c', format: 'json', filter: '  ', sort: [], projection: [], download: false })
 
-    expect(mockExportDocumentsRaw.mock.calls[0]![0]).toEqual({ collectionName: 'c', format: 'json', filter: undefined, sort: undefined, projection: undefined, limit: undefined })
+    expect(mockExportDocumentsRaw.mock.calls[0]![0]).toEqual({ collectionName: 'c', format: 'json', filter: undefined, sort: undefined, projection: undefined, limit: undefined, extendedJson: 'relaxed' })
+  })
+
+  it('asks for canonical JSON when exact number types are wanted', async () => {
+    serve('[]')
+    await useMongocampExportAll().exportCollection({ collection: 'c', format: 'ndjson', extendedJson: 'canonical', download: false })
+    expect(mockExportDocumentsRaw.mock.calls[0]![0].extendedJson).toBe('canonical')
   })
 
   it('takes `columns` as the projection of a CSV when no projection is given', async () => {
     serve('b,a\r\n2,1\r\n')
-    await useMongocampExportAll().exportCollection({ collection: 'c', format: 'csv', columns: ['b', 'a'], download: false })
+    await useMongocampExportAll().exportCollection({ collection: 'c', format: 'csv', columns: ['b', 'a'], extendedJson: 'canonical', download: false })
 
     expect(mockExportDocumentsRaw.mock.calls[0]![0].projection).toEqual(['b', 'a'])
+    // a CSV stays plain text: no extended JSON asked for, even when canonical is asked for
+    expect(mockExportDocumentsRaw.mock.calls[0]![0].extendedJson).toBeUndefined()
   })
 
   it('reports progress per chunk: bytes and lines', async () => {

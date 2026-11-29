@@ -34,6 +34,7 @@ describe('fetchAllDocuments', () => {
     expect(result.rows).toHaveLength(25)
     expect(result).toMatchObject({ total: 25, truncated: false, pages: 3 })
     expect(mockDocumentApi.searchDocumentsRaw.mock.calls.map(([params]) => [params.page, params.rowsPerPage])).toEqual([[1, 10], [2, 10], [3, 10]])
+    expect(mockDocumentApi.searchDocumentsRaw.mock.calls.every(([params]) => params.extendedJson === 'relaxed')).toBe(true)
   })
 
   it('passes the collection, filter, sort and projection on every request, with a signal', async () => {

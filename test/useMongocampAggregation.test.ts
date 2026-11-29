@@ -57,6 +57,7 @@ describe('runAggregation', () => {
       mongoAggregateRequest: { pipeline, allowDiskUse: false },
       rowsPerPage: 25,
       page: 2,
+      extendedJson: 'relaxed',
     }, withAbortSignal())
   })
 
@@ -232,6 +233,7 @@ describe('sampleDocuments', () => {
       mongoAggregateRequest: { pipeline: [{ stage: '$sample', value: { size: 200 } }], allowDiskUse: false },
       rowsPerPage: 200,
       page: 1,
+      extendedJson: 'relaxed',
     }, withAbortSignal())
   })
 

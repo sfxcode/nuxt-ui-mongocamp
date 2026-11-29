@@ -62,6 +62,32 @@ describe('MongocampExportAll', () => {
     expect(modal().find('[data-test="export-result"]').text()).toContain('Exported 3 documents to orders-20261104-1000.json.')
   })
 
+  it('exports relaxed JSON by default and canonical when exact number types are asked for', async () => {
+    const { open } = await mountExport({})
+    await button('Export').trigger('click')
+    await wait()
+    expect(mockExport.mock.calls[0]![0].extendedJson).toBe('relaxed')
+
+    mockExport.mockClear()
+    open.value = false
+    await wait()
+    open.value = true
+    await wait()
+    await modal().find('button[role="checkbox"]').trigger('click')
+    await wait()
+    await button('Export').trigger('click')
+    await wait()
+    expect(mockExport.mock.calls[0]![0].extendedJson).toBe('canonical')
+  })
+
+  it('offers no number-type choice for CSV, which stays plain', async () => {
+    const { component } = await mountExport({})
+    expect(modal().find('button[role="checkbox"]').exists()).toBe(true)
+    component.findComponent(USelect).vm.$emit('update:modelValue', 'csv')
+    await wait()
+    expect(modal().find('button[role="checkbox"]').exists()).toBe(false)
+  })
+
   it('sends no empty sort or projection', async () => {
     await mountExport({ sort: [], projection: [] })
     await button('Export').trigger('click')

@@ -846,9 +846,11 @@ async function fetchDocuments() {
   filterRejected.value = false
   const filter = buildLuceneFilter(filterText.value)
   try {
-    // POST, so a long filter is no URL: the GET list dies at 2048 characters without CORS headers (server 1.7.0 added this route)
+    // POST, so a long filter is no URL (a proxy in front of the server may limit the URL). Relaxed Extended JSON — the server's
+    // default, asked for by name: ids `{ $oid }`, dates `{ $date }`, long > 2^53, decimals and date-looking text wrapped.
     const res = await documentApi.searchDocumentsRaw({
       collectionName: props.collectionName,
+      extendedJson: 'relaxed',
       rowsPerPage: pagination.value.pageSize,
       page: pagination.value.pageIndex,
       searchRequest: {

@@ -47,6 +47,8 @@ async function fetchInfo() {
       collectionName: props.collectionName,
       rowsPerPage: props.sampleSize,
       page: 1,
+      // the server's default, asked for by name: ids, dates and date-looking text keep their types for the inference
+      extendedJson: 'relaxed',
     })
     columnDefinitions.value = schemaFromSamples(samples as Array<Record<string, unknown>>)
   }

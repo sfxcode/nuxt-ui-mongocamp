@@ -30,8 +30,9 @@ function requestInit(signal: AbortSignal | undefined): RequestInit {
 
 /**
  * Reads every document of a collection (or of a Lucene filter) page by page: `fetchAllPages` over the document list. The
- * rows are what the list returns — read from the response text, so integers beyond 2^53 are `{ $numberLong }` wrappers
- * (run them through `unwrapExtendedJson` for display) — and the total comes from the pagination header.
+ * rows are relaxed Extended JSON, as the server sends them — `_id` `{ $oid }`, dates `{ $date }`, integers beyond 2^53
+ * `{ $numberLong }`, decimals, date-looking text `{ $string }` (`idOf` / `unwrapExtendedJson` give plain values) — and the
+ * total comes from the pagination header.
  * Capped at 10 000 rows by default (`maxRows` raises it); see `utils/pagedFetch.ts` for stopping, progress, abort and
  * the effect of documents changing during the read. Every page has its own 60 s timeout.
  */
@@ -43,7 +44,7 @@ export function useMongocampFetchAll() {
   async function fetchAllDocuments<T = Record<string, unknown>>(collectionName: string, options: FetchAllDocumentsOptions<T> = {}): Promise<FetchAllResult<T>> {
     const { filter, sort, projection, ...paging } = options
     return fetchAllPages<T>(async (page, pageSize) => {
-      const response = await documentApi.searchDocumentsRaw({ collectionName, searchRequest: { filter, sort, projection }, page, rowsPerPage: pageSize }, requestInit(options.signal))
+      const response = await documentApi.searchDocumentsRaw({ collectionName, searchRequest: { filter, sort, projection }, page, rowsPerPage: pageSize, extendedJson: 'relaxed' }, requestInit(options.signal))
       return { rows: await readJsonKeepingLongs<T[]>(response), total: headerNumber(response.raw?.headers, 'x-pagination-count-rows') }
     }, paging)
   }
