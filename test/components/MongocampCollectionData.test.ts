@@ -1176,6 +1176,17 @@ describe('MongocampCollectionData', () => {
       expect(modal().text()).toContain('The document no longer exists.')
     })
 
+    it('says the document no longer exists when the server answers 404 (server 2.0)', async () => {
+      mockUpdatePartial.mockRejectedValueOnce(Object.assign(new Error('Response returned an error code'), { name: 'ResponseError', response: { status: 404 } }))
+      await openEdit([{ _id: { $oid: 'doc-1' }, name: 'Alice' }])
+
+      await findInputByLabel(modal(), 'Name').setValue('Alice Updated')
+      await wait()
+      await submit()
+
+      expect(modal().text()).toContain('The document no longer exists.')
+    })
+
     it('shows the server error and keeps the dialog open when the request fails', async () => {
       mockUpdatePartial.mockRejectedValueOnce(new Error('boom'))
       await openEdit([{ _id: { $oid: 'doc-1' }, name: 'Alice' }])
@@ -1387,6 +1398,20 @@ describe('MongocampCollectionData', () => {
       expect(mockDelete).toHaveBeenCalledWith({ collectionName: 'customers', documentId: 'doc-1' })
       expect(component.findComponent(MongocampCollectionData).emitted('changed')).toHaveLength(1)
     })
+
+    it('counts a document someone else already deleted (404) as deleted: no error, the list is reloaded', async () => {
+      mockListDocumentsRaw.mockResolvedValue(mockRawResponse([{ _id: { $oid: 'doc-1' }, name: 'Alice' }], '1'))
+      mockDelete.mockRejectedValueOnce(Object.assign(new Error('Response returned an error code'), { name: 'ResponseError', response: { status: 404 } }))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+      await component.find('[aria-label="Delete document"]').trigger('click')
+      await wait()
+      await modal().findAll('button').find(b => b.text() === 'Delete')?.trigger('click')
+      await wait()
+
+      expect(modal().text()).not.toContain('Response returned an error code')
+      expect(component.findComponent(MongocampCollectionData).emitted('changed')).toHaveLength(1)
+    })
   })
 
   describe('bulk delete', () => {
@@ -1468,6 +1493,16 @@ describe('MongocampCollectionData', () => {
         await selectFirstTwoAndConfirm()
 
         expect(mockDelete.mock.calls.map(c => c[0].documentId).sort()).toEqual([hex(1), hex(2)])
+      })
+
+      it('counts ids a short deleteMany left behind that are already gone (404) as deleted', async () => {
+        mockDeleteMany.mockResolvedValue({ wasAcknowledged: true, deletedCount: 1 })
+        mockDelete.mockImplementation(async (p: { documentId: string }) => {
+          if (p.documentId === hex(1)) throw Object.assign(new Error('Response returned an error code'), { name: 'ResponseError', response: { status: 404 } })
+        })
+        await selectFirstTwoAndConfirm()
+
+        expect(modal().text()).not.toContain('could not be deleted')
       })
 
       it('falls back to single deletes when deleteMany fails, and reports what those could not delete', async () => {

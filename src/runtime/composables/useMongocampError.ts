@@ -3,7 +3,7 @@ import { notAllowedOperator, OPERATOR_NOT_ALLOWED_CODE, readServerError } from '
 
 // `notAllowed`: the server refused an operator (code 4031). `invalid`: the server rejected the request body or
 // filter (400) and said why.
-export type MongocampErrorKind = 'network' | 'unauthorized' | 'forbidden' | 'notAllowed' | 'invalid' | 'other'
+export type MongocampErrorKind = 'network' | 'unauthorized' | 'forbidden' | 'notAllowed' | 'invalid' | 'notFound' | 'other'
 
 export interface DescribedError {
   kind: MongocampErrorKind
@@ -30,6 +30,10 @@ export function useMongocampError() {
     if (status === 403) {
       return { kind: 'forbidden', message: t('nuxtUiMongocamp.errors.forbidden') }
     }
+    // server 2.0: the collection, document, file, user, role, job or index does not exist (any more)
+    if (status === 404) {
+      return { kind: 'notFound', message: t('nuxtUiMongocamp.errors.notFound') }
+    }
     const message = error instanceof Error && error.message
       ? error.message
       : t(fallbackKey ?? 'nuxtUiMongocamp.errors.generic')
@@ -49,7 +53,7 @@ export function useMongocampError() {
     }
     if (base.kind === 'forbidden') return base
     if (server.message && server.status !== undefined && server.status >= 400) {
-      return { kind: server.status === 400 ? 'invalid' : 'other', message: server.message }
+      return { kind: server.status === 400 ? 'invalid' : server.status === 404 ? 'notFound' : 'other', message: server.message }
     }
     return base
   }

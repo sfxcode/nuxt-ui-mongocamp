@@ -97,4 +97,9 @@ describe('deleteJob', () => {
     expect(mockJobApi.deleteJob).toHaveBeenCalledWith({ jobGroup: 'maintenance', jobName: 'cleanup' })
     expect(result).toBe(true)
   })
+
+  it('treats a job that is already gone (404) as deleted', async () => {
+    mockJobApi.deleteJob.mockRejectedValueOnce(Object.assign(new Error('Response returned an error code'), { name: 'ResponseError', response: { status: 404 } }))
+    expect(await useMongocampJobs().deleteJob('maintenance', 'gone')).toBe(true)
+  })
 })

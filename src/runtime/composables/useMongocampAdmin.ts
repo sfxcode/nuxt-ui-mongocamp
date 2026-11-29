@@ -1,6 +1,7 @@
 import { useMongocampClientApi } from '#imports'
 import type { Grant, JsonSchema, JsonValueBoolean, Role, SchemaAnalysis, UserProfile } from '@sfxcode/nuxt-mongocamp-server'
 import { analysisSampleSize, analysisTimeoutMs } from '../utils/schemaAnalysis'
+import { ignoringNotFound } from '../utils/serverError'
 
 const REQUEST_TIMEOUT_MS = 15000
 
@@ -27,8 +28,9 @@ export default () => {
     })
   }
 
-  async function deleteUser(userId: string) {
-    return adminApi.deleteUser({ userId })
+  // a user that is already gone (server 2.0: 404) counts as deleted, as it did on 1.x
+  async function deleteUser(userId: string): Promise<JsonValueBoolean> {
+    return (await ignoringNotFound(() => adminApi.deleteUser({ userId }))) ?? { value: true }
   }
 
   async function updateUserRoles(userId: string, roles: string[]): Promise<UserProfile> {
@@ -61,18 +63,19 @@ export default () => {
     return adminApi.updateRole({ roleName, updateRoleRequest: { isAdmin, collectionGrants } })
   }
 
-  async function deleteRole(roleName: string) {
-    return adminApi.deleteRole({ roleName })
+  async function deleteRole(roleName: string): Promise<JsonValueBoolean> {
+    return (await ignoringNotFound(() => adminApi.deleteRole({ roleName }))) ?? { value: true }
   }
 
   // Irreversible: removes every document / the collection itself. Callers gate these behind a
-  // type-the-name confirmation and `isProtectedCollection`.
-  async function clearCollection(collectionName: string) {
-    return collectionApi.clearCollection({ collectionName }, withTimeout())
+  // type-the-name confirmation and `isProtectedCollection`. A collection that no longer exists (server 2.0: 404) has
+  // nothing to clear and is already dropped, so both resolve.
+  async function clearCollection(collectionName: string): Promise<JsonValueBoolean> {
+    return (await ignoringNotFound(() => collectionApi.clearCollection({ collectionName }, withTimeout()))) ?? { value: true }
   }
 
   async function deleteCollection(collectionName: string): Promise<JsonValueBoolean> {
-    return collectionApi.deleteCollection({ collectionName }, withTimeout())
+    return (await ignoringNotFound(() => collectionApi.deleteCollection({ collectionName }, withTimeout()))) ?? { value: true }
   }
 
   async function getJsonSchema(collectionName: string): Promise<JsonSchema> {

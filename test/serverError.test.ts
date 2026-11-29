@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { notAllowedOperator, OPERATOR_NOT_ALLOWED_CODE, readServerError } from '../src/runtime/utils/serverError'
+import { ignoringNotFound, isNotFound, notAllowedOperator, OPERATOR_NOT_ALLOWED_CODE, readServerError } from '../src/runtime/utils/serverError'
 
 const responseError = (status: number, body: unknown) => Object.assign(new Error('Response returned an error code'), {
   name: 'ResponseError',
@@ -63,5 +63,22 @@ describe('notAllowedOperator', () => {
   it('returns undefined for anything else', () => {
     expect(notAllowedOperator('something else')).toBeUndefined()
     expect(notAllowedOperator(undefined)).toBeUndefined()
+  })
+})
+
+describe('isNotFound / ignoringNotFound', () => {
+  const notFound = Object.assign(new Error('Response returned an error code'), { name: 'ResponseError', response: { status: 404 } })
+
+  it('recognises a 404 response and nothing else', () => {
+    expect(isNotFound(notFound)).toBe(true)
+    expect(isNotFound({ response: { status: 400 } })).toBe(false)
+    expect(isNotFound(new Error('x'))).toBe(false)
+    expect(isNotFound(null)).toBe(false)
+  })
+
+  it('resolves a 404 with undefined, passes results through and rethrows anything else', async () => {
+    expect(await ignoringNotFound(() => Promise.reject(notFound))).toBeUndefined()
+    expect(await ignoringNotFound(() => Promise.resolve(7))).toBe(7)
+    await expect(ignoringNotFound(() => Promise.reject(new Error('boom')))).rejects.toThrow('boom')
   })
 })

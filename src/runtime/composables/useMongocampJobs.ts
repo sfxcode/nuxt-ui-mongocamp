@@ -1,5 +1,6 @@
 import { useMongocampClientApi } from '#imports'
 import type { JobConfig, JobInformation } from '@sfxcode/nuxt-mongocamp-server'
+import { ignoringNotFound } from '../utils/serverError'
 
 export function useMongocampJobs() {
   const { jobApi } = useMongocampClientApi()
@@ -25,9 +26,10 @@ export function useMongocampJobs() {
     return result.value
   }
 
+  // a job that is already gone (server 2.0: 404) counts as deleted
   async function deleteJob(jobGroup: string, jobName: string): Promise<boolean> {
-    const result = await jobApi.deleteJob({ jobGroup, jobName })
-    return result.value
+    const result = await ignoringNotFound(() => jobApi.deleteJob({ jobGroup, jobName }))
+    return result ? result.value : true
   }
 
   return { listJobs, listPossibleJobs, registerJob, updateJob, executeJob, deleteJob }

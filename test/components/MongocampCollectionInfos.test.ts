@@ -80,6 +80,20 @@ const sample = [
   { _id: 'a4', name: 'Di', status: 'active' },
 ]
 
+describe('MongocampCollectionInfos — a collection that does not exist', () => {
+  it('shows an error alert with the server\'s message instead of an empty page (server 2.0: 404)', async () => {
+    mockGetCollectionInformation.mockRejectedValueOnce(Object.assign(new Error('Response returned an error code'), {
+      name: 'ResponseError',
+      response: new Response(JSON.stringify({ code: -1, msg: 'the collection people does not exist' }), { status: 404 }),
+    }))
+    const component = await mountInfos()
+    await wait()
+
+    expect(component.text()).toContain('Could not load people')
+    expect(component.text()).toContain('the collection people does not exist')
+  })
+})
+
 describe('MongocampCollectionInfos — page contract', () => {
   it('exposes refresh(), which asks for the numbers, the sample and the indexes again', async () => {
     const exposed: { current: { refresh?: () => Promise<unknown> } | null } = { current: null }

@@ -36,6 +36,7 @@ import MongocampCollectionCharts from './MongocampCollectionCharts.vue'
 import { isFilterTooLong } from '../utils/requestLimits'
 import { idOf, isStringWrapper, isTextValue, leafWrapperText } from '../utils/relaxedValues'
 import { caseInsensitiveFlag } from '../utils/caseInsensitive'
+import { ignoringNotFound, isNotFound } from '../utils/serverError'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
@@ -269,7 +270,7 @@ async function handleSave() {
           documentId: editDocId.value,
           requestBody: buildPartialBody(changes),
         })
-        // the server answers 200 with matchedCount 0 for a document that is gone
+        // server 2.0 answers 404 for a document that is gone (caught below); a 0 match means the same
         if (result.matchedCount === 0) throw new Error(t('nuxtUiMongocamp.collectionData.documentGone'))
         isEditModalOpen.value = false
         await fetchDocuments()
@@ -286,7 +287,9 @@ async function handleSave() {
     emit('changed')
   }
   catch (e) {
-    editError.value = e instanceof Error ? e.message : t('nuxtUiMongocamp.collectionData.errorSave')
+    editError.value = isNotFound(e)
+      ? t('nuxtUiMongocamp.collectionData.documentGone')
+      : e instanceof Error ? e.message : t('nuxtUiMongocamp.collectionData.errorSave')
   }
 }
 
@@ -294,7 +297,9 @@ async function handleDelete() {
   deleteError.value = ''
   if (!docToDelete.value) return
   try {
-    await documentApi._delete({ collectionName: props.collectionName, documentId: docToDelete.value })
+    // a document someone else already deleted (server 2.0: 404) is what was asked for
+    const documentId = docToDelete.value
+    await ignoringNotFound(() => documentApi._delete({ collectionName: props.collectionName, documentId }))
     isDeleteModalOpen.value = false
     await fetchDocuments()
     emit('changed')
@@ -753,7 +758,8 @@ async function handleBulkDelete() {
     const ids = [...bulkIds.value]
     const { failed } = await runBulkDelete(
       ids,
-      documentId => documentApi._delete({ collectionName: props.collectionName, documentId }),
+      // the one-by-one fallback also runs for ids a short chunk left behind — some may be gone already (404 = deleted)
+      documentId => ignoringNotFound(() => documentApi._delete({ collectionName: props.collectionName, documentId })),
       undefined,
       {
         // one request per chunk for ids a filter can address; the rest (and any chunk that does not

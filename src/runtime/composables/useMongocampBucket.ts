@@ -3,6 +3,7 @@ import { useI18n, useMongocampClientApi, useToast } from '#imports'
 import type { BucketInformation, FileInformation } from '@sfxcode/nuxt-mongocamp-server'
 import { BUCKET_COLLECTION_SUFFIX } from '../utils/collectionProtection'
 import { isFilterTooLong, MAX_ENCODED_FILTER_LENGTH } from '../utils/requestLimits'
+import { ignoringNotFound } from '../utils/serverError'
 
 export interface ListFilesOptions {
   /**
@@ -162,9 +163,10 @@ export function useMongocampBucket() {
   async function deleteFile(bucketName: string, fileId: string): Promise<boolean> {
     fileActionInFlight.value.add(fileId)
     try {
-      const result = await fileApi.deleteFile({ bucketName, fileId })
+      // a file that is already gone (server 2.0: 404) counts as deleted, so the list is reloaded instead of keeping a stale row
+      const result = await ignoringNotFound(() => fileApi.deleteFile({ bucketName, fileId }))
       toast.add({ title: t('nuxtUiMongocamp.bucket.deletedTitle'), description: t('nuxtUiMongocamp.bucket.deletedDescription'), color: 'success' })
-      return result.wasAcknowledged
+      return result ? result.wasAcknowledged : true
     }
     catch (e) {
       toast.add({ title: t('nuxtUiMongocamp.bucket.deleteFailedTitle'), description: e instanceof Error ? e.message : t('nuxtUiMongocamp.bucket.deleteFailedFallback'), color: 'error' })
@@ -206,9 +208,9 @@ export function useMongocampBucket() {
   async function clearBucket(bucketName: string): Promise<boolean> {
     bucketActionInFlight.value.add(bucketName)
     try {
-      const result = await bucketApi.clearBucket({ bucketName })
+      const result = await ignoringNotFound(() => bucketApi.clearBucket({ bucketName }))
       toast.add({ title: t('nuxtUiMongocamp.bucket.bucketClearedTitle'), description: t('nuxtUiMongocamp.bucket.bucketClearedDescription', { bucketName }), color: 'success' })
-      return result.value
+      return result ? result.value : true
     }
     catch (e) {
       toast.add({ title: t('nuxtUiMongocamp.bucket.clearFailedTitle'), description: e instanceof Error ? e.message : t('nuxtUiMongocamp.bucket.clearFailedFallback', { bucketName }), color: 'error' })
@@ -222,9 +224,9 @@ export function useMongocampBucket() {
   async function deleteBucket(bucketName: string): Promise<boolean> {
     bucketActionInFlight.value.add(bucketName)
     try {
-      const result = await bucketApi.deleteBucket({ bucketName })
+      const result = await ignoringNotFound(() => bucketApi.deleteBucket({ bucketName }))
       toast.add({ title: t('nuxtUiMongocamp.bucket.bucketDeletedTitle'), description: t('nuxtUiMongocamp.bucket.bucketDeletedDescription', { bucketName }), color: 'success' })
-      return result.value
+      return result ? result.value : true
     }
     catch (e) {
       toast.add({ title: t('nuxtUiMongocamp.bucket.deleteFailedTitle'), description: e instanceof Error ? e.message : t('nuxtUiMongocamp.bucket.deleteFailedBucketFallback', { bucketName }), color: 'error' })

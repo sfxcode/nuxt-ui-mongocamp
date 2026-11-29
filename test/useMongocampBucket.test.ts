@@ -268,6 +268,13 @@ describe('deleteFile', () => {
     expect(fileActionInFlight.value.has('file-1')).toBe(false)
   })
 
+  it('treats a file that is already gone (404) as deleted, so the list is reloaded', async () => {
+    mockFileApi.deleteFile.mockRejectedValueOnce(Object.assign(new Error('Response returned an error code'), { name: 'ResponseError', response: { status: 404 } }))
+    const result = await useMongocampBucket().deleteFile('test_images', 'gone')
+    expect(result).toBe(true)
+    expect(mockToastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'success' }))
+  })
+
   it('shows an error toast, clears in-flight state and returns false when the call fails', async () => {
     mockFileApi.deleteFile.mockRejectedValueOnce(new Error('boom'))
 

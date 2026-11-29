@@ -1,9 +1,29 @@
 import { parseServerError } from './aggregationErrors'
 
-// MongoCamp server 1.6.x sends CORS headers on every error, so a refused request reaches the app as a readable
+// MongoCamp server sends CORS headers on every error, so a refused request reaches the app as a readable
 // `ResponseError` whose body is `{ code, msg, additionalInfo }`: `4031` an operator the server does not allow,
-// `4011` unauthorised, `4001` an invalid body, `-1` anything else (brain/project/mongocamp-server-1-6-3-caveat-recheck.md).
+// `4011` unauthorised, `4001` an invalid body, `-1` anything else; server 2.0 answers 404 for a missing collection,
+// document, file, user, role, job or index (brain/project/mongocamp-server-2-0-behavior.md).
 export const OPERATOR_NOT_ALLOWED_CODE = 4031
+
+/** The request was answered 404: what it asked for does not exist (any more). */
+export function isNotFound(error: unknown): boolean {
+  return (error as { response?: { status?: unknown } } | null)?.response?.status === 404
+}
+
+/**
+ * Runs a delete-like request for which "it is already gone" is success: a 404 resolves with `undefined` instead of
+ * rejecting (server 2.0 answers 404 where 1.x answered `200 false` / a count of 0). Any other failure still rejects.
+ */
+export async function ignoringNotFound<T>(run: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await run()
+  }
+  catch (error) {
+    if (isNotFound(error)) return undefined
+    throw error
+  }
+}
 
 export interface ServerError {
   /** HTTP status of the response, when there was one. */

@@ -85,6 +85,16 @@ describe('deleteUser', () => {
 
     expect(mockAdminApi.deleteUser).toHaveBeenCalledWith({ userId: 'alice' })
   })
+
+  it('treats a user that is already gone (404) as deleted', async () => {
+    mockAdminApi.deleteUser.mockRejectedValueOnce(Object.assign(new Error('Response returned an error code'), { name: 'ResponseError', response: { status: 404 } }))
+    await expect(useMongocampAdmin().deleteUser('gone')).resolves.toEqual({ value: true })
+  })
+
+  it('still rejects other failures', async () => {
+    mockAdminApi.deleteUser.mockRejectedValueOnce(new Error('boom'))
+    await expect(useMongocampAdmin().deleteUser('alice')).rejects.toThrow('boom')
+  })
 })
 
 describe('updateUserRoles', () => {

@@ -14,8 +14,8 @@ export interface BulkRunOptions {
 
 // Optional one-request-per-chunk deletion. `run` returns how many documents it deleted; anything
 // but "all of them" (a smaller count, no count, an error) sends that chunk through the per-item
-// `remove` instead. That fallback is safe to repeat: deleting a document that is already gone
-// answers 200 with a count of 0, so the end state is the same either way.
+// `remove` instead. That fallback is safe to repeat as long as `remove` treats "already gone" as done
+// (server 2.0 answers 404 for it — wrap the request in `ignoringNotFound`), so the end state is the same.
 export interface BulkRemoveMany<T> {
   run: (items: T[]) => Promise<number | undefined>
   // items it cannot address (e.g. ids the server will not take in a filter) go straight to `remove`

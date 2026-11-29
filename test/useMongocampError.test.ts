@@ -19,6 +19,10 @@ describe('useMongocampError', () => {
     expect(describeError({ name: 'ResponseError', response: { status: 403 } }).kind).toBe('forbidden')
   })
 
+  it('maps HTTP 404 to notFound (server 2.0: the thing does not exist any more)', () => {
+    expect(describeError({ name: 'ResponseError', response: { status: 404 } }).kind).toBe('notFound')
+  })
+
   it('passes other errors through with their own message', () => {
     expect(describeError(new Error('boom'))).toEqual({ kind: 'other', message: 'boom' })
   })
@@ -46,9 +50,9 @@ describe('useMongocampError', () => {
       expect((await describeServerError(responseError(403, { code: 4031 }))).kind).toBe('notAllowed')
     })
 
-    it('shows what the server said for a rejected request (400) as invalid, and for other statuses as other', async () => {
+    it('shows what the server said: a rejected request (400) as invalid, a missing one (404) as notFound, others as other', async () => {
       expect(await describeServerError(responseError(400, { code: 4001, msg: 'the filter syntax is not supported' }))).toEqual({ kind: 'invalid', message: 'the filter syntax is not supported' })
-      expect(await describeServerError(responseError(404, { code: -1, msg: 'could not find document' }))).toEqual({ kind: 'other', message: 'could not find document' })
+      expect(await describeServerError(responseError(404, { code: -1, msg: 'could not find document' }))).toEqual({ kind: 'notFound', message: 'could not find document' })
       expect(await describeServerError(responseError(500, { code: -1, msg: 'something broke' }))).toEqual({ kind: 'other', message: 'something broke' })
     })
 

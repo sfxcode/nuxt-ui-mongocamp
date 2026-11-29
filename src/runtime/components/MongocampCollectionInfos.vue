@@ -37,10 +37,13 @@ const info = ref<CollectionStatus | null>(null)
 const chartField = ref('')
 const columnDefinitions = ref<ColumnDefinition[]>([])
 const loading = ref(false)
+// a collection that does not exist (any more) answers 404 (server 2.0); shown instead of an empty page
+const loadError = ref<unknown>(null)
 
 async function fetchInfo() {
   if (!props.collectionName) return
   loading.value = true
+  loadError.value = null
   try {
     info.value = await collectionApi.getCollectionInformation({ collectionName: props.collectionName })
     const samples = await documentApi.listDocuments({
@@ -51,6 +54,10 @@ async function fetchInfo() {
       extendedJson: 'relaxed',
     })
     columnDefinitions.value = schemaFromSamples(samples as Array<Record<string, unknown>>)
+  }
+  catch (e: unknown) {
+    info.value = null
+    loadError.value = e
   }
   finally {
     loading.value = false
@@ -315,6 +322,12 @@ defineExpose({ refresh: fetchInfo })
 
 <template>
   <div class="mongocamp-collection-infos flex flex-col gap-4">
+    <MongocampErrorAlert
+      v-if="!loading"
+      :error="loadError"
+      :title="t('nuxtUiMongocamp.collectionInfos.loadFailedTitle', { name: collectionName })"
+      @retry="fetchInfo"
+    />
     <USkeleton
       v-if="loading"
       class="h-32 w-full"

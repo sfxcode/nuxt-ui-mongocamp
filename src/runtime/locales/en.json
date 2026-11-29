@@ -200,7 +200,8 @@
       "chartsPick": "Choose a field to see its distribution",
       "presenceSummary": "Field presence chart",
       "presenceLabel": "Share of documents that have the field (%)",
-      "presenceDescription": "The {count} fields found in the fewest documents"
+      "presenceDescription": "The {count} fields found in the fewest documents",
+      "loadFailedTitle": "Could not load {name}"
     },
     "collectionData": {
       "filterPlaceholder": "Filter rows...",
@@ -443,6 +444,7 @@
       "network": "The server could not be reached, or your session has expired. Try again, or log in again.",
       "unauthorized": "Your session has expired. Please log in again.",
       "forbidden": "You do not have permission to do this.",
+      "notFound": "It does not exist (any more). It may have been deleted or renamed.",
       "notAllowed": "The server does not allow this request.",
       "notAllowedOperator": "The server does not allow the operator {operator}.",
       "serverMessage": "Server message: {message}",

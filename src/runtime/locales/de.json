@@ -200,7 +200,8 @@
       "chartsPick": "Wählen Sie ein Feld, um seine Verteilung zu sehen",
       "presenceSummary": "Diagramm Feldhäufigkeit",
       "presenceLabel": "Anteil der Dokumente mit dem Feld (%)",
-      "presenceDescription": "Die {count} Felder, die in den wenigsten Dokumenten vorkommen"
+      "presenceDescription": "Die {count} Felder, die in den wenigsten Dokumenten vorkommen",
+      "loadFailedTitle": "{name} konnte nicht geladen werden"
     },
     "collectionData": {
       "filterPlaceholder": "Zeilen filtern...",
@@ -443,6 +444,7 @@
       "network": "Der Server ist nicht erreichbar oder deine Sitzung ist abgelaufen. Erneut versuchen oder neu anmelden.",
       "unauthorized": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
       "forbidden": "Dafür fehlt dir die Berechtigung.",
+      "notFound": "Es existiert nicht (mehr). Vielleicht wurde es gelöscht oder umbenannt.",
       "notAllowed": "Der Server erlaubt diese Anfrage nicht.",
       "notAllowedOperator": "Der Server erlaubt den Operator {operator} nicht.",
       "serverMessage": "Meldung des Servers: {message}",
