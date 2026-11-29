@@ -1,6 +1,6 @@
 # Server 2.0
 
-The module needs **MongoCamp server 2.0** (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^2.0.0). It runs
+The module needs **MongoCamp server 2.2** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^2.2.0). It runs
 **embedded** in your Nuxt app (`mongocamp.server.enabled`) or as the **standalone** image of the same package. The Scala
 `mongocamp-server` and the 1.x line are no longer supported, and there is no compatibility code for them.
 
@@ -41,8 +41,11 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
   - `-( … )` for negated groups; the De Morgan rewrite is gone.
   - `f.0:*` for a non-empty array.
 
-  A bare date is midnight UTC, so an upper bound and `onDay` still reach to the end of that day. `fuzzy` and `boost` are
-  refused by the server (400).
+  A bare date is midnight UTC; as the inclusive upper bound the server reads it as the whole day, so `inRange` and `onDay`
+  write the date as given (`[2024-06-15 TO 2024-06-15]`). `fuzzy` and `boost` are refused by the server (400).
+- **Quoted values are exact.** A `*` inside quotes is literal, and a quoted value that converts (a date, a number) also finds
+  the same text — `note:"2024-06-15T12:00:00Z"` finds a stored date and date-like text. The module writes wildcards unquoted
+  (`name:John\ Do*`), so its own filters are unaffected; check hand-written ones.
 - **Saved raw Lucene strings** keep their text, and the server now reads them by Lucene's rules. In particular, `a AND b OR c`
   means "a and b"; write `(a AND b) OR c`.
 - **404 instead of `200 false`.** Deletes treat "already gone" as done: users, roles, jobs, collections, bucket files, buckets,
@@ -62,21 +65,38 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 | `filterCaseInsensitive` | quick search, filter builder, select-all-matching, export, charts, aggregation, copy |
 | `GET /system/capabilities` (every user) | the **MongoDB** badge of [`MongocampVersion`](/components/mongocamp-version) for non-administrators; `/system/info` and `/system/stats` are for administrators |
 | schema analysis `sampleSize` | full analysis up to 1 000 000 documents (the server reads ~86 000 per second) |
+| filters in the request body (2.2) | count (`POST …/documents/count`), export (`POST …/documents/export`) and aggregation (`filter` in the body) take filters of any length |
+| export end marker `trailer=true` (2.2) | NDJSON and CSV exports end with the server's end or error marker; the module removes it from the file and reports a file without an end marker as incomplete |
+| `_id` by hex text (2.2) | the filter builder offers *starts with* / *ends with* / *contains* on `_id` (hex characters, any case) |
 
 ## Server settings worth knowing
 
-- **`AUTH_GRANT_DENIED_STATUS`**: a missing grant is answered with `401` by default. On a `401` the dependency would clear the
-  session, so the module turns that `401` into a `403`
-  ([`useMongocampClientApi`](/composables/use-mongocamp-client-api#a-missing-grant-is-not-a-dead-session)). With `403` the
-  middleware never fires.
+- **`AUTH_GRANT_DENIED_STATUS`**: the status of a missing grant. The default is `403` since 2.2, but the server stores its
+  settings in `mc_configuration` at the first start — **a database first started on an older server keeps `401`** after the
+  update. On a `401` the dependency would clear the session, so the module still turns that `401` into a `403`
+  ([`useMongocampClientApi`](/composables/use-mongocamp-client-api#a-missing-grant-is-not-a-dead-session)), and
+  [`MongocampSettings`](/components/mongocamp-settings) shows a hint while the stored value is `401`. Set it to `403` to
+  retire both.
 - **`FILTER_TIME_ZONE`**: the zone of dates without one in a filter (default UTC). The module always writes UTC (`Z`).
 - **`IMPORT_MAX_BYTES`**: the size limit of an NDJSON import (`413` above it).
 
+## Updating from 2.0 to 2.2
+
+- **`MongocampSettings` has no plugins card any more** and its `hidePlugins` prop is gone; `useMongocampSystem().getSettings()`
+  and the `ServerPlugins` type are removed. The server dropped its plugin model (extensions are Nitro plugins now), so
+  `/system/settings` holds only the configuration map — which the module never reads there.
+- `FilterTooLongError` is gone: count, export and aggregation send their filter in the request body.
+- An NDJSON or CSV file from `useMongocampExportAll` no longer needs `expected` to be checked; `documents` is the server's
+  own count.
+- The generated client renamed the model `UpdateRequest` to `UpdateManyRequest`, and `Grant.grantType` is an enum
+  (`COLLECTION`, `BUCKET`, `BUCKET_META`).
+- Your stored `AUTH_GRANT_DENIED_STATUS` stays as it was (see above).
+
 ## Still in place
 
-- Filters sent in a URL (aggregation, export, count) are refused by the module above 6 000 encoded characters. The 2.0 server
-  takes longer URLs, but a proxy in front of it may not. The document list sends its filter in the request body.
-- A wildcard on an ObjectId `_id` matches nothing, so `_id` keeps the exact operators only.
-- An equality filter on date-like text cannot match: the value is read as a date.
+- Filters that travel in a URL are capped at 6 000 encoded characters: the bucket file list, and the data table's link to the
+  aggregate page (the filter is in the page's URL). A proxy in front of a server may refuse longer URLs.
+- The data table still strips `password` and `apiKey` from `mc_users` rows. 2.2 leaves out `password` itself, but an
+  administrator's read still contains the API key.
 - The aggregation builder refuses the server's default deny-list up front (`$out`, `$merge`, `$function`, `$accumulator`,
   `$where`, `$currentOp`, `$listSessions`, `$collStats`, `$indexStats`). Joins are allowed; the server checks their grants.
