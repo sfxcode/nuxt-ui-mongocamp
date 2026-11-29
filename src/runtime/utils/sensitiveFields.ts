@@ -1,5 +1,6 @@
-// Fields the data table never shows. MongoCamp's own `mc_users` documents carry the password hash and the API key; an
-// administrator's document read returns both (server 2.0, verified 2026-11-29). Users are managed on the users page
+// Fields the data table never shows. MongoCamp's own `mc_users` documents carry the password hash and the API key. Since
+// server 2.2 the document routes leave out `password` themselves, but an administrator's read still returns `apiKey`
+// (verified 2026-11-29); `password` stays listed so the module does not depend on the server for it. Users are managed on the users page
 // (MongocampUsers), so the table hides the fields and treats the collection as read-only — an edit there would otherwise
 // send the hidden fields back as removed. Pure: no Nuxt/Vue imports.
 

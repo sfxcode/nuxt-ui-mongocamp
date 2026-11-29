@@ -2,7 +2,7 @@
 import { computed, h, ref, resolveComponent, watch } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import { useI18n, useMongocampRoles, useMongocampSystem } from '#imports'
-import type { ServerCluster, ServerPlugins } from '../composables/useMongocampSystem'
+import type { ServerCluster } from '../composables/useMongocampSystem'
 import { grantStatusHint, MASKED_VALUE } from '../utils/configRows'
 import type { ConfigRow } from '../utils/configRows'
 import { useMongocampUi } from '../composables/useMongocampUi'
@@ -14,8 +14,6 @@ const props = withDefaults(defineProps<{
   hideHeading?: boolean
   /** Hide the refresh button. */
   hideRefresh?: boolean
-  /** Hide the plugins card (the plugins request is skipped too). */
-  hidePlugins?: boolean
   /** Hide the cluster card (the cluster request is skipped too). */
   hideCluster?: boolean
   /** Hide the whole configuration section — search, note and table (the configuration request is skipped too). */
@@ -29,7 +27,6 @@ const props = withDefaults(defineProps<{
 }>(), {
   hideHeading: false,
   hideRefresh: false,
-  hidePlugins: false,
   hideCluster: false,
   hideConfigurations: false,
   hideSearch: false,
@@ -39,13 +36,12 @@ const props = withDefaults(defineProps<{
 
 const { t } = useI18n()
 const ui = useMongocampUi()
-const { getSettings, listConfigurations, getCluster } = useMongocampSystem()
+const { listConfigurations, getCluster } = useMongocampSystem()
 const { isAdmin } = useMongocampRoles()
 
 // Read-only on purpose: there is no way to change a setting or stop the server from here, and secret values
 // arrive already masked (see utils/configRows.ts) — nothing here can show or search them.
 const configurations = ref<ConfigRow[]>([])
-const plugins = ref<ServerPlugins | null>(null)
 const cluster = ref<ServerCluster | null>(null)
 const loading = ref(false)
 const loadError = ref<unknown>(null)
@@ -58,19 +54,16 @@ async function fetchSettings() {
   loading.value = true
   loadError.value = null
   try {
-    const [loadedPlugins, rows, loadedCluster] = await Promise.all([
-      props.hidePlugins ? Promise.resolve(null) : getSettings(),
+    const [rows, loadedCluster] = await Promise.all([
       props.hideConfigurations ? Promise.resolve([] as ConfigRow[]) : listConfigurations(),
       // optional context: a failing cluster endpoint must not take the settings page down
       props.hideCluster ? Promise.resolve(null) : getCluster().catch(() => null),
     ])
-    plugins.value = loadedPlugins
     cluster.value = loadedCluster
     configurations.value = rows
   }
   catch (e: unknown) {
     loadError.value = e
-    plugins.value = null
     cluster.value = null
     configurations.value = []
   }
@@ -120,12 +113,6 @@ const columns = computed<TableColumn<ConfigRow>[]>(() => [
       ? h(UBadge, { label: t('nuxtUiMongocamp.settings.restartNeeded'), color: 'warning', variant: ui.value.badge.variant })
       : h('span', { class: 'text-dimmed' }, '—'),
   },
-])
-
-const pluginGroups = computed(() => [
-  { key: 'routes', label: t('nuxtUiMongocamp.settings.routesPlugins'), items: plugins.value?.routesPlugins ?? [] },
-  { key: 'file', label: t('nuxtUiMongocamp.settings.filePlugins'), items: plugins.value?.filePlugins ?? [] },
-  { key: 'ignored', label: t('nuxtUiMongocamp.settings.ignoredPlugins'), items: plugins.value?.ignoredPlugins ?? [] },
 ])
 
 fetchSettings()
@@ -178,42 +165,6 @@ defineExpose({ refresh: fetchSettings })
         :title="t('nuxtUiMongocamp.settings.loadFailedTitle')"
         @retry="fetchSettings"
       />
-
-      <UCard v-if="plugins && !hidePlugins">
-        <template #header>
-          <span class="font-semibold">{{ t('nuxtUiMongocamp.settings.pluginsHeading') }}</span>
-        </template>
-        <div class="grid gap-4 sm:grid-cols-3">
-          <section
-            v-for="group in pluginGroups"
-            :key="group.key"
-            class="flex flex-col gap-1"
-          >
-            <h3 class="text-sm font-semibold">
-              {{ group.label }}
-            </h3>
-            <div
-              v-if="group.items.length"
-              class="flex flex-wrap gap-1"
-            >
-              <UBadge
-                v-for="item in group.items"
-                :key="item"
-                :label="item"
-                color="neutral"
-                :variant="ui.badge.variant"
-                size="sm"
-              />
-            </div>
-            <p
-              v-else
-              class="text-sm text-dimmed"
-            >
-              {{ t('nuxtUiMongocamp.settings.noPlugins') }}
-            </p>
-          </section>
-        </div>
-      </UCard>
 
       <UCard v-if="cluster && !hideCluster">
         <template #header>

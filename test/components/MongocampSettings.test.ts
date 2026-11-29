@@ -28,9 +28,6 @@ const rawConfigurations = [
   { key: 'SERVER_PORT', value: 8080, configType: 'Long', needsRestartForActivation: true, comment: 'http port' },
 ]
 const rawSettings = {
-  routesPlugins: ['mongocamp-routes'],
-  filePlugins: ['local-files'],
-  ignoredPlugins: [],
   configurations: { AUTH_SECRET: SECRETS[0], CONNECTION_PASSWORD: { value: SECRETS[1] } },
 }
 
@@ -84,11 +81,10 @@ describe('MongocampSettings', () => {
       expect(component.find('button[aria-label="Refresh"]').exists()).toBe(true)
     })
 
-    it('hidePlugins hides the plugin card and skips the plugins request', async () => {
-      const component = await mountSettings({ hidePlugins: true })
+    it('never asks GET /system/settings — since server 2.2 it holds only the configuration map with its secrets', async () => {
+      const component = await mountSettings()
 
       expect(mockSettings).not.toHaveBeenCalled()
-      expect(component.text()).not.toContain('mongocamp-routes')
       expect(bodyRows(component)).toHaveLength(6)
     })
 
@@ -98,7 +94,7 @@ describe('MongocampSettings', () => {
       expect(mockListConfigurations).not.toHaveBeenCalled()
       expect(component.find('table').exists()).toBe(false)
       expect(component.find('input').exists()).toBe(false)
-      expect(component.text()).toContain('mongocamp-routes')
+      expect(component.text()).toContain('node-1')
     })
 
     it('shows the cluster members with a coordinator badge', async () => {
@@ -121,7 +117,6 @@ describe('MongocampSettings', () => {
       const component = await mountSettings()
 
       expect(component.text()).not.toContain('node-1')
-      expect(component.text()).toContain('mongocamp-routes')
       expect(bodyRows(component)).toHaveLength(6)
     })
 
@@ -143,7 +138,7 @@ describe('MongocampSettings', () => {
     })
   })
 
-  it('lists the configuration sorted by key, with type and restart flag, and shows the plugin lists', async () => {
+  it('lists the configuration sorted by key, with type and restart flag', async () => {
     const component = await mountSettings()
 
     expect(keys(component)).toEqual(['AUTH_SECRET', 'AUTH_TOKEN', 'CONNECTION_HOST', 'CONNECTION_PASSWORD', 'CONNECTION_USERNAME', 'SERVER_PORT'])
@@ -151,8 +146,6 @@ describe('MongocampSettings', () => {
     expect(port.text()).toContain('8080')
     expect(port.text()).toContain('Long')
     expect(port.text()).toContain('needs restart')
-    expect(component.text()).toContain('mongocamp-routes')
-    expect(component.text()).toContain('local-files')
   })
 
   it('has the page contract of the list components: refresh() and a toolbar slot, also with the reload hidden', async () => {
@@ -211,7 +204,7 @@ describe('MongocampSettings', () => {
     expect(bodyRows(component).find(tr => tr.text().includes('AUTH_TOKEN'))!.text()).toContain('true')
   })
 
-  it('hides every secret: neither the table, the plugin card nor the whole document ever contains one', async () => {
+  it('hides every secret: neither the table nor the whole document ever contains one', async () => {
     const component = await mountSettings()
 
     for (const key of ['AUTH_SECRET', 'CONNECTION_PASSWORD', 'CONNECTION_USERNAME', 'CONNECTION_HOST']) {
@@ -290,8 +283,8 @@ describe('MongocampSettings', () => {
     await component.find('[aria-label="Refresh"]').trigger('click')
     await flushPromises()
 
-    expect(mockSettings).toHaveBeenCalledTimes(2)
     expect(mockListConfigurations).toHaveBeenCalledTimes(2)
+    expect(mockViewCluster).toHaveBeenCalledTimes(2)
   })
 
   it('tells a non-admin it is for administrators, and asks the server nothing', async () => {

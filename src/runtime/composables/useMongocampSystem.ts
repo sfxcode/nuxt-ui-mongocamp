@@ -25,19 +25,13 @@ export interface ServerInfo {
   mongoDbVersionArray: number[]
 }
 
-export interface ServerPlugins {
-  routesPlugins: string[]
-  filePlugins: string[]
-  ignoredPlugins: string[]
-}
-
 /**
  * Read-only wrapper for databaseApi, applicationApi and the cluster view of systemApi. Deliberately read-only —
  * deleteDatabase, shutdown and updateConfiguration are out of scope (cross-cutting, highly
  * destructive) and not exposed. The server's settings and configuration payloads contain real secrets
- * (auth secret, database credentials and host), so the settings methods never hand them out:
- * `getSettings` returns the plugin lists only, and the configuration methods return rows that are
- * already masked (see utils/configRows.ts).
+ * (auth secret, database credentials and host), so the settings methods never hand them out: the
+ * configuration methods return rows that are already masked (see utils/configRows.ts). `GET /system/settings`
+ * is not used at all — since server 2.2 it holds nothing but that configuration map, secrets included.
  */
 export function useMongocampSystem() {
   const { databaseApi, applicationApi, systemApi } = useMongocampClientApi()
@@ -56,16 +50,6 @@ export function useMongocampSystem() {
 
   async function listCollectionsByDatabase(databaseName: string): Promise<string[]> {
     return databaseApi.listCollectionsByDatabase({ databaseName }, withTimeout())
-  }
-
-  // The response also repeats the whole configuration map, secrets included — dropped on purpose.
-  async function getSettings(): Promise<ServerPlugins> {
-    const settings = await applicationApi.settings(withTimeout())
-    return {
-      routesPlugins: settings.routesPlugins ?? [],
-      filePlugins: settings.filePlugins ?? [],
-      ignoredPlugins: settings.ignoredPlugins ?? [],
-    }
   }
 
   async function listConfigurations(): Promise<ConfigRow[]> {
@@ -103,5 +87,5 @@ export function useMongocampSystem() {
     return systemApi.systemCapabilities(withTimeout())
   }
 
-  return { getCluster, getServerInfo, getStats, getCapabilities, listDatabases, getDatabaseInfos, getDatabaseInfo, listCollectionsByDatabase, getSettings, listConfigurations, getConfig }
+  return { getCluster, getServerInfo, getStats, getCapabilities, listDatabases, getDatabaseInfos, getDatabaseInfo, listCollectionsByDatabase, listConfigurations, getConfig }
 }

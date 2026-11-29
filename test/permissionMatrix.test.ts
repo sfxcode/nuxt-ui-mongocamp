@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Grant, Role, UserProfile } from '@sfxcode/nuxt-mongocamp-server'
 import { buildPermissionMatrix, cellCode, cellLetters, collectionsNobodyCan, filterMatrix, hasAnyPermission, matrixToCsvRows, usersWithoutRoles } from '../src/runtime/utils/permissionMatrix'
 
-const grant = (name: string, read: boolean, write = false, administrate = false, grantType = 'COLLECTION'): Grant => ({ name, read, write, administrate, grantType })
+const grant = (name: string, read: boolean, write = false, administrate = false, grantType: Grant['grantType'] = 'COLLECTION'): Grant => ({ name, read, write, administrate, grantType })
 const role = (name: string, grants: Grant[], isAdmin = false): Role => ({ name, isAdmin, collectionGrants: grants })
 const user = (name: string, roles: string[], extra: Partial<UserProfile> = {}): UserProfile => ({ user: name, isAdmin: false, roles, ...extra })
 

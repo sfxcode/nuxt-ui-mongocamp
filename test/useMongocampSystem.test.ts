@@ -93,28 +93,6 @@ describe('scope boundary', () => {
 
 describe('read-only server settings', () => {
   const SECRET = 'jwt-secret-value-0123456789abcdef'
-  const settings = {
-    routesPlugins: ['a', 'b'],
-    filePlugins: ['fs'],
-    ignoredPlugins: [],
-    configurations: { AUTH_SECRET: SECRET, CONNECTION_PASSWORD: { value: 'db-password' } },
-  }
-
-  it('getSettings returns the plugin lists only — the repeated configuration map (with its secrets) is dropped', async () => {
-    mockApplicationApi.settings.mockResolvedValueOnce(settings)
-
-    const result = await useMongocampSystem().getSettings()
-
-    expect(mockApplicationApi.settings).toHaveBeenCalledWith(withAbortSignal())
-    expect(result).toEqual({ routesPlugins: ['a', 'b'], filePlugins: ['fs'], ignoredPlugins: [] })
-    expect(JSON.stringify(result)).not.toContain(SECRET)
-  })
-
-  it('getSettings tolerates missing plugin lists', async () => {
-    mockApplicationApi.settings.mockResolvedValueOnce({ configurations: {} })
-
-    expect(await useMongocampSystem().getSettings()).toEqual({ routesPlugins: [], filePlugins: [], ignoredPlugins: [] })
-  })
 
   it('listConfigurations returns masked rows, with a timeout signal', async () => {
     mockApplicationApi.listConfigurations.mockResolvedValueOnce([
@@ -152,14 +130,14 @@ describe('read-only server settings', () => {
   })
 
   it('never writes: shutdown and updateConfiguration are not even exposed', async () => {
-    mockApplicationApi.settings.mockResolvedValueOnce(settings)
     mockApplicationApi.listConfigurations.mockResolvedValueOnce([])
     const system = useMongocampSystem()
 
-    await system.getSettings()
     await system.listConfigurations()
 
-    expect(Object.keys(system).sort()).toEqual(['getCapabilities', 'getCluster', 'getConfig', 'getDatabaseInfo', 'getDatabaseInfos', 'getServerInfo', 'getSettings', 'getStats', 'listCollectionsByDatabase', 'listConfigurations', 'listDatabases'])
+    expect(Object.keys(system).sort()).toEqual(['getCapabilities', 'getCluster', 'getConfig', 'getDatabaseInfo', 'getDatabaseInfos', 'getServerInfo', 'getStats', 'listCollectionsByDatabase', 'listConfigurations', 'listDatabases'])
+    // GET /system/settings holds nothing but the configuration map with its secrets (server 2.2) — never asked
+    expect(mockApplicationApi.settings).not.toHaveBeenCalled()
     expect(mockApplicationApi.shutdown).not.toHaveBeenCalled()
     expect(mockApplicationApi.updateConfiguration).not.toHaveBeenCalled()
   })
