@@ -33,17 +33,17 @@ export function plainValue(value: unknown): unknown {
   return unwrapExtendedJson(value)
 }
 
-const WRAPPED_AS_TEXT = new Set<PathValueType>(['objectId', 'date', 'long', 'decimal'])
 const NUMERIC = new Set<PathValueType>(['number', 'int', 'long', 'double', 'decimal'])
 
 const EXACT_NUMERIC = new Set<PathValueType>(['int', 'long', 'double', 'decimal'])
 
-// A plain read gives wrapper types as plain text/numbers, so a wrapper type next to its plain form is not a difference. Two
-// EXACT numeric types (both sides read with their types, `extendedJson=canonical`) are: an int 5 and a long 5 differ.
+// Server 2.0 reads (relaxed and canonical) always wrap ids, dates, decimals and date-like text, so text next to an id or a
+// date is a real change of type. Numbers: a relaxed read writes most of them plain, so a plain number next to a wrapped one
+// is not a difference; two EXACT numeric types (both read canonically) are: an int 5 and a long 5 differ.
 function typesAgree(a: PathValueType, b: PathValueType): boolean {
   if (a === b) return true
   if (NUMERIC.has(a) && NUMERIC.has(b)) return !(EXACT_NUMERIC.has(a) && EXACT_NUMERIC.has(b))
-  return (a === 'string' && WRAPPED_AS_TEXT.has(b)) || (b === 'string' && WRAPPED_AS_TEXT.has(a))
+  return false
 }
 
 function leafEqual(a: unknown, b: unknown): boolean {
@@ -86,8 +86,8 @@ export function compareDocuments(left: unknown, right: unknown, options: { maxEn
     }
     const r = plainValue(other.value)
     const equal = leafEqual(l, r)
-    // the same text under another stored type (1 vs "1") is a change; a wrapper vs its plain form is not
-    const typeDiffers = !typesAgree(entry.type, other.type) && String(l) === String(r)
+    // the same value under another stored type (1 vs "1", a date vs date-like text) is a change
+    const typeDiffers = !typesAgree(entry.type, other.type) && (equal || String(l) === String(r))
     rows.push({
       path: entry.path,
       status: equal && !typeDiffers ? 'same' : 'changed',

@@ -19,9 +19,17 @@ describe('compareDocuments', () => {
     expect(compareDocuments({ a: 1, b: 2 }, { b: 2, a: 1 }).counts.same).toBe(2)
   })
 
-  it('compares extended-JSON wrappers as the plain values', () => {
-    const r = compareDocuments({ _id: { $oid: 'a'.repeat(24) }, at: { $date: '2025-01-01T00:00:00Z' } }, { _id: 'a'.repeat(24), at: '2025-01-01T00:00:00.000Z' })
+  it('compares extended-JSON wrappers by their values', () => {
+    const r = compareDocuments({ _id: { $oid: 'a'.repeat(24) }, at: { $date: '2025-01-01T00:00:00Z' } }, { _id: { $oid: 'a'.repeat(24) }, at: { $date: '2025-01-01T00:00:00.000Z' } })
     expect(r.rows.every(x => x.status === 'same')).toBe(true)
+  })
+
+  it('tells date-like text from a date, and a text id from an ObjectId (server 2.0 always wraps them)', () => {
+    const r = compareDocuments(
+      { _id: { $oid: 'a'.repeat(24) }, at: { $date: '2025-01-01T00:00:00Z' } },
+      { _id: 'a'.repeat(24), at: { $string: '2025-01-01T00:00:00Z' } },
+    )
+    expect(r.rows.map(x => [x.path, x.status, x.typeDiffers])).toEqual([['_id', 'changed', true], ['at', 'changed', true]])
   })
 
   it('treats the same instant written differently as equal', () => {
