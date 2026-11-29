@@ -6,6 +6,7 @@ import type { ExportResult } from '../composables/useMongocampExportAll'
 import { formatBytes } from '../utils/formatBytes'
 import type { ExportFormat } from '../utils/exportDocuments'
 import { useMongocampUi } from '../composables/useMongocampUi'
+import { caseInsensitiveFlag } from '../utils/caseInsensitive'
 
 // Exports every document of a collection — or every one a filter matches — as JSON, NDJSON or CSV, not only the page on
 // screen. The server streams the file (no document cap). A dialog without trigger: the parent owns `v-model:open`. It shows
@@ -14,6 +15,8 @@ const props = defineProps<{
   collection: string
   // Lucene filter, sort and fields of the list the user is looking at
   filter?: string
+  // match the case of the filter's wildcards (default: ignore case — `filterCaseInsensitive` is sent, server 2.0)
+  matchCase?: boolean
   sort?: string[]
   projection?: string[]
   // how many documents match, when the parent knows (shown before the export starts)
@@ -70,6 +73,7 @@ async function start() {
       format: format.value,
       extendedJson: exactTypes.value ? 'canonical' : 'relaxed',
       filter: props.filter,
+      filterCaseInsensitive: caseInsensitiveFlag(props.filter, props.matchCase),
       sort: props.sort?.length ? props.sort : undefined,
       projection: props.projection?.length ? props.projection : undefined,
       expected: props.total,

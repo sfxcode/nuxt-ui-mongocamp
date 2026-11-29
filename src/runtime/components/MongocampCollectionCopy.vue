@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n, useMongocampError } from '#imports'
 import { useMongocampCollectionCopy } from '../composables/useMongocampCollectionCopy'
+import { caseInsensitiveFlag } from '../utils/caseInsensitive'
 import type { CopyResult } from '../composables/useMongocampCollectionCopy'
 import { backupName, canCopyCollection, MAX_COLLECTION_NAME_LENGTH, validateTargetName } from '../utils/collectionCopy'
 import { useMongocampUi } from '../composables/useMongocampUi'
@@ -13,6 +14,8 @@ const props = defineProps<{
   source: string
   // copy only the documents this Lucene filter matches
   filter?: string
+  // match the case of the filter's wildcards (default: ignore case — `filterCaseInsensitive` is sent, server 2.0)
+  matchCase?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -49,7 +52,7 @@ watch(isOpen, async (open) => {
   errorText.value = ''
   sourceCount.value = undefined
   countFailed.value = false
-  const [names, count] = await Promise.allSettled([listCollectionNames(), countDocuments(props.source, props.filter)])
+  const [names, count] = await Promise.allSettled([listCollectionNames(), countDocuments(props.source, props.filter, { filterCaseInsensitive: caseInsensitiveFlag(props.filter, props.matchCase) })])
   if (mine !== opened) return
   existing.value = names.status === 'fulfilled' ? names.value : []
   if (count.status === 'fulfilled') sourceCount.value = count.value
@@ -77,7 +80,7 @@ async function start(quick = false) {
   errorText.value = ''
   step.value = 'running'
   try {
-    const common = { source: props.source, filter: props.filter, withIndexes: withIndexes.value }
+    const common = { source: props.source, filter: props.filter, filterCaseInsensitive: caseInsensitiveFlag(props.filter, props.matchCase), withIndexes: withIndexes.value }
     const outcome = quick
       ? await backupCollection({ ...common, onTarget: (name) => { target.value = name } })
       : await copyCollection({ ...common, target: targetName.value })

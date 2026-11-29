@@ -24,6 +24,21 @@ describe('useMongocampBulkByFilter', () => {
     expect(countDocuments).toHaveBeenLastCalledWith({ collectionName: 'people', filter: undefined }, undefined)
   })
 
+  it('passes filterCaseInsensitive and a signal from the options object to every call', async () => {
+    countDocuments.mockResolvedValue({ count: 2 })
+    deleteMany.mockResolvedValue({ deletedCount: 2 })
+    updateMany.mockResolvedValue({ matchedCount: 2, modifiedCount: 2 })
+    const signal = new AbortController().signal
+    const bulk = useMongocampBulkByFilter()
+
+    await bulk.countDocuments('people', 'name:ali*', { filterCaseInsensitive: true, signal })
+    expect(countDocuments).toHaveBeenLastCalledWith({ collectionName: 'people', filter: 'name:ali*', filterCaseInsensitive: true }, { signal })
+    await bulk.deleteByFilter('people', 'name:ali*', { filterCaseInsensitive: true })
+    expect(deleteMany.mock.lastCall![0]).toMatchObject({ filter: 'name:ali*', filterCaseInsensitive: true })
+    await bulk.updateByFilter('people', 'name:ali*', { seen: true }, { filterCaseInsensitive: true })
+    expect(updateMany.mock.lastCall![0]).toMatchObject({ filter: 'name:ali*', filterCaseInsensitive: true })
+  })
+
   it('deletes by the filter with an empty body and no matchAll', async () => {
     deleteMany.mockResolvedValue({ deletedCount: 3 })
     const controller = new AbortController()

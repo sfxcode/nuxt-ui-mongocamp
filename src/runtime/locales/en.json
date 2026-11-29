@@ -774,7 +774,9 @@
       "wordFilter": "Filter",
       "wordSort": "Sort",
       "wordFields": "Fields",
-      "customFilter": "Filter text: {query}"
+      "customFilter": "Filter text: {query}",
+      "matchCase": "Match case",
+      "matchCaseHint": "Off: the search and filter wildcards ignore upper and lower case. On: they match the case exactly, which is faster on large collections."
     },
     "indexes": {
       "columnUsage": "Usage",

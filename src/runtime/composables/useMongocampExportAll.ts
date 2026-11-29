@@ -10,6 +10,8 @@ export interface ExportCollectionOptions {
   format: ExportFormat
   /** Lucene filter: export only the documents that match (the current filter of a table). It travels in the URL: over ~1 800 encoded characters it throws `FilterTooLongError`. */
   filter?: string
+  /** Match the wildcards of `filter` without regard to case (server 2.0 matches them case-sensitively otherwise). */
+  filterCaseInsensitive?: boolean
   sort?: string[]
   /** Limit the fields; for a CSV they are also its columns, in this order (default: the fields of the first 1 000 documents). */
   projection?: string[]
@@ -91,6 +93,7 @@ export function useMongocampExportAll() {
       collectionName: collection,
       format,
       filter: options.filter?.trim() ? options.filter : undefined,
+      filterCaseInsensitive: options.filter?.trim() ? options.filterCaseInsensitive : undefined,
       sort: options.sort?.length ? options.sort : undefined,
       projection,
       limit: options.maxRows,

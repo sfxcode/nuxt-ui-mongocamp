@@ -15,7 +15,7 @@ describe('state ⇄ saved query', () => {
   })
 
   it('saves only what is set and restores the same state', () => {
-    const state: QueryState = { filterGroup: group, lucene: 'name:"Alice"', sort: ['-age'], projection: ['name'] }
+    const state: QueryState = { filterGroup: group, lucene: 'name:"Alice"', sort: ['-age'], projection: ['name'], matchCase: false }
     const saved = toSavedQuery(state)
     expect(saved).toEqual({ filterGroup: group, lucene: 'name:"Alice"', sort: ['-age'], projection: ['name'] })
     expect(fromSavedQuery(saved, types)).toEqual(state)
@@ -28,13 +28,28 @@ describe('state ⇄ saved query', () => {
 
   it('keeps the string of a query saved without a group, and copies instead of sharing', () => {
     const restored = fromSavedQuery({ lucene: 'a:1', sort: ['x'] }, types)
-    expect(restored).toEqual({ filterGroup: { match: 'all', conditions: [] }, lucene: 'a:1', sort: ['x'], projection: [] })
+    expect(restored).toEqual({ filterGroup: { match: 'all', conditions: [] }, lucene: 'a:1', sort: ['x'], projection: [], matchCase: false })
     const source = { filterGroup: group, sort: ['x'] }
     const copy = fromSavedQuery(source, types)
     copy.sort.push('y')
     copy.filterGroup.conditions[0]!.value = 'changed'
     expect(source.sort).toEqual(['x'])
     expect(group.conditions[0]!.value).toBe('Alice')
+  })
+})
+
+describe('match case', () => {
+  it('is saved with a filter and restored', () => {
+    const state: QueryState = { filterGroup: { match: 'all', conditions: [] }, lucene: 'name:Ali*', sort: [], projection: [], matchCase: true }
+    const saved = toSavedQuery(state)
+    expect(saved).toEqual({ lucene: 'name:Ali*', matchCase: true })
+    expect(fromSavedQuery(saved, types).matchCase).toBe(true)
+  })
+
+  it('is not kept without a filter, and is no query on its own', () => {
+    const state: QueryState = { ...emptyQueryState(), sort: ['a'], matchCase: true }
+    expect(toSavedQuery(state)).toEqual({ sort: ['a'] })
+    expect(isEmptyQuery({ ...emptyQueryState(), matchCase: true })).toBe(true)
   })
 })
 

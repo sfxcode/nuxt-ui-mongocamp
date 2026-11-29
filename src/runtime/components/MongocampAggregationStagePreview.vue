@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from '#imports'
 import { useMongocampAggregation } from '../composables/useMongocampAggregation'
+import { caseInsensitiveFlag } from '../utils/caseInsensitive'
 import type { DescribedAggregationError } from '../composables/useMongocampAggregation'
 import { PREVIEW_DEBOUNCE_MS, PREVIEW_LIMIT, pipelineKey } from '../utils/aggregationPreview'
 import type { RequestStage } from '../utils/aggregationPipeline'
@@ -18,6 +19,8 @@ const props = defineProps<{
   stageNumber: number
   // a Lucene filter the server applies first (`aggregate?filter=`)
   filter?: string
+  // match the case of the filter's wildcards (default: ignore case — `filterCaseInsensitive` is sent, server 2.0)
+  matchCase?: boolean
 }>()
 
 const { t } = useI18n()
@@ -44,7 +47,7 @@ async function execute(pipeline: RequestStage[]) {
   loading.value = true
   error.value = null
   try {
-    const result = await runAggregation(props.collectionName, pipeline, { page: 1, rowsPerPage: PREVIEW_LIMIT }, { signal: own.signal, filter: props.filter })
+    const result = await runAggregation(props.collectionName, pipeline, { page: 1, rowsPerPage: PREVIEW_LIMIT }, { signal: own.signal, filter: props.filter, filterCaseInsensitive: caseInsensitiveFlag(props.filter, props.matchCase) })
     if (mine !== run) return
     rows.value = result.rows
   }

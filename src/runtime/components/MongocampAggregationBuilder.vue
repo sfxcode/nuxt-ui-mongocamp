@@ -2,6 +2,7 @@
 import { computed, h, ref, watch } from 'vue'
 import { useI18n } from '#imports'
 import { useMongocampAggregation } from '../composables/useMongocampAggregation'
+import { caseInsensitiveFlag } from '../utils/caseInsensitive'
 import { useMongocampSavedPipelines } from '../composables/useMongocampSavedPipelines'
 import type { AggregationResult, DescribedAggregationError } from '../composables/useMongocampAggregation'
 import {
@@ -26,6 +27,8 @@ const props = defineProps<{
   collectionName: string
   // a Lucene filter (what a table shows): the server applies it as the first `$match` of every run — previews, the result page
   filter?: string
+  // match the case of the filter's wildcards (default: ignore case — `filterCaseInsensitive` is sent, server 2.0)
+  matchCase?: boolean
 }>()
 
 // the filter the runs use; the chip's remove button clears it without touching the prop
@@ -281,7 +284,7 @@ async function execute(pageNumber: number) {
   running.value = true
   runError.value = null
   try {
-    const outcome = await runAggregation(props.collectionName, lastPipeline, { page: pageNumber, rowsPerPage: rowsPerPage.value }, { filter: appliedFilter.value })
+    const outcome = await runAggregation(props.collectionName, lastPipeline, { page: pageNumber, rowsPerPage: rowsPerPage.value }, { filter: appliedFilter.value, filterCaseInsensitive: caseInsensitiveFlag(appliedFilter.value, props.matchCase) })
     if (run !== runCounter) return
     result.value = outcome
     page.value = outcome.page
@@ -643,6 +646,7 @@ const exportMenuItems = computed(() => [
             :pipeline="previewFor(index)"
             :stage-number="index + 1"
             :filter="appliedFilter"
+            :match-case="matchCase"
           />
         </div>
       </div>

@@ -48,6 +48,8 @@ export interface AggregationOptions {
    * with a `FilterTooLongError` instead of becoming an opaque network failure.
    */
   filter?: string
+  /** Match the wildcards of `filter` without regard to case (server 2.0 matches them case-sensitively otherwise). */
+  filterCaseInsensitive?: boolean
   /** Aborting rejects the call (an `AbortError`); the 30 s timeout still applies. */
   signal?: AbortSignal
 }
@@ -105,6 +107,7 @@ export function useMongocampAggregation() {
       rowsPerPage: paging.rowsPerPage,
       page,
       filter: options.filter?.trim() ? options.filter : undefined,
+      filterCaseInsensitive: options.filter?.trim() ? options.filterCaseInsensitive : undefined,
       extendedJson: 'relaxed',
     }, requestInit(AGGREGATE_TIMEOUT_MS, options.signal))
     // read from the response text so integers beyond 2^53 stay exact; they (and the decimal/int wrappers the server

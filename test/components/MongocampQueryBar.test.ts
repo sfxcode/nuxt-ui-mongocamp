@@ -62,6 +62,19 @@ describe('MongocampQueryBar', () => {
     })
   })
 
+  describe('match case', () => {
+    it('toggles matchCase, applies it and shows its state, without recording a query', async () => {
+      const { component, applied, model } = await mountBar({ lucene: 'name:Ali*' })
+      const toggle = component.find('[data-test="match-case"]')
+      expect(toggle.attributes('aria-pressed')).toBe('false')
+      await toggle.trigger('click')
+      await flushPromises()
+      expect(model.value.matchCase).toBe(true)
+      expect(applied.at(-1)?.matchCase).toBe(true)
+      expect(component.find('[data-test="match-case"]').attributes('aria-pressed')).toBe('true')
+    })
+  })
+
   describe('filter chips', () => {
     const group = { match: 'all' as const, conditions: [{ id: 'c1', field: 'name', operator: 'equals' as const, value: 'Alice' }, { id: 'c2', field: 'age', operator: 'gte' as const, value: '18' }] }
 

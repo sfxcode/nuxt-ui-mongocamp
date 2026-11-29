@@ -12,6 +12,11 @@ export interface QueryState {
   /** `['name', '-age']`: a leading `-` is descending (the server's own syntax). */
   sort: string[]
   projection: string[]
+  /**
+   * Match the case of wildcard terms (`name:Ali*`): fast, a prefix can use an index. Off (the default) sends
+   * `filterCaseInsensitive=true` with every wildcard filter, so `ali` also finds `Alice` (server 2.0).
+   */
+  matchCase: boolean
 }
 
 export const MAX_SORT_ENTRIES = 5
@@ -21,7 +26,7 @@ export function emptyGroup(): FilterGroup {
 }
 
 export function emptyQueryState(): QueryState {
-  return { filterGroup: emptyGroup(), lucene: '', sort: [], projection: [] }
+  return { filterGroup: emptyGroup(), lucene: '', sort: [], projection: [], matchCase: false }
 }
 
 export function isEmptyQuery(state: QueryState): boolean {
@@ -35,6 +40,8 @@ export function toSavedQuery(state: QueryState): SavedQuery {
   if (state.lucene !== '') query.lucene = state.lucene
   if (state.sort.length > 0) query.sort = [...state.sort]
   if (state.projection.length > 0) query.projection = [...state.projection]
+  // only worth keeping with a filter it applies to
+  if (state.matchCase && (query.filterGroup || query.lucene)) query.matchCase = true
   return query
 }
 
@@ -45,7 +52,7 @@ export function toSavedQuery(state: QueryState): SavedQuery {
 export function fromSavedQuery(query: SavedQuery, fieldTypes: Record<string, FilterFieldType>): QueryState {
   const filterGroup = query.filterGroup ? { ...query.filterGroup, conditions: query.filterGroup.conditions.map(c => ({ ...c })) } : emptyGroup()
   const lucene = query.filterGroup ? buildFilterQuery(filterGroup, fieldTypes) : (query.lucene ?? '')
-  return { filterGroup, lucene, sort: [...(query.sort ?? [])], projection: [...(query.projection ?? [])] }
+  return { filterGroup, lucene, sort: [...(query.sort ?? [])], projection: [...(query.projection ?? [])], matchCase: query.matchCase === true }
 }
 
 export function parseSortEntry(entry: string): { field: string, desc: boolean } {

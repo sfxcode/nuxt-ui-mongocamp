@@ -9,6 +9,8 @@ const PAGE_TIMEOUT_MS = 60_000
 export interface FetchAllDocumentsOptions<T> extends FetchAllOptions<T> {
   /** Lucene filter, as for the document list. */
   filter?: string
+  /** Match the wildcards of `filter` without regard to case (server 2.0 matches them case-sensitively otherwise). */
+  filterCaseInsensitive?: boolean
   /** Sort keys as the document list takes them (`['name', '-age']`). Without one the server's natural order is used. */
   sort?: string[]
   /** Fields to return; `['_id']` is the cheap way to collect ids. */
@@ -42,9 +44,9 @@ export function useMongocampFetchAll() {
   const { documentApi, fileApi } = useMongocampClientApi()
 
   async function fetchAllDocuments<T = Record<string, unknown>>(collectionName: string, options: FetchAllDocumentsOptions<T> = {}): Promise<FetchAllResult<T>> {
-    const { filter, sort, projection, ...paging } = options
+    const { filter, filterCaseInsensitive, sort, projection, ...paging } = options
     return fetchAllPages<T>(async (page, pageSize) => {
-      const response = await documentApi.searchDocumentsRaw({ collectionName, searchRequest: { filter, sort, projection }, page, rowsPerPage: pageSize, extendedJson: 'relaxed' }, requestInit(options.signal))
+      const response = await documentApi.searchDocumentsRaw({ collectionName, searchRequest: { filter, sort, projection }, page, rowsPerPage: pageSize, extendedJson: 'relaxed', filterCaseInsensitive }, requestInit(options.signal))
       return { rows: await readJsonKeepingLongs<T[]>(response), total: headerNumber(response.raw?.headers, 'x-pagination-count-rows') }
     }, paging)
   }

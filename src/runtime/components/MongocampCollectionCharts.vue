@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from '#imports'
 import { useMongocampAggregation } from '../composables/useMongocampAggregation'
+import { caseInsensitiveFlag } from '../utils/caseInsensitive'
 import type { DescribedAggregationError } from '../composables/useMongocampAggregation'
 import type { ValueKind } from '../utils/analyzeSamples'
 import type { DateUnit } from '../utils/aggregationTemplates'
@@ -25,6 +26,8 @@ const props = withDefaults(defineProps<{
   buckets?: number
   // a Lucene filter (what a table shows): only the matching documents are charted; the kind is still detected from the whole collection
   filter?: string
+  // match the case of the filter's wildcards (default: ignore case — `filterCaseInsensitive` is sent, server 2.0)
+  matchCase?: boolean
 }>(), {
   kind: undefined,
   top: DEFAULT_TOP,
@@ -83,7 +86,7 @@ async function load() {
       status.value = 'invalid'
       return
     }
-    const result = await runAggregation(props.collectionName, request.pipeline, { page: 1, rowsPerPage: request.rowsPerPage }, { signal: own.signal, filter: props.filter })
+    const result = await runAggregation(props.collectionName, request.pipeline, { page: 1, rowsPerPage: request.rowsPerPage }, { signal: own.signal, filter: props.filter, filterCaseInsensitive: caseInsensitiveFlag(props.filter, props.matchCase) })
     if (mine !== run) return
     points.value = rowsToPoints(chartKind, result.rows, t('nuxtUiMongocamp.charts.noneLabel'))
     total.value = result.total

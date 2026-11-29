@@ -7,6 +7,8 @@ export interface CopyOptions {
   target: string
   /** Lucene filter: copy only the documents that match. */
   filter?: string
+  /** Match the wildcards of `filter` without regard to case (server 2.0 matches them case-sensitively otherwise). */
+  filterCaseInsensitive?: boolean
   /** Create the same indexes on the new collection (the server reproduces them from the real index specifications). */
   withIndexes?: boolean
   signal?: AbortSignal
@@ -59,11 +61,13 @@ export function useMongocampCollectionCopy() {
   }
 
   async function copyCollection(options: CopyOptions): Promise<CopyResult> {
-    const { source, target, filter, withIndexes, signal } = options
+    const { source, target, filter, filterCaseInsensitive, withIndexes, signal } = options
+    const lucene = filter?.trim() ? filter : undefined
     try {
       const response = await collectionApi.copyCollection({
         collectionName: source,
-        copyRequest: { target, filter: filter?.trim() ? filter : undefined, withIndexes: withIndexes ?? false },
+        copyRequest: { target, filter: lucene, withIndexes: withIndexes ?? false },
+        filterCaseInsensitive: lucene ? filterCaseInsensitive : undefined,
       }, signal ? { signal } : undefined)
       return { target: response.name, count: response.count, indexes: response.indexes }
     }

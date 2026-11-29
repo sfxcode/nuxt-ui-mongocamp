@@ -35,6 +35,7 @@ import MongocampExportAll from './MongocampExportAll.vue'
 import MongocampCollectionCharts from './MongocampCollectionCharts.vue'
 import { isFilterTooLong } from '../utils/requestLimits'
 import { idOf, isStringWrapper, isTextValue, leafWrapperText } from '../utils/relaxedValues'
+import { caseInsensitiveFlag } from '../utils/caseInsensitive'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
@@ -507,6 +508,12 @@ function openDetail(value: unknown) {
   detailOpen.value = true
 }
 
+// server 2.0 matches wildcards case-sensitively; unless the user asked to match case, every wildcard filter (the quick
+// search always is one) is sent with `filterCaseInsensitive=true`
+function insensitiveFor(filter: string | undefined): true | undefined {
+  return caseInsensitiveFlag(filter, query.value.matchCase)
+}
+
 // the quick search box and the filter builder both narrow the result, so they combine with AND
 function buildLuceneFilter(term: string): string | undefined {
   const trimmed = term.trim()
@@ -664,7 +671,8 @@ const bulkEditOpen = ref(false)
 // request each (server 1.7.0), so there is no cap and no id snapshot; the count is read once when the selection is made and
 // compared with what the server reports afterwards.
 const { countDocuments, deleteByFilter, updateByFilter } = useMongocampBulkByFilter()
-const matching = ref<{ filter: string | undefined, count: number } | null>(null)
+// what "select all matching" counted, with the case rule it was counted under, so a delete/edit touches the same documents
+const matching = ref<{ filter: string | undefined, count: number, insensitive: true | undefined } | null>(null)
 const counting = ref(false)
 const bulkNote = ref('')
 // what a bulk action works on: the ticked rows (never listed while "all matching" is on — the filter is the selection)
@@ -682,8 +690,9 @@ async function collectMatching() {
   const filter = buildLuceneFilter(filterText.value)
   counting.value = true
   try {
-    const count = await countDocuments(props.collectionName, filter)
-    matching.value = { filter, count }
+    const insensitive = insensitiveFor(filter)
+    const count = await countDocuments(props.collectionName, filter, { filterCaseInsensitive: insensitive })
+    matching.value = { filter, count, insensitive }
     rowSelection.value = {}
     if (count !== total.value) bulkNote.value = t('nuxtUiMongocamp.bulk.matchingDrift', { counted: count, reported: total.value })
   }
@@ -733,8 +742,8 @@ async function handleBulkDelete() {
   bulkError.value = ''
   try {
     if (matching.value) {
-      const { filter, count } = matching.value
-      const deleted = await deleteByFilter(props.collectionName, filter)
+      const { filter, count, insensitive } = matching.value
+      const deleted = await deleteByFilter(props.collectionName, filter, { filterCaseInsensitive: insensitive })
       clearMatching()
       await fetchDocuments()
       emit('changed')
@@ -799,8 +808,8 @@ async function handleBulkEdit(edit: { field: string, value: unknown, bson?: Bson
   const document = { [edit.field]: value } as unknown as { [key: string]: string }
   try {
     if (matching.value) {
-      const { filter, count } = matching.value
-      const { modified } = await updateByFilter(props.collectionName, filter, document)
+      const { filter, count, insensitive } = matching.value
+      const { modified } = await updateByFilter(props.collectionName, filter, document, { filterCaseInsensitive: insensitive })
       clearMatching()
       await fetchDocuments()
       emit('changed')
@@ -851,6 +860,7 @@ async function fetchDocuments() {
     const res = await documentApi.searchDocumentsRaw({
       collectionName: props.collectionName,
       extendedJson: 'relaxed',
+      filterCaseInsensitive: insensitiveFor(filter),
       rowsPerPage: pagination.value.pageSize,
       page: pagination.value.pageIndex,
       searchRequest: {
@@ -1156,7 +1166,7 @@ defineExpose({ refresh: init })
           icon="i-lucide-sigma"
           v-bind="ui.iconButton"
           :disabled="chartFilterTooLong"
-          :to="{ path: `${aggregatePath}/${collectionName}/aggregate`, query: chartFilter ? { filter: chartFilter } : {} }"
+          :to="{ path: `${aggregatePath}/${collectionName}/aggregate`, query: chartFilter ? { filter: chartFilter, ...(query.matchCase ? { matchCase: 'true' } : {}) } : {} }"
           :aria-label="t('nuxtUiMongocamp.collectionData.aggregateTooltip')"
           data-test="aggregate-link"
         />
@@ -1279,6 +1289,7 @@ defineExpose({ refresh: init })
       v-model:open="exportAllOpen"
       :collection="collectionName"
       :filter="buildLuceneFilter(filterText)"
+      :match-case="query.matchCase"
       :sort="sortingToMongoSort(sorting)"
       :projection="activeProjection"
       :total="total"
@@ -1318,6 +1329,7 @@ defineExpose({ refresh: init })
             :collection-name="collectionName"
             :field="chartField"
             :filter="chartFilter"
+            :match-case="query.matchCase"
           />
         </div>
       </template>

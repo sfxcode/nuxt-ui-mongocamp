@@ -51,6 +51,11 @@ function commit(next: QueryState, options: { remember?: boolean } = {}) {
   if (options.remember !== false && !isEmptyQuery(next)) record(toSavedQuery(next))
 }
 
+// changes how the server matches wildcards (server 2.0), so the list is loaded again; not a query of its own for the history
+function toggleMatchCase() {
+  commit({ ...model.value, matchCase: !model.value.matchCase }, { remember: false })
+}
+
 function onBuilderApply(lucene: string) {
   commit({ ...model.value, filterGroup: cloneGroup(draft.value), lucene })
 }
@@ -158,6 +163,18 @@ function saveCurrent() {
           @click="filtersOpen = !filtersOpen"
         />
       </UChip>
+
+      <UButton
+        icon="i-lucide-case-sensitive"
+        color="neutral"
+        :variant="model.matchCase ? 'subtle' : 'ghost'"
+        :size="ui.controlSize"
+        :aria-pressed="model.matchCase"
+        :aria-label="t('nuxtUiMongocamp.queryBar.matchCase')"
+        :title="t('nuxtUiMongocamp.queryBar.matchCaseHint')"
+        data-test="match-case"
+        @click="toggleMatchCase"
+      />
 
       <UPopover>
         <UChip

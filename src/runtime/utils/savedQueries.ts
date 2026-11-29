@@ -9,6 +9,8 @@ export interface SavedQuery {
   lucene?: string
   sort?: string[]
   projection?: string[]
+  /** The filter's wildcards match case exactly (see `QueryState.matchCase`); absent = case-insensitive. */
+  matchCase?: true
 }
 
 export interface SavedQueryEntry {
@@ -84,6 +86,8 @@ export function sanitizeQuery(value: unknown): SavedQuery | undefined {
   if (sort) query.sort = sort
   const projection = sanitizeStrings(value.projection, MAX_FIELDS)
   if (projection) query.projection = projection
+  // a flag on its own is no query
+  if (Object.keys(query).length > 0 && value.matchCase === true) query.matchCase = true
   return Object.keys(query).length > 0 ? query : undefined
 }
 

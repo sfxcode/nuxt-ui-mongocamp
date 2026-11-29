@@ -774,7 +774,9 @@
       "wordFilter": "Filter",
       "wordSort": "Sortierung",
       "wordFields": "Felder",
-      "customFilter": "Filtertext: {query}"
+      "customFilter": "Filtertext: {query}",
+      "matchCase": "Groß-/Kleinschreibung beachten",
+      "matchCaseHint": "Aus: Suche und Platzhalter im Filter ignorieren Groß- und Kleinschreibung. An: sie müssen genau passen, was bei großen Collections schneller ist."
     },
     "indexes": {
       "columnUsage": "Nutzung",

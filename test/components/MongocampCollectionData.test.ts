@@ -95,8 +95,8 @@ mockNuxtImport('useMongocampApi', () => {
     documentApi: {
       listDocumentsRaw: mockListDocumentsRaw,
       // the table POSTs the search; the assertions keep reading the flat `{ filter, sort, projection, page }` shape
-      searchDocumentsRaw: (request: { collectionName: string, searchRequest: object, page?: number, rowsPerPage?: number, extendedJson?: string }, init?: unknown) =>
-        (init === undefined ? mockListDocumentsRaw : (r: object) => mockListDocumentsRaw(r, init))({ collectionName: request.collectionName, ...request.searchRequest, page: request.page, rowsPerPage: request.rowsPerPage, extendedJson: request.extendedJson }),
+      searchDocumentsRaw: (request: { collectionName: string, searchRequest: object, page?: number, rowsPerPage?: number, extendedJson?: string, filterCaseInsensitive?: boolean }, init?: unknown) =>
+        (init === undefined ? mockListDocumentsRaw : (r: object) => mockListDocumentsRaw(r, init))({ collectionName: request.collectionName, ...request.searchRequest, page: request.page, rowsPerPage: request.rowsPerPage, extendedJson: request.extendedJson, ...(request.filterCaseInsensitive ? { filterCaseInsensitive: true } : {}) }),
       getDocumentRaw: mockGetDocumentRaw,
       insert: mockInsert,
       update: mockUpdate,
@@ -546,6 +546,19 @@ describe('MongocampCollectionData', () => {
       component.findComponent(MongocampQueryBar).vm.$emit('apply', stateWith(patch))
       await wait()
     }
+
+    it('matches wildcard filters case-insensitively unless Match case is on, and never flags an exact filter', async () => {
+      const component = await mountRows()
+      mockListDocumentsRaw.mockClear()
+      await apply(component, { lucene: 'name:ali*' })
+      expect(mockListDocumentsRaw.mock.lastCall![0]).toMatchObject({ filter: 'name:ali*', filterCaseInsensitive: true })
+
+      await apply(component, { lucene: 'name:ali*', matchCase: true })
+      expect(mockListDocumentsRaw.mock.lastCall![0].filterCaseInsensitive).toBeUndefined()
+
+      await apply(component, { lucene: 'name:"Alice"' })
+      expect(mockListDocumentsRaw.mock.lastCall![0].filterCaseInsensitive).toBeUndefined()
+    })
 
     it('sends the sort the bar applied and goes back to page 1', async () => {
       const component = await mountRows()
