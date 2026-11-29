@@ -37,6 +37,7 @@ import { isFilterTooLong } from '../utils/requestLimits'
 import { idOf, isStringWrapper, isTextValue, leafWrapperText } from '../utils/relaxedValues'
 import { caseInsensitiveFlag } from '../utils/caseInsensitive'
 import { ignoringNotFound, isNotFound } from '../utils/serverError'
+import { cursorFor, emptyCursorMemory, rememberNext, stableSort } from '../utils/cursorPaging'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
@@ -852,6 +853,9 @@ async function handleBulkEdit(edit: { field: string, value: unknown, bson?: Bson
 const projectableKeys = computed(() => dataColumnKeys.value.filter(k => k !== '_id'))
 const activeProjection = computed(() => (columns.value.length === 0 ? [] : usableProjection(query.value.projection, projectableKeys.value)))
 
+// the cursors of the pages reached with "next" (server 2.0): those pages load by cursor, a jump uses the page number
+let cursorMemory = emptyCursorMemory()
+
 async function fetchDocuments() {
   loading.value = true
   loadError.value = null
@@ -860,22 +864,27 @@ async function fetchDocuments() {
   clearMatching()
   filterRejected.value = false
   const filter = buildLuceneFilter(filterText.value)
+  // a total order (the sort, then `_id`), so pages loaded by cursor and by number agree
+  const sort = stableSort(sorting.value.length ? sortingToMongoSort(sorting.value) : undefined)
+  // only the fields asked for are loaded (the server always adds `_id`); never an empty list, which is a 500
+  const projection = activeProjection.value.length > 0 ? activeProjection.value : undefined
+  const insensitive = insensitiveFor(filter)
+  const page = pagination.value.pageIndex
+  const listKey = JSON.stringify([props.collectionName, filter, sort, projection, pagination.value.pageSize, insensitive])
+  const after = cursorFor(cursorMemory, listKey, page)
   try {
     // POST, so a long filter is no URL (a proxy in front of the server may limit the URL). Relaxed Extended JSON — the server's
     // default, asked for by name: ids `{ $oid }`, dates `{ $date }`, long > 2^53, decimals and date-looking text wrapped.
     const res = await documentApi.searchDocumentsRaw({
       collectionName: props.collectionName,
       extendedJson: 'relaxed',
-      filterCaseInsensitive: insensitiveFor(filter),
+      filterCaseInsensitive: insensitive,
       rowsPerPage: pagination.value.pageSize,
-      page: pagination.value.pageIndex,
-      searchRequest: {
-        filter,
-        sort: sorting.value.length ? sortingToMongoSort(sorting.value) : undefined,
-        // only the fields asked for are loaded (the server always adds `_id`); never an empty list, which is a 500
-        projection: activeProjection.value.length > 0 ? activeProjection.value : undefined,
-      },
+      // `after` and `page` together are a 400
+      ...(after !== undefined ? { after } : { page }),
+      searchRequest: { filter, sort, projection },
     })
+    cursorMemory = rememberNext(cursorMemory, listKey, page, res.raw.headers.get('x-pagination-next') || undefined)
     total.value = +(res.raw.headers.get('x-pagination-count-rows') ?? 0)
     // read from the response text: the generated client's JSON.parse would round integers beyond 2^53
     const rows = await readJsonKeepingLongs<Row[]>(res)

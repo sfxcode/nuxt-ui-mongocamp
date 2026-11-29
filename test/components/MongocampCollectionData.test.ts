@@ -95,8 +95,8 @@ mockNuxtImport('useMongocampApi', () => {
     documentApi: {
       listDocumentsRaw: mockListDocumentsRaw,
       // the table POSTs the search; the assertions keep reading the flat `{ filter, sort, projection, page }` shape
-      searchDocumentsRaw: (request: { collectionName: string, searchRequest: object, page?: number, rowsPerPage?: number, extendedJson?: string, filterCaseInsensitive?: boolean }, init?: unknown) =>
-        (init === undefined ? mockListDocumentsRaw : (r: object) => mockListDocumentsRaw(r, init))({ collectionName: request.collectionName, ...request.searchRequest, page: request.page, rowsPerPage: request.rowsPerPage, extendedJson: request.extendedJson, ...(request.filterCaseInsensitive ? { filterCaseInsensitive: true } : {}) }),
+      searchDocumentsRaw: (request: { collectionName: string, searchRequest: object, page?: number, after?: string, rowsPerPage?: number, extendedJson?: string, filterCaseInsensitive?: boolean }, init?: unknown) =>
+        (init === undefined ? mockListDocumentsRaw : (r: object) => mockListDocumentsRaw(r, init))({ collectionName: request.collectionName, ...request.searchRequest, page: request.page, ...(request.after !== undefined ? { after: request.after } : {}), rowsPerPage: request.rowsPerPage, extendedJson: request.extendedJson, ...(request.filterCaseInsensitive ? { filterCaseInsensitive: true } : {}) }),
       getDocumentRaw: mockGetDocumentRaw,
       insert: mockInsert,
       update: mockUpdate,
@@ -565,7 +565,7 @@ describe('MongocampCollectionData', () => {
       mockListDocumentsRaw.mockClear()
       await apply(component, { sort: ['-age'] })
       expect(mockListDocumentsRaw).toHaveBeenCalledTimes(1)
-      expect(mockListDocumentsRaw.mock.calls[0]![0]).toMatchObject({ sort: ['-age'], page: 1 })
+      expect(mockListDocumentsRaw.mock.calls[0]![0]).toMatchObject({ sort: ['-age', '_id'], after: '' })
     })
 
     it('loads only the chosen fields and hides the others, but never sends an empty projection', async () => {
@@ -811,7 +811,7 @@ describe('MongocampCollectionData', () => {
     it('restores a remembered sort and ignores a malformed entry', async () => {
       localStorage.setItem('nuxt-ui-mongocamp:collectionData:customers', JSON.stringify({ v: 1, data: { pageSize: 50, sort: [{ id: 'name', desc: true }, 7, { id: '' }] } }))
       await mountData()
-      expect(mockListDocumentsRaw.mock.calls[0]![0]).toMatchObject({ rowsPerPage: 50, sort: ['-name'] })
+      expect(mockListDocumentsRaw.mock.calls[0]![0]).toMatchObject({ rowsPerPage: 50, sort: ['-name', '_id'] })
     })
 
     it('restores hidden columns', async () => {
@@ -826,7 +826,7 @@ describe('MongocampCollectionData', () => {
     it('falls back to the defaults for an unusable page size or corrupt JSON', async () => {
       localStorage.setItem('nuxt-ui-mongocamp:collectionData:customers', JSON.stringify({ v: 1, data: { pageSize: 7, sort: 'x', hidden: 3 } }))
       await mountData()
-      expect(mockListDocumentsRaw.mock.calls[0]![0]).toMatchObject({ rowsPerPage: 20, sort: undefined })
+      expect(mockListDocumentsRaw.mock.calls[0]![0]).toMatchObject({ rowsPerPage: 20, sort: ['_id'] })
 
       localStorage.setItem('nuxt-ui-mongocamp:collectionData:customers', '{not json')
       mockListDocumentsRaw.mockClear()
@@ -866,9 +866,12 @@ describe('MongocampCollectionData', () => {
     expect(mockListDocumentsRaw).toHaveBeenCalledWith({
       collectionName: 'customers',
       rowsPerPage: 20,
-      page: 1,
-      sort: undefined,
+      // page 1 by cursor (server 2.0): `after` empty, no page number
+      after: '',
+      page: undefined,
+      sort: ['_id'],
       filter: undefined,
+      projection: undefined,
       // the server's default, asked for by name
       extendedJson: 'relaxed',
     })
@@ -950,7 +953,7 @@ describe('MongocampCollectionData', () => {
 
     const lastCallArgs = mockListDocumentsRaw.mock.calls.at(-1)![0]
     expect(lastCallArgs.rowsPerPage).toBe(50)
-    expect(lastCallArgs.page).toBe(1)
+    expect(lastCallArgs.after).toBe('') // page 1, by cursor
   })
 
   it('debounces the filter input and re-fetches page 1 with a Lucene filter over string columns', async () => {
@@ -967,7 +970,7 @@ describe('MongocampCollectionData', () => {
 
     expect(mockListDocumentsRaw).toHaveBeenCalledTimes(2)
     const secondCallArgs = mockListDocumentsRaw.mock.calls[1]![0]
-    expect(secondCallArgs.page).toBe(1)
+    expect(secondCallArgs.after).toBe('') // page 1, by cursor
     expect(secondCallArgs.filter).toContain('ali')
   })
 
@@ -985,7 +988,8 @@ describe('MongocampCollectionData', () => {
     await wait()
 
     const lastCallArgs = mockListDocumentsRaw.mock.calls.at(-1)![0]
-    expect(lastCallArgs.sort).toEqual(['name'])
+    // the sort, then `_id`: a total order, so cursor and page-number pages agree
+    expect(lastCallArgs.sort).toEqual(['name', '_id'])
   })
 
   it('re-fetches the requested page when pagination changes', async () => {
@@ -1006,6 +1010,54 @@ describe('MongocampCollectionData', () => {
 
     const lastCallArgs = mockListDocumentsRaw.mock.calls.at(-1)![0]
     expect(lastCallArgs.page).toBe(2)
+  })
+
+  describe('paging by cursor (server 2.0)', () => {
+    const page = (n: number, next?: string) => ({
+      raw: { headers: { get: (name: string) => (name === 'x-pagination-count-rows' ? '100' : name === 'x-pagination-next' ? (next ?? null) : null) } },
+      value: () => Promise.resolve(Array.from({ length: 20 }, (_, i) => ({ _id: `p${n}-${i}`, name: `Row ${n}.${i}` }))),
+    })
+    const clickPage = async (component: { findAll: (selector: string) => Array<{ text: () => string, trigger: (event: string) => Promise<void> }> }, label: string) => {
+      await component.findAll('button').find(b => b.text().trim() === label)?.trigger('click')
+      await wait()
+    }
+
+    it('steps forward and back by cursor and jumps to an unvisited page by its number', async () => {
+      mockListDocumentsRaw.mockResolvedValueOnce(page(1, 'c2'))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).toMatchObject({ after: '', page: undefined })
+
+      mockListDocumentsRaw.mockResolvedValueOnce(page(2, 'c3'))
+      await clickPage(component, '2')
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).toMatchObject({ after: 'c2', page: undefined })
+
+      mockListDocumentsRaw.mockResolvedValueOnce(page(1, 'c2'))
+      await clickPage(component, '1')
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).toMatchObject({ after: '' })
+
+      mockListDocumentsRaw.mockResolvedValueOnce(page(5))
+      await clickPage(component, '5')
+      const jump = mockListDocumentsRaw.mock.calls.at(-1)![0]
+      expect(jump.page).toBe(5)
+      expect(jump.after).toBeUndefined()
+    })
+
+    it('forgets the cursors when the list changes (sort, filter, page size)', async () => {
+      mockListDocumentsRaw.mockResolvedValueOnce(page(1, 'c2'))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+
+      // another sort: page 1 again, and its next cursor is not known yet when page 2 is asked without one
+      mockListDocumentsRaw.mockResolvedValueOnce(page(1))
+      component.findComponent(MongocampQueryBar).vm.$emit('apply', { filterGroup: { match: 'all', conditions: [] }, lucene: '', sort: ['-name'], projection: [], matchCase: false })
+      await wait()
+      mockListDocumentsRaw.mockResolvedValueOnce(page(2))
+      await clickPage(component, '2')
+      const second = mockListDocumentsRaw.mock.calls.at(-1)![0]
+      expect(second.page).toBe(2)
+      expect(second.after).toBeUndefined()
+    })
   })
 
   describe('insert', () => {
@@ -1755,7 +1807,7 @@ describe('MongocampCollectionData', () => {
 
       const lastCall = mockListDocumentsRaw.mock.calls.at(-1)![0]
       expect(lastCall.filter).toBe('name:*ali*')
-      expect(lastCall.page).toBe(1)
+      expect(lastCall.after).toBe('') // page 1, by cursor
       expect(component.text()).toContain('name contains ali')
     })
 
@@ -1869,7 +1921,7 @@ describe('MongocampCollectionData', () => {
         expect(component.text()).not.toContain('The filter could not be applied')
         expect(component.text()).not.toContain('name contains ali')
         const reload = mockListDocumentsRaw.mock.calls.at(-1)![0]
-        expect(reload.page).toBe(1)
+        expect(reload.after).toBe('') // page 1, by cursor
         expect(reload.filter).toBeUndefined()
         expect(reload.rowsPerPage).toBe(20)
       })
