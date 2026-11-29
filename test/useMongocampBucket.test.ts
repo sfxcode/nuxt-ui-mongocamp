@@ -198,11 +198,11 @@ describe('listFiles', () => {
     mockFileApi.listFilesRaw.mockResolvedValueOnce(mockRawResponse(files, '7'))
 
     const { listFiles } = useMongocampBucket()
-    const result = await listFiles('test_images', { filter: 'filename:*.png', sort: '-uploadDate', projection: 'filename', page: 2, rowsPerPage: 10 })
+    const result = await listFiles('test_images', { filter: '{"filename":{"$regex":"\\\\.png$"}}', sort: '-uploadDate', projection: 'filename', page: 2, rowsPerPage: 10 })
 
     expect(mockFileApi.listFilesRaw).toHaveBeenCalledWith({
       bucketName: 'test_images',
-      filter: 'filename:*.png',
+      filter: '{"filename":{"$regex":"\\\\.png$"}}',
       sort: '-uploadDate',
       projection: 'filename',
       page: 2,

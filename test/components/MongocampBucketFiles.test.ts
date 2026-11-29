@@ -71,6 +71,21 @@ describe('metadata cell', () => {
   })
 })
 
+describe('filename search', () => {
+  it('filters with a MongoDB query on the file name (the file list ignores Lucene)', async () => {
+    const component = await mountFiles()
+    mockListFilesRaw.mockClear()
+    const input = component.find('input[placeholder]')
+    await input.setValue('a.png')
+    await input.trigger('input')
+    await wait(400)
+
+    const request = mockListFilesRaw.mock.lastCall![0] as { filter?: string, page?: number }
+    expect(JSON.parse(request.filter!)).toEqual({ filename: { $regex: 'a\\.png', $options: 'i' } })
+    expect(request.page).toBe(1)
+  })
+})
+
 describe('bucket distribution', () => {
   it('hideRefresh removes the reload button; the toolbar slot and refresh() are there for the page', async () => {
     const exposed: { current: { refresh?: () => unknown } | null } = { current: null }

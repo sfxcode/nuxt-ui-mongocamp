@@ -18,6 +18,7 @@ export interface FetchAllDocumentsOptions<T> extends FetchAllOptions<T> {
 }
 
 export interface FetchAllFilesOptions<T> extends FetchAllOptions<T> {
+  /** A MongoDB query as JSON text (not Lucene — the file list ignores Lucene), e.g. from `filenameFilter`. */
   filter?: string
   sort?: string
   projection?: string

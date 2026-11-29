@@ -9,7 +9,7 @@ import { useMongocampBucket } from '../composables/useMongocampBucket'
 import { useMongocampFieldTypes } from '../composables/useMongocampFieldTypes'
 import { useMongocampPermissions } from '../composables/useMongocampPermissions'
 import MongocampCollectionCharts from './MongocampCollectionCharts.vue'
-import { useMongocampQuery } from '../composables/useMongocampQuery'
+import { filenameFilter } from '../utils/fileFilter'
 import { parseMetadataJson } from '../utils/filePreview'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
@@ -37,7 +37,6 @@ const {
   uploading,
   fileActionInFlight,
 } = useMongocampBucket()
-const { like } = useMongocampQuery()
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
 
@@ -342,9 +341,9 @@ const sorting = ref<SortEntry[]>([])
 const isInitializing = ref(false)
 let filterTimer: ReturnType<typeof setTimeout> | undefined
 
-function buildLuceneFilter(term: string): string | undefined {
-  const trimmed = term.trim()
-  return trimmed ? like('filename', trimmed) : undefined
+// the file list takes a MongoDB query, not Lucene: the name contains the typed text, case-insensitive
+function buildFileFilter(term: string): string | undefined {
+  return filenameFilter(term)
 }
 
 function onFilterInput() {
@@ -371,7 +370,7 @@ async function fetchFiles() {
       rowsPerPage: pagination.value.pageSize,
       page: pagination.value.pageIndex,
       sort: sorting.value.length ? sortingToMongoSort(sorting.value).join(',') : undefined,
-      filter: buildLuceneFilter(filterText.value),
+      filter: buildFileFilter(filterText.value),
     })
     total.value = result.total
     files.value = result.files

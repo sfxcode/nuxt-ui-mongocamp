@@ -5,6 +5,10 @@ import { BUCKET_COLLECTION_SUFFIX } from '../utils/collectionProtection'
 import { isFilterTooLong, MAX_ENCODED_FILTER_LENGTH } from '../utils/requestLimits'
 
 export interface ListFilesOptions {
+  /**
+   * A MongoDB query as JSON text (`{"filename":{"$regex":"png","$options":"i"}}`, see `filenameFilter`) — **not Lucene**: the
+   * file list ignores a Lucene string and returns every file.
+   */
   filter?: string
   sort?: string
   projection?: string

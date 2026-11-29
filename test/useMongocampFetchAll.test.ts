@@ -111,11 +111,11 @@ describe('fetchAllFiles', () => {
       return apiResponse(Array.from({ length: Math.max(0, Math.min(rowsPerPage, 12 - start)) }, (_, i) => ({ _id: `f${start + i}`, filename: `f${start + i}.txt` })), 12)
     })
 
-    const result = await useMongocampFetchAll().fetchAllFiles('images', { pageSize: 5, filter: 'filename:*.png', sort: '-uploadDate', projection: 'filename' })
+    const result = await useMongocampFetchAll().fetchAllFiles('images', { pageSize: 5, filter: '{"filename":{"$regex":"\\\\.png$"}}', sort: '-uploadDate', projection: 'filename' })
 
     expect(result.rows).toHaveLength(12)
     expect(mockFileApi.listFilesRaw).toHaveBeenCalledWith(
-      { bucketName: 'images', filter: 'filename:*.png', sort: '-uploadDate', projection: 'filename', page: 1, rowsPerPage: 5 },
+      { bucketName: 'images', filter: '{"filename":{"$regex":"\\\\.png$"}}', sort: '-uploadDate', projection: 'filename', page: 1, rowsPerPage: 5 },
       { signal: expect.any(AbortSignal) },
     )
     expect(mockFileApi.listFilesRaw).toHaveBeenCalledTimes(3)
