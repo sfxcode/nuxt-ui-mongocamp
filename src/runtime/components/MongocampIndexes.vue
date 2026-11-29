@@ -8,8 +8,8 @@ import { useMongocampCollectionStats } from '../composables/useMongocampCollecti
 import type { CollectionStorage, IndexUsage } from '../composables/useMongocampCollectionStats'
 import { readServerError } from '../utils/serverError'
 import {
-  buildIndexRequest, canDropIndex, classifyIndexError, describeKey, formatBytes, indexKeys, isExpiringIndex, isTextIndex, isUnusedIndex,
-  MAX_INDEX_FIELDS, validateIndexForm,
+  buildIndexRequest, canDropIndex, classifyIndexError, collationLocale, describeKey, formatBytes, indexKeys, isExpiringIndex, isTextIndex,
+  isUnusedIndex, MAX_INDEX_FIELDS, partialFilterText, validateIndexForm,
 } from '../utils/indexForm'
 import type { IndexForm, IndexFormProblem, IndexKind } from '../utils/indexForm'
 import { shortenLabel } from '../utils/chartData'
@@ -89,9 +89,11 @@ interface Row {
   text: boolean
   sparse: boolean
   hidden: boolean
-  // only that there is a partial filter: the server lists its content garbled
   partial: boolean
+  // the partial filter as JSON (server 2.0 lists it readably), shown as the badge's tooltip
+  partialFilter: string | undefined
   collation: boolean
+  collationLocale: string | undefined
   language: string | undefined
   expireAfterSeconds: number | undefined
   size: number | undefined
@@ -108,7 +110,9 @@ const rows = computed<Row[]>(() =>
     sparse: idx.sparse,
     hidden: idx.hidden,
     partial: idx.partialFilterExpression != null,
+    partialFilter: partialFilterText(idx.partialFilterExpression),
     collation: idx.collation != null,
+    collationLocale: collationLocale(idx.collation),
     language: idx.defaultLanguage ?? undefined,
     expireAfterSeconds: isExpiringIndex(idx) ? idx.expireAfterSeconds : undefined,
     size: storage.value?.indexSizes[idx.name],
@@ -147,16 +151,16 @@ const columns = computed<TableColumn<Row>[]>(() => [
     id: 'flags',
     header: t('nuxtUiMongocamp.collectionInfos.columnType'),
     cell: ({ row }) => {
-      const flags: Array<{ label: string, color: 'warning' | 'info' | 'secondary' }> = []
+      const flags: Array<{ label: string, color: 'warning' | 'info' | 'secondary', title?: string }> = []
       if (row.original.unique) flags.push({ label: 'unique', color: 'warning' })
       if (row.original.text) flags.push({ label: 'text', color: 'info' })
       if (row.original.expireAfterSeconds !== undefined) flags.push({ label: `expire ${row.original.expireAfterSeconds}s`, color: 'secondary' })
       if (row.original.sparse) flags.push({ label: 'sparse', color: 'secondary' })
-      if (row.original.partial) flags.push({ label: 'partial', color: 'secondary' })
+      if (row.original.partial) flags.push({ label: 'partial', color: 'secondary', title: row.original.partialFilter })
       if (row.original.hidden) flags.push({ label: 'hidden', color: 'warning' })
-      if (row.original.collation) flags.push({ label: 'collation', color: 'secondary' })
+      if (row.original.collation) flags.push({ label: row.original.collationLocale ? `collation ${row.original.collationLocale}` : 'collation', color: 'secondary' })
       if (row.original.text && row.original.language) flags.push({ label: row.original.language, color: 'info' })
-      const badges = flags.map(flag => h(UBadge, { label: flag.label, color: flag.color, variant: ui.value.badge.variant, size: 'sm' }))
+      const badges = flags.map(flag => h(UBadge, { label: flag.label, color: flag.color, variant: ui.value.badge.variant, size: 'sm', title: flag.title, ...(flag.title ? { 'data-partial-filter': flag.title } : {}) }))
       // a plain index has none of the special flags — say so instead of leaving the cell blank
       if (badges.length === 0) badges.push(h(UBadge, { label: t('nuxtUiMongocamp.collectionInfos.typeStandard'), color: 'neutral', variant: ui.value.badge.variant, size: 'sm' }))
       return h('div', { class: 'flex flex-wrap gap-1' }, badges)

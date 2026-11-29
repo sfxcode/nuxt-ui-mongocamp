@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  buildIndexRequest, canDropIndex, classifyIndexError, describeKey, formatBytes, indexKeys, isExpiringIndex, isTextIndex, isUnusedIndex, isValidExpireAfter,
-  MAX_INDEX_FIELDS, parsePartialFilter, validateIndexForm,
-} from '../src/runtime/utils/indexForm'
+import { buildIndexRequest, canDropIndex, classifyIndexError, collationLocale, describeKey, formatBytes, indexKeys, isExpiringIndex, isTextIndex, isUnusedIndex, isValidExpireAfter, MAX_INDEX_FIELDS, parsePartialFilter, partialFilterText, validateIndexForm } from '../src/runtime/utils/indexForm'
 import type { IndexForm } from '../src/runtime/utils/indexForm'
 
 describe('indexKeys', () => {
@@ -147,5 +144,24 @@ describe('guards', () => {
     expect(isUnusedIndex('a_1', 0)).toBe(true)
     expect(isUnusedIndex('a_1', 3)).toBe(false)
     expect(isUnusedIndex('a_1', undefined)).toBe(false)
+  })
+})
+
+describe('partialFilterText / collationLocale', () => {
+  it('writes a readable partial filter as compact JSON for the tooltip', () => {
+    expect(partialFilterText({ n: { $gt: 0 } })).toBe('{"n":{"$gt":0}}')
+  })
+
+  it('gives nothing for no filter, an empty one or the garbled form of older servers', () => {
+    expect(partialFilterText(null)).toBeUndefined()
+    expect(partialFilterText({})).toBeUndefined()
+    expect(partialFilterText({ n: { underlying: null } })).toBeUndefined()
+    expect(partialFilterText([1])).toBeUndefined()
+  })
+
+  it('reads the locale of a collation', () => {
+    expect(collationLocale({ locale: 'de', strength: 2 })).toBe('de')
+    expect(collationLocale(null)).toBeUndefined()
+    expect(collationLocale({ locale: '' })).toBeUndefined()
   })
 })

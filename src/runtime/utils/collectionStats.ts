@@ -61,18 +61,21 @@ function isoOrNull(value: unknown): string | null {
   return null
 }
 
-/** Rows of a `$indexStats` aggregation (already unwrapped, `host`/`ns` stripped) as typed usage; rows without a name are skipped. */
+/**
+ * Index usage as typed rows: from `GET …/index/stats` (`{ name, key, ops, since }`, server 2.0) or from raw `$indexStats`
+ * rows (`accesses.ops` / `accesses.since`); rows without a name are skipped.
+ */
 export function mapIndexUsage(rows: Array<Record<string, unknown>>): IndexUsage[] {
   const out: IndexUsage[] = []
   for (const row of rows) {
     if (typeof row.name !== 'string' || row.name === '') continue
     const accesses = isRecord(row.accesses) ? row.accesses : {}
-    const ops = toCount(accesses.ops)
+    const ops = toCount(row.ops ?? accesses.ops)
     out.push({
       name: row.name,
       key: isRecord(row.key) ? row.key : {},
       ops,
-      since: isoOrNull(accesses.since),
+      since: isoOrNull(row.since ?? accesses.since),
       unused: ops === 0,
     })
   }

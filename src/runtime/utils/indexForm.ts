@@ -4,7 +4,7 @@
 // `weights`, `defaultLanguage`, `expireAfterSeconds` and `collation`; creating takes the same ordered keys plus options.
 // A direction other than 1/-1/text is a 400 (code 4006), sparse together with a partial filter a 400 (code 67), a unique
 // index over duplicate data a 409 (code 11000), re-creating an identical index a no-op. The listed
-// `partialFilterExpression` is garbled by the server (`{ "n": { "underlying": null } }`) — only its presence is shown.
+// Server 2.0 lists `partialFilterExpression` and `collation` as plain JSON (`{ "n": { "$gt": 0 } }`, verified 2026-11-29).
 
 /** An index as `GET …/index/details` lists it (the parts this module reads). */
 export interface IndexDetailLike {
@@ -146,6 +146,22 @@ export function buildIndexRequest(form: IndexForm): IndexRequest {
 export type IndexErrorKind = 'duplicate-values' | 'conflict' | 'empty-keys' | 'other'
 
 /** What a create/drop failure means, from the server's message (MongoDB error codes 11000, 85/86 and 67). */
+/**
+ * The partial filter of an index as compact JSON for a tooltip (`{"n":{"$gt":0}}`); `undefined` when there is none or when it
+ * is not a readable object (the `{ "underlying": null }` form of older servers).
+ */
+export function partialFilterText(value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
+  const text = JSON.stringify(value)
+  return text === '{}' || text.includes('"underlying"') ? undefined : text
+}
+
+/** The locale of an index collation (`de`), or `undefined`. */
+export function collationLocale(value: unknown): string | undefined {
+  const locale = (value as { locale?: unknown } | null)?.locale
+  return typeof locale === 'string' && locale !== '' ? locale : undefined
+}
+
 export function classifyIndexError(message: string): IndexErrorKind {
   if (/11000|duplicate key|E11000/i.test(message)) return 'duplicate-values'
   if (/equivalent index already exists|IndexOptionsConflict|IndexKeySpecsConflict|already exists with a different name/i.test(message)) return 'conflict'

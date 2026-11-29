@@ -24,7 +24,7 @@ const mockCreateIndex = vi.fn()
 const mockCreateExpiring = vi.fn()
 const mockDeleteIndex = vi.fn()
 const mockInfo = vi.fn()
-const mockAggregateRaw = vi.fn()
+const mockIndexStats = vi.fn()
 
 mockNuxtImport('useMongocampApi', () => () => ({
   indexApi: {
@@ -32,11 +32,11 @@ mockNuxtImport('useMongocampApi', () => () => ({
     createIndex: mockCreateIndex,
     createExpiringIndex: mockCreateExpiring,
     deleteIndex: mockDeleteIndex,
+    indexStats: mockIndexStats,
   },
-  collectionApi: { getCollectionInformation: mockInfo, aggregateRaw: mockAggregateRaw },
+  collectionApi: { getCollectionInformation: mockInfo },
 }))
 
-const rawResponse = (rows: unknown) => ({ raw: { headers: { get: () => null } }, value: () => Promise.resolve(rows) })
 const since = '2026-11-01T10:00:00.000Z'
 
 // recorded from server 1.8.1 (live spike 2026-11-08): ordered keys as text directions, options listed
@@ -51,21 +51,23 @@ const INDEXES = [
   detail('when_1', [['when', '1']], { expireAfterSeconds: 3600 }),
   detail('body_text', [['body', 'text']], { weights: { body: 1 }, defaultLanguage: 'english' }),
   detail('my_idx', [['name', '1'], ['n', '-1']], { sparse: true, hidden: true }),
-  detail('active_1', [['active', '1']], { partialFilterExpression: { active: { underlying: null } }, collation: { locale: 'de' } }),
+  detail('active_1', [['active', '1']], { partialFilterExpression: { active: { $eq: true } }, collation: { locale: 'de', strength: 2 } }),
+  detail('legacy_1', [['legacy', '1']], { partialFilterExpression: { legacy: { underlying: null } } }),
 ]
+// what `GET …/index/stats` answers (server 2.0): no server address, `since` parsed to a Date by the client
 const USAGE = [
-  { name: '_id_', key: { _id: 1 }, accesses: { ops: 0, since } },
-  { name: 'c_1_b_1', key: { c: 1, b: 1 }, accesses: { ops: 12, since } },
-  { name: 'name_1', key: { name: 1 }, accesses: { ops: 0, since } },
-  { name: 'when_1', key: { when: 1 }, accesses: { ops: 3, since } },
-  { name: 'body_text', key: { _fts: 'text' }, accesses: { ops: 0, since } },
+  { name: '_id_', key: { _id: 1 }, ops: 0, since: new Date(since) },
+  { name: 'c_1_b_1', key: { c: 1, b: 1 }, ops: 12, since: new Date(since) },
+  { name: 'name_1', key: { name: 1 }, ops: 0, since: new Date(since) },
+  { name: 'when_1', key: { when: 1 }, ops: 3, since: new Date(since) },
+  { name: 'body_text', key: { _fts: 'text' }, ops: 0, since: new Date(since) },
 ]
 
 beforeEach(() => {
   vi.resetAllMocks() // also drops unused `…Once` results, so one failing test cannot leak into the next
   mockListIndices.mockResolvedValue(INDEXES)
   mockInfo.mockResolvedValue({ count: 10, size: 1, storageSize: 1, avgObjSize: 1, nindexes: 7, totalIndexSize: 1, indexSizes: { _id_: 4096, c_1_b_1: 20480, name_1: 20480, when_1: 20480, body_text: 20480 } })
-  mockAggregateRaw.mockResolvedValue(rawResponse(USAGE))
+  mockIndexStats.mockResolvedValue(USAGE)
   mockCreateIndex.mockResolvedValue({ name: 'a_1' })
   mockCreateExpiring.mockResolvedValue({ name: 'when_1' })
   mockDeleteIndex.mockResolvedValue({ dropped: true })
@@ -98,15 +100,18 @@ describe('MongocampIndexes — list', () => {
     expect(cell(c, '_id_', 3)).toBe('4.0 KB')
     expect(cell(c, 'c_1_b_1', 4)).toContain('12 uses')
     expect(cell(c, 'c_1_b_1', 4)).toContain(new Date(since).toLocaleDateString())
-    expect(c.text()).toContain('7 indexes')
+    expect(c.text()).toContain('8 indexes')
   })
 
-  it('shows sparse, hidden, partial and collation flags (a partial filter only as a flag — the server lists it garbled)', async () => {
+  it('shows sparse, hidden, partial and collation flags — the partial filter as the badge tooltip, the collation locale', async () => {
     const c = await mountIndexes()
     expect(cell(c, 'my_idx', 2)).toContain('sparse')
     expect(cell(c, 'my_idx', 2)).toContain('hidden')
     expect(cell(c, 'active_1', 2)).toContain('partial')
-    expect(cell(c, 'active_1', 2)).toContain('collation')
+    expect(cell(c, 'active_1', 2)).toContain('collation de')
+    expect(c.find('[data-partial-filter]').attributes('title')).toBe('{"active":{"$eq":true}}')
+    // an unreadable filter (older servers) stays a bare flag
+    expect(cell(c, 'legacy_1', 2)).toContain('partial')
     expect(c.html()).not.toContain('underlying')
     expect(cell(c, 'name_1', 2)).toContain('standard')
   })
@@ -132,7 +137,7 @@ describe('MongocampIndexes — list', () => {
   })
 
   it('still lists the indexes when the usage numbers cannot be read', async () => {
-    mockAggregateRaw.mockRejectedValue(new Error('no'))
+    mockIndexStats.mockRejectedValue(new Error('no'))
     const c = await mountIndexes()
     expect(cell(c, 'name_1', 0)).toBe('name_1')
     expect(cell(c, 'name_1', 4)).toBe('—')
@@ -156,11 +161,9 @@ describe('MongocampIndexes — list', () => {
     expect(cell(c, 'name_1', 0)).toBe('name_1')
   })
 
-  it('asks the stats stage through the gated path and never shows the server address', async () => {
-    mockAggregateRaw.mockResolvedValue(rawResponse(USAGE.map(u => ({ ...u, host: 'mongo:27017', ns: 'db.people' }))))
-    const c = await mountIndexes()
-    expect(mockAggregateRaw.mock.calls[0]![0].mongoAggregateRequest.pipeline).toEqual([{ stage: '$indexStats', value: {} }])
-    expect(c.html()).not.toContain('27017')
+  it('reads the usage from the index/stats route — the $indexStats stage is refused by a stock 2.0 server', async () => {
+    await mountIndexes()
+    expect(mockIndexStats).toHaveBeenCalledWith({ collectionName: 'people' }, { signal: expect.any(AbortSignal) })
   })
 
   it('hides create and drop for a read-only view', async () => {

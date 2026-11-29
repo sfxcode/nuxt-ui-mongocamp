@@ -1,7 +1,6 @@
 import { useMongocampClientApi } from '#imports'
 import { mapIndexUsage, mapStorage } from '../utils/collectionStats'
 import type { CollectionStorage, IndexUsage } from '../utils/collectionStats'
-import { useMongocampAggregation } from './useMongocampAggregation'
 
 export type { CollectionStorage, IndexUsage } from '../utils/collectionStats'
 
@@ -12,8 +11,7 @@ const REQUEST_TIMEOUT_MS = 15000
  * the database's host, namespace or an index spec.
  */
 export function useMongocampCollectionStats() {
-  const { collectionApi } = useMongocampClientApi()
-  const { runAggregation } = useMongocampAggregation()
+  const { collectionApi, indexApi } = useMongocampClientApi()
 
   /** From `getCollectionInformation`: document count, sizes in bytes, number and size of the indexes. */
   async function getStorage(collection: string): Promise<CollectionStorage> {
@@ -21,10 +19,14 @@ export function useMongocampCollectionStats() {
     return mapStorage(status)
   }
 
-  /** From `$indexStats`: how often each index was used since the server counted. Runs the stage through the gated internal path. */
+  /**
+   * From `GET …/index/stats` (server 2.0): how often each index was used since the server counted. The aggregation stage
+   * `$indexStats` is refused by a stock 2.0 server (`AGGREGATION_STAGES_DENIED`); this route gives the same numbers without the
+   * database server's address.
+   */
   async function getIndexUsage(collection: string): Promise<IndexUsage[]> {
-    const { rows } = await runAggregation(collection, [{ stage: '$indexStats', value: {} }], { rowsPerPage: 1000 }, { allowStatsStages: true, skipCount: true })
-    return mapIndexUsage(rows)
+    const rows = await indexApi.indexStats({ collectionName: collection }, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+    return mapIndexUsage(rows as unknown as Array<Record<string, unknown>>)
   }
 
   return { getStorage, getIndexUsage }
