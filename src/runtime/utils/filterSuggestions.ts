@@ -11,11 +11,10 @@ export interface SuggestionOption {
   label: string
 }
 
-// The server's text match is not a literal comparison: `: * ? ( )` and a backslash act as query syntax
-// even inside quotes and escaped (the filter fails or matches nothing/too much — verified live, no
-// escaping form helps), so a value containing one can never be filtered on reliably and is not
-// offered. In a list a comma would also split the value in two.
-const UNFILTERABLE = /[:*?()\\]/
+// Inside quotes server 2.0 compares `: ? ( )` and an escaped backslash literally, but a `*` is still a wildcard (verified
+// live), so a value containing one can never be filtered on exactly and is not offered. In a list a comma would also
+// split the value in two.
+const UNFILTERABLE = /\*/
 
 export function isSuggestable(value: string, operator: FilterOperator): boolean {
   if (value.trim() === '' || UNFILTERABLE.test(value)) return false

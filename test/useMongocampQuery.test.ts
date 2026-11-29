@@ -3,36 +3,20 @@ import { useMongocampQuery } from '../src/runtime/composables/useMongocampQuery'
 
 const h = useMongocampQuery()
 
-// Closed ranges covering every value of a type — what a real MongoCamp 1.5 server accepts for "has a value"
-const NUM = '[-9223372036854775808 TO 9223372036854775807]'
-const DATE = '[0001-01-01T00:00:00Z TO 9999-12-31T23:59:59.999Z]'
-
 describe('exists / notExists / isEmpty / isNotEmpty', () => {
-  it('exists without a type ORs a text wildcard with a full number and a full date range', () => {
-    expect(h.exists('name')).toBe(`(name:* OR name:${NUM} OR name:${DATE})`)
+  it('is _exists_ for every type (server 2.0)', () => {
+    expect(h.exists('name')).toBe('_exists_:name')
+    expect(h.notExists('name')).toBe('-_exists_:name')
   })
 
-  it('notExists negates each clause and ANDs them — negating the whole group is ignored by the server', () => {
-    expect(h.notExists('name')).toBe(`((-name:*) AND (-name:${NUM}) AND (-name:${DATE}))`)
-    expect(h.notExists('name')).not.toMatch(/^-\(/)
+  it('ignores the old type argument', () => {
+    expect(h.exists('age', 'number')).toBe('_exists_:age')
+    expect(h.notExists('created', 'date')).toBe('-_exists_:created')
   })
 
-  it('a type selects the shortest form that works for it', () => {
-    expect(h.exists('name', 'text')).toBe('name:*')
-    expect(h.exists('age', 'number')).toBe(`age:${NUM}`)
-    expect(h.exists('created', 'date')).toBe(`created:${DATE}`)
-    expect(h.notExists('name', 'text')).toBe('-name:*')
-    expect(h.notExists('age', 'number')).toBe(`-age:${NUM}`)
-    expect(h.notExists('created', 'date')).toBe(`-created:${DATE}`)
-  })
-
-  it('never uses _exists_, which matches nothing on a MongoCamp 1.5 server', () => {
-    expect(h.exists('name')).not.toContain('_exists_')
-    expect(h.notExists('name', 'text')).not.toContain('_exists_')
-  })
-
-  it('escapes the field name', () => {
-    expect(h.exists('first name', 'text')).toBe('first\\ name:*')
+  it('escapes the field name and keeps the dots of a path', () => {
+    expect(h.exists('first name')).toBe('_exists_:first\\ name')
+    expect(h.exists('meta.created')).toBe('_exists_:meta.created')
   })
 
   it('the aliases forward the type too', () => {
@@ -88,8 +72,8 @@ describe('inRange / notInRange / between', () => {
     expect(h.inRange('name', 'A', 'M')).toBe('name:[A TO M]')
   })
 
-  it('widens date-only bounds to the whole UTC day, because the server matches nothing for a bare date', () => {
-    expect(h.inRange('date', '2024-01-01', '2024-12-31')).toBe('date:[2024-01-01T00:00:00Z TO 2024-12-31T23:59:59.999Z]')
+  it('keeps a bare lower date (midnight UTC) and makes a bare upper date the end of that day', () => {
+    expect(h.inRange('date', '2024-01-01', '2024-12-31')).toBe('date:[2024-01-01 TO 2024-12-31T23:59:59.999Z]')
   })
 
   it('leaves full timestamps exactly as given', () => {
@@ -243,25 +227,23 @@ describe('and / or combinators', () => {
 })
 
 describe('open-ended ranges', () => {
-  // a real MongoCamp 1.5 server rejects `[x TO *]` (the request fails), so open ends are closed with far bounds
-  it('a null number bound is closed with the 64-bit integer limit', () => {
-    expect(h.inRange('age', null, 30)).toBe('age:[-9223372036854775808 TO 30]')
-    expect(h.inRange('age', 20, null)).toBe('age:[20 TO 9223372036854775807]')
+  it('writes an open end as * (server 2.0)', () => {
+    expect(h.inRange('age', null, 30)).toBe('age:[* TO 30]')
+    expect(h.inRange('age', 20, null)).toBe('age:[20 TO *]')
   })
 
-  it('a null date bound is closed with year 0001 / 9999, after widening the given bare date', () => {
-    expect(h.inRange('created', '2024-01-01', null)).toBe('created:[2024-01-01T00:00:00Z TO 9999-12-31T23:59:59.999Z]')
-    expect(h.inRange('created', null, '2024-01-01')).toBe('created:[0001-01-01T00:00:00Z TO 2024-01-01T23:59:59.999Z]')
+  it('an open date range keeps the given bound, a bare upper date reaching to the end of that day', () => {
+    expect(h.inRange('created', '2024-01-01', null)).toBe('created:[2024-01-01 TO *]')
+    expect(h.inRange('created', null, '2024-01-01')).toBe('created:[* TO 2024-01-01T23:59:59.999Z]')
   })
 
-  it('never emits * for a number or date, and "*" or "" mean an open end like null', () => {
+  it('"*" or "" mean an open end like null', () => {
     expect(h.inRange('age', '*', 30)).toBe(h.inRange('age', null, 30))
     expect(h.inRange('age', '', 30)).toBe(h.inRange('age', null, 30))
-    expect(h.inRange('age', 20, null)).not.toContain('*')
   })
 
-  it('a numeric string bound counts as a number', () => {
-    expect(h.inRange('id', '19185237114620650', null)).toBe('id:[19185237114620650 TO 9223372036854775807]')
+  it('keeps the digits of a big number bound', () => {
+    expect(h.inRange('id', '19185237114620650', null)).toBe('id:[19185237114620650 TO *]')
   })
 
   it('both bounds open means "has a value"', () => {
@@ -270,10 +252,10 @@ describe('open-ended ranges', () => {
   })
 
   it('notInRange with an open end', () => {
-    expect(h.notInRange('price', null, 100)).toBe('-price:[-9223372036854775808 TO 100]')
+    expect(h.notInRange('price', null, 100)).toBe('-price:[* TO 100]')
   })
 
-  it('an open end next to a text bound cannot be expressed and stays *', () => {
+  it('an open end next to a text bound is * as well', () => {
     expect(h.inRange('name', 'A', null)).toBe('name:[A TO *]')
   })
 })
@@ -301,7 +283,7 @@ describe('special character escaping', () => {
 
   it('field names with dots pass through unescaped (MongoDB paths)', () => {
     expect(h.equals('user.name', 'Alice')).toBe('user.name:"Alice"')
-    expect(h.exists('meta.created', 'text')).toBe('meta.created:*')
+    expect(h.exists('meta.created')).toBe('_exists_:meta.created')
   })
 })
 
@@ -390,7 +372,7 @@ describe('combined query examples', () => {
 
   it('exists guard combined with equals', () => {
     const result = h.and(h.isNotEmpty('email'), h.equals('role', 'admin'))
-    expect(result).toBe(`((email:* OR email:${NUM} OR email:${DATE}) AND role:"admin")`)
+    expect(result).toBe('(_exists_:email AND role:"admin")')
   })
 
   it('containsAll tags AND inClause status', () => {
@@ -416,18 +398,17 @@ describe('combined query examples', () => {
       h.isNotEmpty('title'),
       h.inRange('createdAt', '2024-01-01', null),
     )
-    expect(result).toBe(
-      `(((-deletedAt:*) AND (-deletedAt:${NUM}) AND (-deletedAt:${DATE})) AND (title:* OR title:${NUM} OR title:${DATE})`
-      + ' AND createdAt:[2024-01-01T00:00:00Z TO 9999-12-31T23:59:59.999Z])',
-    )
+    expect(result).toBe('((-_exists_:deletedAt) AND _exists_:title AND createdAt:[2024-01-01 TO *])')
   })
 })
 
-describe('not / notAnd / notOr (De Morgan — the server evaluates -(A AND B) wrongly)', () => {
+describe('not / notAnd / notOr (server 2.0 follows Lucene: -(A AND B) is "not both")', () => {
   it('negates a single clause, and un-negates a negated one', () => {
     expect(h.not('a:1')).toBe('-a:1')
     expect(h.not('-a:1')).toBe('a:1')
     expect(h.not('role:("admin" OR "user")')).toBe('-role:("admin" OR "user")')
+    expect(h.not('n:[1 TO 3]')).toBe('-n:[1 TO 3]')
+    expect(h.not('s:"a AND b"')).toBe('-s:"a AND b"')
     expect(h.not(h.like('name', 'x'))).toBe('-name:*x*')
   })
 
@@ -439,16 +420,11 @@ describe('not / notAnd / notOr (De Morgan — the server evaluates -(A AND B) wr
     expect(h.notOr()).toBe('')
   })
 
-  it('rewrites a negated AND group as an OR of parenthesised negations — never -(A AND B)', () => {
-    expect(h.notAnd('a:1', 'b:2')).toBe('((-a:1) OR (-b:2))')
-    expect(h.not(h.and('a:1', 'b:2'))).toBe('((-a:1) OR (-b:2))')
-    expect(h.notAnd('a:1', 'b:2', 'c:3')).toBe('((-a:1) OR (-b:2) OR (-c:3))')
-    expect(h.notAnd('a:1', 'b:2')).not.toContain('-(')
-  })
-
-  it('rewrites a negated OR group as an AND of parenthesised negations', () => {
-    expect(h.notOr('a:1', 'b:2')).toBe('((-a:1) AND (-b:2))')
-    expect(h.not(h.or('a:1', 'b:2'))).toBe('((-a:1) AND (-b:2))')
+  it('negates a group as a whole, without rewriting it', () => {
+    expect(h.notAnd('a:1', 'b:2')).toBe('-(a:1 AND b:2)')
+    expect(h.not(h.and('a:1', 'b:2'))).toBe('-(a:1 AND b:2)')
+    expect(h.notOr('a:1', 'b:2')).toBe('-(a:1 OR b:2)')
+    expect(h.not('a:1 AND b:2')).toBe('-(a:1 AND b:2)')
   })
 
   it('ignores empty parts, and a single remaining part is a plain negation', () => {
@@ -456,31 +432,19 @@ describe('not / notAnd / notOr (De Morgan — the server evaluates -(A AND B) wr
     expect(h.notOr(undefined, 'b:2')).toBe('-b:2')
   })
 
-  it('recurses into nested groups', () => {
-    // not(a AND (b OR c)) = (not a) OR ((not b) AND (not c))
-    expect(h.not(h.and('a:1', h.or('b:2', 'c:3')))).toBe('((-a:1) OR ((-b:2) AND (-c:3)))')
-    // not(a OR (b AND c)) = (not a) AND ((not b) OR (not c))
-    expect(h.not(h.or('a:1', h.and('b:2', 'c:3')))).toBe('((-a:1) AND ((-b:2) OR (-c:3)))')
-  })
-
   it('double negation gives the original back', () => {
     const original = h.and('a:1', h.or('b:2', 'c:3'))
     expect(h.not(h.not(original))).toBe(original)
+    expect(h.not(h.not('a:1'))).toBe('a:1')
   })
 
-  it('negates the compound helpers: exists is an OR of three clauses, notExists an AND of three negations', () => {
-    expect(h.not(h.exists('f'))).toBe(`((-f:*) AND (-f:${NUM}) AND (-f:${DATE}))`)
-    expect(h.not(h.notExists('f'))).toBe(`(f:* OR f:${NUM} OR f:${DATE})`)
+  it('does not take two groups side by side for one group', () => {
+    expect(h.not('(a:1) OR (b:2)')).toBe('-((a:1) OR (b:2))')
   })
 
-  it('keeps operators and parentheses inside quotes and values intact', () => {
-    expect(h.not('s:"a AND b"')).toBe('-s:"a AND b"')
-    expect(h.notAnd('s:"a AND b"', 'n:[1 TO 3]')).toBe('((-s:"a AND b") OR (-n:[1 TO 3]))')
-  })
-
-  it('refuses what it cannot read instead of guessing', () => {
-    expect(() => h.not('NOT (a:1 AND b:2)')).toThrow('Cannot negate')
-    expect(() => h.not('a:1 AND b:2 OR c:3')).toThrow('Cannot negate')
+  it('negates existence directly', () => {
+    expect(h.not(h.exists('f'))).toBe('-_exists_:f')
+    expect(h.not(h.notExists('f'))).toBe('_exists_:f')
   })
 })
 
@@ -545,22 +509,21 @@ describe('arrayContains / hasItems', () => {
     expect(h.arrayContains('tags', undefined)).toBe('')
   })
 
-  it('hasItems is exists: a text wildcard ORed with the full number and date ranges, or the one typed clause', () => {
-    expect(h.hasItems('tags')).toBe(h.exists('tags'))
-    expect(h.hasItems('tags')).toBe(`(tags:* OR tags:${NUM} OR tags:${DATE})`)
-    expect(h.hasItems('tags', 'text')).toBe('tags:*')
-    expect(h.hasItems('nums', 'number')).toBe(`nums:${NUM}`)
+  it('hasItems asks for a first element, so an empty array does not match, whatever the element type', () => {
+    expect(h.hasItems('tags')).toBe('tags.0:*')
+    expect(h.hasItems('nums', 'number')).toBe('nums.0:*')
+    expect(h.hasItems('first name')).toBe('first\\ name.0:*')
   })
 })
 
 describe('onDay / notOnDay', () => {
-  it('is the whole UTC day, because the server matches nothing for a bare one-day range', () => {
-    expect(h.onDay('createdAt', '2024-03-01')).toBe('createdAt:[2024-03-01T00:00:00Z TO 2024-03-01T23:59:59.999Z]')
-    expect(h.notOnDay('createdAt', '2024-03-01')).toBe('-createdAt:[2024-03-01T00:00:00Z TO 2024-03-01T23:59:59.999Z]')
+  it('is the whole UTC day: from midnight to the end of the day (a bare date alone is only midnight)', () => {
+    expect(h.onDay('createdAt', '2024-03-01')).toBe('createdAt:[2024-03-01 TO 2024-03-01T23:59:59.999Z]')
+    expect(h.notOnDay('createdAt', '2024-03-01')).toBe('-createdAt:[2024-03-01 TO 2024-03-01T23:59:59.999Z]')
   })
 
   it('accepts a leap day and rejects dates that are not on the calendar', () => {
-    expect(h.onDay('d', '2024-02-29')).toContain('2024-02-29T00:00:00Z')
+    expect(h.onDay('d', '2024-02-29')).toContain('2024-02-29T23:59:59.999Z')
     expect(() => h.onDay('d', '2023-02-29')).toThrow(TypeError)
     expect(() => h.onDay('d', '2024-13-01')).toThrow('onDay needs a calendar date like 2024-03-01')
     expect(() => h.onDay('d', '2024-04-31')).toThrow(TypeError)

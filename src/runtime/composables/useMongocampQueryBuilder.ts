@@ -87,12 +87,15 @@ export function useMongocampQueryBuilder() {
     return escape(pattern, true)
   }
 
-  /** Fuzzy match. similarity is 0–1; omit for default (~). */
+  /**
+   * Fuzzy match. similarity is 0–1; omit for default (~).
+   * @deprecated MongoCamp server 2.0 refuses fuzzy terms with 400 (code 4001).
+   */
   function fuzzy(term: string, similarity?: number): string {
     return similarity !== undefined ? `${term}~${similarity}` : `${term}~`
   }
 
-  /** Proximity search — matches two words within distance tokens of each other. */
+  /** Proximity search — MongoCamp server 2.0 ignores the `~distance` and matches the phrase exactly. */
   function proximity(first: string, second: string, distance: number): string {
     return `"${first} ${second}"~${distance}`
   }
@@ -105,7 +108,10 @@ export function useMongocampQueryBuilder() {
     return `${includeLeft ? '[' : '{'}${from} TO ${to}${includeRight ? ']' : '}'}`
   }
 
-  /** Boost a term or expression by factor. */
+  /**
+   * Boost a term or expression by factor.
+   * @deprecated MongoCamp server 2.0 refuses boosts with 400 (code 4001); a filter has no ranking to boost.
+   */
   function boost(term: string, factor: number): string {
     return `${term}^${factor}`
   }

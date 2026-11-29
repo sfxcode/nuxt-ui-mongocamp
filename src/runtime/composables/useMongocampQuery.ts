@@ -1,8 +1,6 @@
 import { escapeFieldName } from '../utils/escapeFieldName'
 import { isIsoDateTimeString } from '../utils/isoDate'
 import { isObjectIdHex } from '../utils/objectId'
-import { parseLuceneExpression } from '../utils/luceneExpression'
-import type { LuceneNode } from '../utils/luceneExpression'
 import { useMongocampQueryBuilder } from './useMongocampQueryBuilder'
 import { idOf } from '../utils/relaxedValues'
 
@@ -10,24 +8,19 @@ import { idOf } from '../utils/relaxedValues'
 export type QueryValue = string | number | boolean | null | undefined
 
 /**
- * What kind of values a field holds, when you know it. It only selects a shorter query for
- * `exists`/`notExists`: `text` → `field:*`, `number` and `date` → a closed range over every possible value.
+ * What kind of values a field holds. Server 2.0 tests existence the same way for every type, so this no longer changes the
+ * query; it is still accepted so existing calls keep compiling.
+ * @deprecated not needed with MongoCamp 2.0
  */
 export type ExistsFieldType = 'text' | 'number' | 'date'
 
 export interface MongocampQueryHelper {
   /**
-   * Matches documents where the field has a value. Without `type` this ORs a text wildcard with a
-   * full-range number and a full-range date clause, so it works for any of those types.
-   *
-   * MongoCamp (last verified on 1.6.3, not re-checked on 1.8) does not understand `_exists_:field` (it matches nothing), and `field:*` only matches text,
-   * which is why this is not just a wildcard.
+   * `_exists_:field` — the field is present, whatever its type (text, number, date, boolean, array, object). Like
+   * MongoDB's `$exists`, a field holding `null`, `''` or `[]` exists too. `type` is ignored (kept for older calls).
    */
   exists: (fieldName: string, type?: ExistsFieldType) => string
-  /**
-   * Matches documents where the field is absent: every `exists` clause negated and ANDed (negating the
-   * whole group is silently ignored by the server).
-   */
+  /** `-_exists_:field` — the field is absent. */
   notExists: (fieldName: string, type?: ExistsFieldType) => string
   /** Alias for `notExists`. */
   isEmpty: (fieldName: string, type?: ExistsFieldType) => string
@@ -46,14 +39,11 @@ export interface MongocampQueryHelper {
   /**
    * `field:[from TO to]` — inclusive range.
    *
-   * Pass `null` (or `'*'`) for an open end. MongoCamp (last verified on 1.6.3, not re-checked on 1.8) rejects `[x TO *]`, so the open end is replaced by
-   * the far bound of the other bound's type: the 64-bit integer limits for numbers, year 0001 / 9999 for
-   * dates. Both ends open means "has a value" and returns `exists(field)`. An open end next to a *text*
-   * bound can't be expressed and still becomes `*`, which the server rejects.
+   * Pass `null` (or `'*'`) for an open end (`[x TO *]`); both ends open is `exists(field)`.
    *
-   * A date without a time is widened to the whole UTC day (`T00:00:00Z` as lower, `T23:59:59.999Z` as
-   * upper bound) — the server matches nothing for a bare date. Characters that would break out of the
-   * range (brackets, quotes, whitespace…) in a bound are escaped.
+   * A date without a time is midnight UTC for the server, so as the **upper** bound it is widened to the end of that day
+   * (`T23:59:59.999Z`) — "up to 2024-06-15" includes the 15th. Characters that would break out of the range (brackets,
+   * quotes, whitespace…) in a bound are escaped.
    */
   inRange: (fieldName: string, from: QueryValue, to: QueryValue) => string
   /**
@@ -134,32 +124,25 @@ export interface MongocampQueryHelper {
    */
   arrayContains: (fieldName: string, value: QueryValue) => string
   /**
-   * The field is an array with at least one element (an empty array and a missing field do not match). Written like
-   * `exists` — a text wildcard ORed with a full number and a full date range — because `field:*` alone only finds
-   * arrays of *text* (verified: `nums:*` matched no array of numbers). Pass `type` when you know the element type for the
-   * shorter clause. Arrays of booleans and of objects are not covered (nothing matches them).
+   * `field.0:*` — the field is an array with at least one element, of any type (an empty array and a missing field do
+   * not match). `type` is ignored (kept for older calls).
    */
   hasItems: (fieldName: string, type?: ExistsFieldType) => string
   /**
-   * The whole UTC day `YYYY-MM-DD`: `field:[YYYY-MM-DDT00:00:00Z TO YYYY-MM-DDT23:59:59.999Z]`. The server matches nothing
-   * for a bare one-day range, so the bounds are widened to the full day. Throws a `TypeError` for anything that is not a
-   * real calendar date.
+   * The whole UTC day `YYYY-MM-DD`: `field:[YYYY-MM-DD TO YYYY-MM-DDT23:59:59.999Z]` (a bare date is midnight, so the upper
+   * bound is the end of the day). Throws a `TypeError` for anything that is not a real calendar date.
    */
   onDay: (fieldName: string, day: string) => string
   /** `-field:[the whole UTC day]` — everything except that day (documents without the field included). */
   notOnDay: (fieldName: string, day: string) => string
   /**
-   * The negation of any expression these helpers produced, written so the server evaluates it correctly.
-   * MongoCamp (last verified on 1.6.3, not re-checked on 1.8) evaluates `-(A AND B)` as `-A AND -B`, so a negated `AND` group is rewritten with
-   * De Morgan's law as `((-A) OR (-B))` — each negated clause in its own parentheses, which the server needs — and a
-   * negated `OR` group as `((-A) AND (-B))`, recursively. A single clause becomes `-clause` (and `-clause` becomes
-   * `clause`). Returns `''` for an empty expression. Throws `UnsupportedExpressionError` for text it cannot read
-   * (`NOT …`, `AND`/`OR` mixed without parentheses) rather than guessing.
+   * The negation of any expression: `-(expression)` — server 2.0 follows Lucene, so `-(A AND B)` is "not both". A single
+   * clause becomes `-clause` and `-clause` becomes `clause`. Returns `''` for an empty expression.
    */
   not: (queryPart: string | null | undefined) => string
-  /** The negation of "all of these": `notAnd(a, b)` = `not(and(a, b))` = `((-a) OR (-b))`. Empty parts are ignored. */
+  /** The negation of "all of these": `notAnd(a, b)` = `-(a AND b)`. Empty parts are ignored. */
   notAnd: (...queryParts: (string | null | undefined)[]) => string
-  /** The negation of "any of these": `notOr(a, b)` = `not(or(a, b))` = `((-a) AND (-b))`. Empty parts are ignored. */
+  /** The negation of "any of these": `notOr(a, b)` = `-(a OR b)`. Empty parts are ignored. */
   notOr: (...queryParts: (string | null | undefined)[]) => string
 }
 
@@ -177,22 +160,11 @@ export interface MongocampQueryHelper {
  *   h.between('createdAt', '2024-01-01', null),
  * )
  * // => '((name:*alice* OR email:*alice*) AND role:("admin" OR "user") AND createdAt:[2024-01-01 TO *])'
+ *
+ * Written for MongoCamp server 2.0 (Lucene's boolean rules, open ranges, `_exists_`). Wildcards match case-sensitively
+ * there unless the request sends `filterCaseInsensitive=true` (the module's components do, see `caseInsensitiveFlag`).
  */
-// Closed ranges that cover every possible value of a type. Checked against a real MongoCamp server, where
-// these work (and compose with AND/OR) while `[x TO *]`, `_exists_:f` and `f:*` on numbers/dates do not.
-const NUMBER_BOUNDS = { from: '-9223372036854775808', to: '9223372036854775807' }
-const DATE_BOUNDS = { from: '0001-01-01T00:00:00Z', to: '9999-12-31T23:59:59.999Z' }
-
-const PLAIN_NUMBER_REGEX = /^-?(?:\d+(?:\.\d+)?|\.\d+)$/
 const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/
-
-type BoundKind = 'number' | 'date' | 'other'
-
-function boundKind(value: string): BoundKind {
-  if (PLAIN_NUMBER_REGEX.test(value)) return 'number'
-  if (isIsoDateTimeString(value)) return 'date'
-  return 'other'
-}
 
 // null / '' / '*' all mean "open end"
 function boundText(value: QueryValue): string | null {
@@ -206,14 +178,43 @@ function escapeBound(value: string): string {
   return value.replace(/[\s[\]{}()"\\^~!&|]/g, '\\$&')
 }
 
-function widenDate(value: string, edge: 'from' | 'to'): string {
-  return DATE_ONLY_REGEX.test(value) ? `${value}${edge === 'from' ? 'T00:00:00Z' : 'T23:59:59.999Z'}` : value
+// a bare date is midnight UTC for the server: as an upper bound "up to that day" means up to its last millisecond
+function endOfDay(value: string): string {
+  return DATE_ONLY_REGEX.test(value) && isIsoDateTimeString(value) ? `${value}T23:59:59.999Z` : value
 }
 
-function farBound(kind: BoundKind, edge: 'from' | 'to'): string {
-  if (kind === 'number') return NUMBER_BOUNDS[edge]
-  if (kind === 'date') return DATE_BOUNDS[edge]
-  return '*'
+// a single term (`name:"a b"`, `-age:[1 TO 5]`, `role:(a OR b)`, `_exists_:x`): no whitespace outside quotes, ranges and a
+// field's value list, and not a group of its own
+function isSingleTerm(text: string): boolean {
+  if (text.startsWith('(') || text.startsWith('-(')) return false
+  let quoted = false
+  let depth = 0
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i]!
+    if (char === '\\') i++
+    else if (char === '"') quoted = !quoted
+    else if (quoted) continue
+    else if (char === '[' || char === '{' || char === '(') depth++
+    else if (char === ']' || char === '}' || char === ')') depth--
+    else if (depth === 0 && /\s/.test(char)) return false
+  }
+  return true
+}
+
+// `( … )` whose opening parenthesis closes only at the very end — the whole text is one group already
+function isWrappedGroup(text: string): boolean {
+  if (!text.startsWith('(') || !text.endsWith(')')) return false
+  let quoted = false
+  let depth = 0
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i]!
+    if (char === '\\') i++
+    else if (char === '"') quoted = !quoted
+    else if (quoted) continue
+    else if (char === '(') depth++
+    else if (char === ')' && --depth === 0 && i < text.length - 1) return false
+  }
+  return depth === 0
 }
 
 export function useMongocampQuery(): MongocampQueryHelper {
@@ -224,22 +225,12 @@ export function useMongocampQuery(): MongocampQueryHelper {
     return q.field(escapeFieldName(fieldName), value)
   }
 
-  function existsClauses(fieldName: string, type?: ExistsFieldType): string[] {
-    const clauses: string[] = []
-    if (!type || type === 'text') clauses.push(fieldTerm(fieldName, '*'))
-    if (!type || type === 'number') clauses.push(fieldTerm(fieldName, q.range(NUMBER_BOUNDS.from, NUMBER_BOUNDS.to)))
-    if (!type || type === 'date') clauses.push(fieldTerm(fieldName, q.range(DATE_BOUNDS.from, DATE_BOUNDS.to)))
-    return clauses
-  }
-
-  function exists(fieldName: string, type?: ExistsFieldType): string {
-    const clauses = existsClauses(fieldName, type)
-    return clauses.length === 1 ? clauses[0]! : `(${clauses.join(' OR ')})`
+  function exists(fieldName: string, _type?: ExistsFieldType): string {
+    return q.field('_exists_', escapeFieldName(fieldName))
   }
 
   function notExists(fieldName: string, type?: ExistsFieldType): string {
-    const clauses = existsClauses(fieldName, type).map(clause => `-${clause}`)
-    return clauses.length === 1 ? clauses[0]! : and(...clauses)
+    return `-${exists(fieldName, type)}`
   }
 
   function isEmpty(fieldName: string, type?: ExistsFieldType): string {
@@ -265,10 +256,8 @@ export function useMongocampQuery(): MongocampQueryHelper {
     const upper = boundText(to)
     if (lower === null && upper === null) return exists(fieldName)
 
-    // an open end borrows its type from the bound that was given
-    const kind = boundKind((lower ?? upper)!)
-    const fromStr = lower === null ? farBound(kind, 'from') : escapeBound(boundKind(lower) === 'date' ? widenDate(lower, 'from') : lower)
-    const toStr = upper === null ? farBound(kind, 'to') : escapeBound(boundKind(upper) === 'date' ? widenDate(upper, 'to') : upper)
+    const fromStr = lower === null ? '*' : escapeBound(lower)
+    const toStr = upper === null ? '*' : escapeBound(endOfDay(upper))
     return fieldTerm(fieldName, q.range(fromStr, toStr))
   }
 
@@ -374,8 +363,9 @@ export function useMongocampQuery(): MongocampQueryHelper {
     return inClause(fieldName, [value])
   }
 
-  function hasItems(fieldName: string, type?: ExistsFieldType): string {
-    return exists(fieldName, type)
+  // the first element exists: a non-empty array of any element type
+  function hasItems(fieldName: string, _type?: ExistsFieldType): string {
+    return q.field(`${escapeFieldName(fieldName)}.0`, '*')
   }
 
   function requireDay(day: string, helper: string): string {
@@ -395,24 +385,12 @@ export function useMongocampQuery(): MongocampQueryHelper {
     return `-${onDay(fieldName, requireDay(day, 'notOnDay'))}`
   }
 
-  function render(node: LuceneNode): string {
-    if (node.kind === 'clause') return node.text
-    if (node.kind === 'not') return negate(node.node)
-    const parts = node.parts.map(render)
-    return node.kind === 'and' ? and(...parts) : or(...parts)
-  }
-
-  function negate(node: LuceneNode): string {
-    if (node.kind === 'clause') return node.text.startsWith('-') ? node.text.slice(1) : `-${node.text}`
-    if (node.kind === 'not') return render(node.node)
-    const negated = node.parts.map(negate)
-    // De Morgan: not(A and B) = (not A) or (not B), not(A or B) = (not A) and (not B)
-    return node.kind === 'and' ? or(...negated) : and(...negated)
-  }
-
   function not(queryPart: string | null | undefined): string {
-    const node = parseLuceneExpression(queryPart ?? '')
-    return node === null ? '' : negate(node)
+    const text = (queryPart ?? '').trim()
+    if (text === '' || text === '()') return ''
+    if (isSingleTerm(text)) return text.startsWith('-') ? text.slice(1) : `-${text}`
+    if (text.startsWith('-') && isWrappedGroup(text.slice(1))) return text.slice(1)
+    return isWrappedGroup(text) ? `-${text}` : `-(${text})`
   }
 
   function notAnd(...queryParts: (string | null | undefined)[]): string {

@@ -47,8 +47,12 @@ describe('isSuggestable', () => {
     }
   })
 
-  it('refuses values with characters the server treats as query syntax even when quoted and escaped', () => {
-    for (const value of ['x:y', 'star*', 'x?y', '(paren)', 'a\\b', 'has)']) expect(isSuggestable(value, 'equals')).toBe(false)
+  it('refuses a value with *, which stays a wildcard even quoted (server 2.0)', () => {
+    for (const value of ['star*', '*', 'a*b']) expect(isSuggestable(value, 'equals')).toBe(false)
+  })
+
+  it('offers values with : ? ( ) and a backslash, which server 2.0 compares literally inside quotes', () => {
+    for (const value of ['x:y', 'x?y', '(paren)', 'a\\b', 'has)']) expect(isSuggestable(value, 'equals')).toBe(true)
   })
 
   it('refuses empty and blank values', () => {
@@ -65,7 +69,7 @@ describe('isSuggestable', () => {
 describe('suggestionOptions drops what cannot be filtered on', () => {
   it('leaves unfilterable values out of both single and list suggestions', () => {
     const values = ['Paris', 'x:y', 'star*', 'Doe, John', 'Bob']
-    expect(suggestionOptions(values, 'equals', '').map(o => o.label)).toEqual(['Paris', 'Doe, John', 'Bob'])
-    expect(suggestionOptions(values, 'oneOf', 'Paris, ').map(o => o.label)).toEqual(['Bob'])
+    expect(suggestionOptions(values, 'equals', '').map(o => o.label)).toEqual(['Paris', 'x:y', 'Doe, John', 'Bob'])
+    expect(suggestionOptions(values, 'oneOf', 'Paris, ').map(o => o.label)).toEqual(['x:y', 'Bob'])
   })
 })

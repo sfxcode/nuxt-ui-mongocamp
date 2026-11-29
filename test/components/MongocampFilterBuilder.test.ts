@@ -116,7 +116,7 @@ describe('MongocampFilterBuilder', () => {
     expect(wrapper.emitted('apply')).toEqual([['(name:*a* AND age:30)'], ['(name:*a* OR age:30)']])
   })
 
-  it('offers "exclude matching documents" only with at least one row, and applies the De Morgan form', async () => {
+  it('offers "exclude matching documents" only with at least one row, and applies -( … )', async () => {
     const empty = await mountBuilder({ match: 'all', conditions: [] })
     expect(empty.wrapper.find('[role="checkbox"]').exists()).toBe(false)
 
@@ -132,10 +132,10 @@ describe('MongocampFilterBuilder', () => {
     await wrapper.find('[role="checkbox"]').trigger('click')
     await wrapper.vm.$nextTick()
     expect(latest().negate).toBe(true)
-    expect(wrapper.text()).toContain('((-name:*a*) OR (-age:30))') // the query preview
+    expect(wrapper.text()).toContain('-(name:*a* AND age:30)') // the query preview
 
     await button(wrapper, 'Apply filters')!.trigger('click')
-    expect(wrapper.emitted('apply')).toEqual([['((-name:*a*) OR (-age:30))']])
+    expect(wrapper.emitted('apply')).toEqual([['-(name:*a* AND age:30)']])
 
     await wrapper.find('[role="checkbox"]').trigger('click')
     await wrapper.vm.$nextTick()
@@ -260,8 +260,8 @@ describe('MongocampFilterBuilder', () => {
       expect(wrapper.text()).not.toContain('server down')
     })
 
-    it('does not offer values the server cannot filter on reliably (query syntax characters)', async () => {
-      const loadDistinct = vi.fn().mockResolvedValue(['Alice', 'x:y', 'star*', '(paren)', 'Bob'])
+    it('does not offer values the server cannot filter on exactly (a * stays a wildcard)', async () => {
+      const loadDistinct = vi.fn().mockResolvedValue(['Alice', 'star*', 'Bob'])
       const { wrapper } = await mountBuilder(nameEquals, fields, { loadDistinct })
 
       await wrapper.find('input[aria-label="Value"]').trigger('focus')

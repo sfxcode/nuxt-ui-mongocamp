@@ -1,5 +1,4 @@
 import { useMongocampQuery } from '../composables/useMongocampQuery'
-import type { ExistsFieldType } from '../composables/useMongocampQuery'
 import { escapeFieldName } from './escapeFieldName'
 import { isIsoDateTimeString } from './isoDate'
 import { isObjectIdHex } from './objectId'
@@ -7,8 +6,8 @@ import { isObjectIdHex } from './objectId'
 // Pure logic behind the visual filter builder: turns a list of "field · operator · value" rows into
 // one Lucene query string. No Nuxt context, no UI — the component only edits `FilterGroup` data.
 
-// 'objectId' is the document `_id`: server 1.6.1 matches it exactly (`_id:"<hex>"`, a list of them, negated), but
-// every wildcard form (`contains`, `startsWith`, `endsWith`, `*`) silently matches nothing, so only exact operators.
+// 'objectId' is the document `_id`: the server matches it exactly (`_id:"<hex>"`, a list of them, negated), but a
+// wildcard (`contains`, `startsWith`, `endsWith`) never matches an ObjectId, so only exact operators.
 export type FilterFieldType = 'string' | 'number' | 'date-time' | 'boolean' | 'array' | 'object' | 'objectId'
 
 export type FilterOperator
@@ -30,21 +29,20 @@ export interface FilterCondition {
 export interface FilterGroup {
   match: 'all' | 'any'
   conditions: FilterCondition[]
-  /** Exclude what the combined conditions match (NOT). Written with De Morgan, see `useMongocampQuery().not`. */
+  /** Exclude what the combined conditions match (NOT): `-( … )`, see `useMongocampQuery().not`. */
   negate?: boolean
 }
 
-// Only what was checked against a real MongoCamp server is offered (see useMongocampQuery for how the
-// existence and open-ended range cases are written). Booleans have no existence test: none was verified (`b:true` / `b:false` themselves are, on 1.6.3).
-// Arrays and objects have no operators at all.
+// What MongoCamp server 2.0 was checked to handle (brain note mongocamp-server-2-0-behavior): existence (`_exists_`, also
+// true for `null`, `''` and `[]`) works on every type, so booleans, arrays and objects can be tested for it as well.
 export const FILTER_OPERATORS_BY_TYPE: Record<FilterFieldType, FilterOperator[]> = {
   'string': ['contains', 'equals', 'notEquals', 'startsWith', 'endsWith', 'oneOf', 'isEmpty', 'isNotEmpty'],
   'number': ['equals', 'notEquals', 'gte', 'lte', 'between', 'oneOf', 'isEmpty', 'isNotEmpty'],
   'date-time': ['gte', 'lte', 'between', 'isEmpty', 'isNotEmpty'],
-  'boolean': ['isTrue', 'isFalse'],
+  'boolean': ['isTrue', 'isFalse', 'isEmpty', 'isNotEmpty'],
   'objectId': ['equals', 'notEquals', 'oneOf'],
-  'array': [],
-  'object': [],
+  'array': ['isEmpty', 'isNotEmpty'],
+  'object': ['isEmpty', 'isNotEmpty'],
 }
 
 export function operatorsFor(type: FilterFieldType): FilterOperator[] {
@@ -93,20 +91,11 @@ function numericTerm(field: string, values: string[]): string {
 }
 
 // Only a plain number or an ISO date may become a range bound — what the user typed is validated here,
-// and `useMongocampQuery().inRange` then supplies the far bound for an open end and widens a bare date
-// to the whole UTC day.
+// and `useMongocampQuery().inRange` writes an open end as `*` and a bare upper date as the end of that day.
 function parseRangeBound(type: FilterFieldType, raw: string): string | null {
   if (type === 'number') return parseNumber(raw)
   if (type === 'date-time') return isIsoDateTimeString(raw) ? raw : null
   return null
-}
-
-// the existence queries pick the shortest form that works for the field's type
-function existsType(type: FilterFieldType): ExistsFieldType | undefined {
-  if (type === 'string') return 'text'
-  if (type === 'number') return 'number'
-  if (type === 'date-time') return 'date'
-  return undefined
 }
 
 function splitList(raw: string): string[] {
@@ -133,8 +122,8 @@ export function buildCondition(condition: FilterCondition, type: FilterFieldType
   }
 
   switch (condition.operator) {
-    case 'isEmpty': return h.notExists(field, existsType(type))
-    case 'isNotEmpty': return h.exists(field, existsType(type))
+    case 'isEmpty': return h.notExists(field)
+    case 'isNotEmpty': return h.exists(field)
     case 'isTrue': return h.isTrue(field)
     case 'isFalse': return h.isFalse(field)
 

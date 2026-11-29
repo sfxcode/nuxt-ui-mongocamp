@@ -22,10 +22,10 @@ describe('operator tables', () => {
     expect(operatorsFor('number')).toContain('between')
     expect(operatorsFor('number')).not.toContain('contains')
     expect(operatorsFor('date-time')).toEqual(['gte', 'lte', 'between', 'isEmpty', 'isNotEmpty'])
-    expect(operatorsFor('boolean')).toEqual(['isTrue', 'isFalse'])
+    expect(operatorsFor('boolean')).toEqual(['isTrue', 'isFalse', 'isEmpty', 'isNotEmpty'])
     expect(operatorsFor('objectId')).toEqual(['equals', 'notEquals', 'oneOf'])
-    expect(operatorsFor('array')).toEqual([])
-    expect(operatorsFor('object')).toEqual([])
+    expect(operatorsFor('array')).toEqual(['isEmpty', 'isNotEmpty'])
+    expect(operatorsFor('object')).toEqual(['isEmpty', 'isNotEmpty'])
   })
 
   it('falls back to the string operators for an unknown type', () => {
@@ -82,17 +82,16 @@ describe('buildCondition: numbers', () => {
 
   it('keeps the digits as typed, so numbers beyond 2^53 are not rounded to a different value', () => {
     expect(buildCondition(age('equals', '19185237114620650'), 'number')).toBe('age:19185237114620650')
-    expect(buildCondition(age('gte', '19185237114620650'), 'number')).toBe('age:[19185237114620650 TO 9223372036854775807]')
+    expect(buildCondition(age('gte', '19185237114620650'), 'number')).toBe('age:[19185237114620650 TO *]')
     expect(buildCondition(age('oneOf', '19185237114620650, 1'), 'number')).toBe('age:(19185237114620650 OR 1)')
     expect(buildCondition(age('equals', ' 007 '), 'number')).toBe('age:007') // surrounding whitespace is trimmed, nothing else
     expect(buildCondition(age('equals', '.5'), 'number')).toBe('age:.5')
   })
 
-  it('builds inclusive ranges, closing "at least"/"at most" with far bounds because a real server rejects `[x TO *]`', () => {
-    expect(buildCondition(age('gte', '5'), 'number')).toBe('age:[5 TO 9223372036854775807]')
-    expect(buildCondition(age('lte', '5'), 'number')).toBe('age:[-9223372036854775808 TO 5]')
+  it('builds inclusive ranges with an open end for "at least"/"at most" (server 2.0)', () => {
+    expect(buildCondition(age('gte', '5'), 'number')).toBe('age:[5 TO *]')
+    expect(buildCondition(age('lte', '5'), 'number')).toBe('age:[* TO 5]')
     expect(buildCondition(age('between', '1', '5'), 'number')).toBe('age:[1 TO 5]')
-    expect(buildCondition(age('gte', '5'), 'number')).not.toContain('*')
   })
 
   it('ignores rows whose numbers are missing or not numbers', () => {
@@ -113,11 +112,11 @@ describe('buildCondition: numbers', () => {
 describe('buildCondition: dates', () => {
   const created = (operator: FilterOperator, value?: string, value2?: string) => row(operator, value, value2, 'created')
 
-  it('widens a bare date to the whole day in UTC, so "on or before" includes that day', () => {
-    expect(buildCondition(created('gte', '2024-01-01'), 'date-time')).toBe('created:[2024-01-01T00:00:00Z TO 9999-12-31T23:59:59.999Z]')
-    expect(buildCondition(created('lte', '2024-01-01'), 'date-time')).toBe('created:[0001-01-01T00:00:00Z TO 2024-01-01T23:59:59.999Z]')
+  it('makes a bare upper date the end of that day in UTC, so "on or before" includes that day', () => {
+    expect(buildCondition(created('gte', '2024-01-01'), 'date-time')).toBe('created:[2024-01-01 TO *]')
+    expect(buildCondition(created('lte', '2024-01-01'), 'date-time')).toBe('created:[* TO 2024-01-01T23:59:59.999Z]')
     expect(buildCondition(created('between', '2024-01-01', '2024-01-31'), 'date-time'))
-      .toBe('created:[2024-01-01T00:00:00Z TO 2024-01-31T23:59:59.999Z]')
+      .toBe('created:[2024-01-01 TO 2024-01-31T23:59:59.999Z]')
   })
 
   it('leaves a full timestamp exactly as given', () => {
@@ -162,29 +161,15 @@ describe('buildCondition: booleans and existence', () => {
     expect(buildCondition(row('isFalse', undefined, undefined, 'active'), 'boolean')).toBe('active:false')
   })
 
-  it('writes "has a value" / "has no value" as a wildcard term, for text fields', () => {
-    expect(buildCondition(row('isNotEmpty'), 'string')).toBe('name:*')
-    expect(buildCondition(row('isEmpty'), 'string')).toBe('-name:*')
-  })
-
-  it('writes "has a value" / "has none" for numbers and dates as a closed range over every value', () => {
-    expect(buildCondition(row('isNotEmpty', undefined, undefined, 'age'), 'number'))
-      .toBe('age:[-9223372036854775808 TO 9223372036854775807]')
-    expect(buildCondition(row('isEmpty', undefined, undefined, 'age'), 'number'))
-      .toBe('-age:[-9223372036854775808 TO 9223372036854775807]')
-    expect(buildCondition(row('isNotEmpty', undefined, undefined, 'created'), 'date-time'))
-      .toBe('created:[0001-01-01T00:00:00Z TO 9999-12-31T23:59:59.999Z]')
-    expect(buildCondition(row('isEmpty', undefined, undefined, 'created'), 'date-time'))
-      .toBe('-created:[0001-01-01T00:00:00Z TO 9999-12-31T23:59:59.999Z]')
-  })
-
-  it('offers no existence test for booleans, arrays and objects, where none was verified against a server', () => {
-    for (const type of ['boolean', 'array', 'object'] as const) {
-      expect(operatorsFor(type)).not.toContain('isEmpty')
-      expect(operatorsFor(type)).not.toContain('isNotEmpty')
-      expect(buildCondition(row('isNotEmpty'), type)).toBe('')
-      expect(buildCondition(row('isEmpty'), type)).toBe('')
+  it('writes "exists" / "does not exist" as _exists_ for every type (server 2.0)', () => {
+    for (const type of ['string', 'number', 'date-time', 'boolean', 'array', 'object'] as const) {
+      expect(buildCondition(row('isNotEmpty', undefined, undefined, 'f'), type)).toBe('_exists_:f')
+      expect(buildCondition(row('isEmpty', undefined, undefined, 'f'), type)).toBe('-_exists_:f')
     }
+  })
+
+  it('still offers no existence test for the document id', () => {
+    expect(operatorsFor('objectId')).not.toContain('isNotEmpty')
   })
 })
 
@@ -201,7 +186,7 @@ describe('buildCondition: validity and safety', () => {
 
   it('escapes special characters in field names, including for exists', () => {
     expect(buildCondition(row('equals', 'x', undefined, 'first name'), 'string')).toBe('first\\ name:"x"')
-    expect(buildCondition(row('isNotEmpty', undefined, undefined, 'first name'), 'string')).toBe('first\\ name:*')
+    expect(buildCondition(row('isNotEmpty', undefined, undefined, 'first name'), 'string')).toBe('_exists_:first\\ name')
   })
 
   it('cannot be tricked into extra query syntax through a value', () => {
@@ -277,24 +262,21 @@ describe('buildFilterQuery with negate', () => {
   const types: Record<string, FilterFieldType> = { name: 'string', age: 'number' }
   const rows = [row('contains', 'a'), row('equals', '30', undefined, 'age')]
 
-  it('negates an AND group with De Morgan, never as -(…)', () => {
-    const query = buildFilterQuery({ match: 'all', negate: true, conditions: rows }, types)
-
-    expect(query).toBe('((-name:*a*) OR (-age:30))')
-    expect(query).not.toContain('-(')
+  it('negates an AND group as a whole: -(A AND B) is "not both" on server 2.0', () => {
+    expect(buildFilterQuery({ match: 'all', negate: true, conditions: rows }, types)).toBe('-(name:*a* AND age:30)')
   })
 
   it('negates an OR group', () => {
-    expect(buildFilterQuery({ match: 'any', negate: true, conditions: rows }, types)).toBe('((-name:*a*) AND (-age:30))')
+    expect(buildFilterQuery({ match: 'any', negate: true, conditions: rows }, types)).toBe('-(name:*a* OR age:30)')
   })
 
   it('negates a single condition', () => {
     expect(buildFilterQuery({ match: 'all', negate: true, conditions: [rows[0]!] }, types)).toBe('-name:*a*')
   })
 
-  it('negating "does not exist" gives "exists" again (typed to the field, so a single clause)', () => {
-    expect(buildFilterQuery({ match: 'all', negate: true, conditions: [row('isEmpty', undefined, undefined, 'name')] }, types)).toBe('name:*')
-    expect(buildFilterQuery({ match: 'any', negate: true, conditions: [row('isEmpty', undefined, undefined, 'name'), row('contains', 'x')] }, types)).toBe('(name:* AND (-name:*x*))')
+  it('negating "does not exist" gives "exists" again', () => {
+    expect(buildFilterQuery({ match: 'all', negate: true, conditions: [row('isEmpty', undefined, undefined, 'name')] }, types)).toBe('_exists_:name')
+    expect(buildFilterQuery({ match: 'any', negate: true, conditions: [row('isEmpty', undefined, undefined, 'name'), row('contains', 'x')] }, types)).toBe('-((-_exists_:name) OR name:*x*)')
   })
 
   it('is "no filter", not "match nothing", when no row is valid', () => {

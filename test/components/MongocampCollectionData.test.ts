@@ -1649,7 +1649,7 @@ describe('MongocampCollectionData', () => {
       expect(component.find('[aria-label="Filters"]').attributes('disabled')).toBeDefined()
     })
 
-    it('offers _id (exact operators only) but not fields without operators (arrays, objects) in the field list', async () => {
+    it('offers _id (exact operators only) and arrays and objects (exists / does not exist) in the field list', async () => {
       mockListDocumentsRaw.mockResolvedValue(mockRawResponse([
         { _id: { $oid: 'doc-1' }, name: 'Alice', age: 30, tags: ['a'], address: { city: 'X' } },
       ], '1'))
@@ -1665,7 +1665,7 @@ describe('MongocampCollectionData', () => {
 
       const fieldSelect = component.findAllComponents(USelect).find(select => select.html().includes('aria-label="Field"'))!
       const offered = (fieldSelect.vm.$props as unknown as { items: { value: string }[] }).items.map(item => item.value)
-      expect(offered).toEqual(['_id', 'age', 'name'])
+      expect(offered).toEqual(['_id', 'address', 'age', 'name', 'tags'])
     })
 
     describe('field types from the server (fields/detail)', () => {
@@ -1697,7 +1697,8 @@ describe('MongocampCollectionData', () => {
         const component = await mountWithRows()
 
         expect(mockGetFieldDetails).toHaveBeenCalledWith({ collectionName: 'customers' }, expect.anything())
-        expect(await openFieldSelect(component)).toEqual(['_id', 'name', 'age', 'nickname', 'address.city', 'joined'])
+        // arrays and objects can be tested for existence (server 2.0); a binary field has no operator
+        expect(await openFieldSelect(component)).toEqual(['_id', 'name', 'age', 'nickname', 'address', 'address.city', 'tags', 'joined'])
       })
 
       it('falls back to the page\'s own fields when the analysis fails', async () => {
