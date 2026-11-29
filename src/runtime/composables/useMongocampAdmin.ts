@@ -85,7 +85,7 @@ export default () => {
   // extra request, this is the explicit "analyse everything" action.
   async function getSchemaAnalysis(collectionName: string, documents: number, depth: number = 3): Promise<SchemaAnalysis> {
     const sampleSize = analysisSampleSize(documents)
-    return collectionApi.getSchemaAnalysis({ collectionName, sampleSize, deepth: depth }, { signal: AbortSignal.timeout(analysisTimeoutMs(sampleSize)) })
+    return collectionApi.getSchemaAnalysis({ collectionName, sampleSize, depth }, { signal: AbortSignal.timeout(analysisTimeoutMs(sampleSize)) })
   }
 
   async function getUser(userId: string): Promise<UserProfile> {

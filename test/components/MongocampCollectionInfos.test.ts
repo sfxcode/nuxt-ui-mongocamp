@@ -287,7 +287,7 @@ describe('MongocampCollectionInfos — analyze all documents (server analysis)',
     await wait()
 
     expect(mockGetSchemaAnalysis).toHaveBeenCalledTimes(1)
-    expect(mockGetSchemaAnalysis.mock.calls[0]![0]).toEqual({ collectionName: 'people', sampleSize: 1000, deepth: 3 })
+    expect(mockGetSchemaAnalysis.mock.calls[0]![0]).toEqual({ collectionName: 'people', sampleSize: 1000, depth: 3 })
     expect(component.text()).toContain('All 1000 documents analyzed')
     expect(component.text()).toContain('Analyzed by the server over all 1000 documents')
     expect(statsRows(component).map(tr => tr.findAll('td')[0]!.text())).toEqual(['_id', 'age', 'items', 'items[].sku'])

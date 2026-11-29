@@ -277,7 +277,7 @@ describe('getSchemaAnalysis', () => {
     const { getSchemaAnalysis } = useMongocampAdmin()
     const result = await getSchemaAnalysis('people', 5000)
 
-    expect(mockCollectionApi.getSchemaAnalysis).toHaveBeenCalledWith({ collectionName: 'people', sampleSize: 5000, deepth: 3 }, withSignal())
+    expect(mockCollectionApi.getSchemaAnalysis).toHaveBeenCalledWith({ collectionName: 'people', sampleSize: 5000, depth: 3 }, withSignal())
     expect(result.count).toBe(5000)
   })
 
@@ -296,7 +296,7 @@ describe('getSchemaAnalysis', () => {
 
     await useMongocampAdmin().getSchemaAnalysis('big', 5_000_000, 1)
 
-    expect(mockCollectionApi.getSchemaAnalysis).toHaveBeenCalledWith({ collectionName: 'big', sampleSize: 200_000, deepth: 1 }, withSignal())
+    expect(mockCollectionApi.getSchemaAnalysis).toHaveBeenCalledWith({ collectionName: 'big', sampleSize: 200_000, depth: 1 }, withSignal())
   })
 
   it('lets a failure through to the caller', async () => {
