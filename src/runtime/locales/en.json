@@ -257,7 +257,8 @@
       "chartScopeAll": "All {count} document of the collection. | All {count} documents of the collection.",
       "chartScopeFiltered": "The {count} document that match the current filter. | The {count} documents that match the current filter.",
       "chartTooLong": "The current filter is too long to send with a chart request. Narrow it first.",
-      "aggregateTooltip": "Aggregate the matching documents"
+      "aggregateTooltip": "Aggregate the matching documents",
+      "sensitiveFieldsNote": "Passwords and API keys are hidden, and the collection is read-only here — manage users on the users page."
     },
     "bucketFiles": {
       "filterPlaceholder": "Filter by filename...",

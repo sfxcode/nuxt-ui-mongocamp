@@ -257,7 +257,8 @@
       "chartScopeAll": "Alle {count} Dokumente der Sammlung. | Alle {count} Dokumente der Sammlung.",
       "chartScopeFiltered": "Das {count} Dokument, das zum aktuellen Filter passt. | Die {count} Dokumente, die zum aktuellen Filter passen.",
       "chartTooLong": "Der aktuelle Filter ist zu lang für eine Diagrammanfrage. Bitte zuerst einschränken.",
-      "aggregateTooltip": "Die passenden Dokumente aggregieren"
+      "aggregateTooltip": "Die passenden Dokumente aggregieren",
+      "sensitiveFieldsNote": "Passwörter und API-Keys sind ausgeblendet, und die Collection ist hier schreibgeschützt – Benutzer werden auf der Benutzerseite verwaltet."
     },
     "bucketFiles": {
       "filterPlaceholder": "Nach Dateiname filtern...",

@@ -1012,6 +1012,41 @@ describe('MongocampCollectionData', () => {
     expect(lastCallArgs.page).toBe(2)
   })
 
+  describe('mc_users', () => {
+    const users = [
+      { _id: { $oid: 'a'.repeat(24) }, userId: 'tom', password: 'secret-hash', apiKey: 'secret-key', roles: ['adminRole'] },
+      { _id: { $oid: 'b'.repeat(24) }, userId: 'ann', password: 'other-hash', apiKey: null, roles: [] },
+    ]
+
+    it('never shows the password hash or the API key, and is read-only with a note', async () => {
+      mockListDocumentsRaw.mockResolvedValueOnce(mockRawResponse(users, '2'))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'mc_users' } })
+      await wait()
+
+      const html = component.html()
+      expect(component.text()).toContain('tom')
+      expect(html).not.toContain('secret-hash')
+      expect(html).not.toContain('secret-key')
+      expect(component.findAll('th').map(th => th.text())).not.toContain('password')
+      expect(component.findAll('[aria-label="Edit document"]')).toHaveLength(0)
+      expect(component.find('[aria-label="Insert document"]').exists()).toBe(false)
+      expect(component.find('[data-test="sensitive-fields-note"]').exists()).toBe(true)
+    })
+
+    it('hides them in the View drawer as well', async () => {
+      mockListDocumentsRaw.mockResolvedValueOnce(mockRawResponse(users, '2'))
+      serveTyped(users[0])
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'mc_users' } })
+      await wait()
+      await component.findAll('[aria-label="View document"]')[0]!.trigger('click')
+      await wait(120)
+
+      expect(modal().text()).toContain('tom')
+      expect(modal().text()).not.toContain('secret-hash')
+      expect(modal().text()).not.toContain('secret-key')
+    })
+  })
+
   describe('paging by cursor (server 2.0)', () => {
     const page = (n: number, next?: string) => ({
       raw: { headers: { get: (name: string) => (name === 'x-pagination-count-rows' ? '100' : name === 'x-pagination-next' ? (next ?? null) : null) } },

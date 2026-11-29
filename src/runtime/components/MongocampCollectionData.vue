@@ -38,6 +38,7 @@ import { idOf, isStringWrapper, isTextValue, leafWrapperText } from '../utils/re
 import { caseInsensitiveFlag } from '../utils/caseInsensitive'
 import { ignoringNotFound, isNotFound } from '../utils/serverError'
 import { cursorFor, emptyCursorMemory, rememberNext, stableSort } from '../utils/cursorPaging'
+import { sensitiveFieldsOf, withoutSensitiveFields } from '../utils/sensitiveFields'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
@@ -98,7 +99,10 @@ const { isManager } = useMongocampRoles()
 // refuses a write without a grant anyway); it shows everything when the grants are unknown (utils/grantMatching.ts).
 const { canWrite, load: loadPermissions } = useMongocampPermissions()
 watch(() => props.collectionName, name => loadPermissions(name), { immediate: true })
-const writable = computed(() => canWrite(props.collectionName))
+// `mc_users`: the password hash and API key are never shown, and the collection is read-only here (users are managed on the
+// users page; an edit would send the hidden fields back as removed) — utils/sensitiveFields.ts
+const hidesSensitiveFields = computed(() => sensitiveFieldsOf(props.collectionName).length > 0)
+const writable = computed(() => canWrite(props.collectionName) && !hidesSensitiveFields.value)
 const toast = useToast()
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
@@ -184,7 +188,7 @@ async function loadTypedRow(row: Row): Promise<Row | undefined> {
   const id = getDocId(row)
   if (!id) return undefined
   const res = await documentApi.getDocumentRaw({ collectionName: props.collectionName, documentId: id, extendedJson: 'canonical' })
-  return await readJsonKeepingLongs<Row>(res)
+  return withoutSensitiveFields(await readJsonKeepingLongs<Row>(res), props.collectionName)
 }
 
 // An edit always starts from the typed document: the save then writes every value back as the type it had (an int stays an
@@ -887,7 +891,7 @@ async function fetchDocuments() {
     cursorMemory = rememberNext(cursorMemory, listKey, page, res.raw.headers.get('x-pagination-next') || undefined)
     total.value = +(res.raw.headers.get('x-pagination-count-rows') ?? 0)
     // read from the response text: the generated client's JSON.parse would round integers beyond 2^53
-    const rows = await readJsonKeepingLongs<Row[]>(res)
+    const rows = (await readJsonKeepingLongs<Row[]>(res)).map(row => withoutSensitiveFields(row, props.collectionName))
     documents.value = rows
     // fallback: derive columns from first row if schema produced nothing
     const firstRow = rows[0]
@@ -1011,7 +1015,8 @@ const exportAllOpen = ref(false)
 const exportMenuItems = computed(() => [
   { label: t('nuxtUiMongocamp.collectionData.exportJson'), icon: 'i-lucide-file-json', onSelect: () => exportPage('json') },
   { label: t('nuxtUiMongocamp.collectionData.exportCsv'), icon: 'i-lucide-file-spreadsheet', onSelect: () => exportPage('csv') },
-  { label: t('nuxtUiMongocamp.exportAll.menuItem'), icon: 'i-lucide-download-cloud', onSelect: () => (exportAllOpen.value = true) },
+  // the server's export file would contain the hidden fields
+  ...(hidesSensitiveFields.value ? [] : [{ label: t('nuxtUiMongocamp.exportAll.menuItem'), icon: 'i-lucide-download-cloud', onSelect: () => (exportAllOpen.value = true) }]),
 ])
 
 // Values a text field really has, for the filter builder's suggestions. Only offered when the whole
@@ -1226,6 +1231,14 @@ defineExpose({ refresh: init })
       :load-distinct="loadDistinctSuggestions"
       @apply="onQueryApply"
     />
+
+    <p
+      v-if="hidesSensitiveFields"
+      class="text-sm text-muted"
+      data-test="sensitive-fields-note"
+    >
+      {{ t('nuxtUiMongocamp.collectionData.sensitiveFieldsNote') }}
+    </p>
 
     <MongocampErrorAlert
       :error="loadError"

@@ -118,6 +118,13 @@ The table is read-only for a user whose grant for this collection has no `write`
 - **Empty-collection fallback** — if the currently-loaded page has zero rows, there's nothing to infer a schema from, so Insert falls back to a raw-JSON textarea modal instead (Edit never hits this path, since editing requires an existing row to have been loaded in the first place).
 - **Delete** — confirmation modal, then `documentApi._delete`; a document that is already gone (`404`) counts as deleted and the table reloads.
 
+## `mc_users`
+
+MongoCamp's own user documents carry the password hash and the API key, and the server returns both to an administrator. The
+table never shows `password` and `apiKey` — not in the cells, the View drawer, Compare or a page export — and treats `mc_users`
+as read-only (no insert, edit, delete or selection, no **Export all matching**), with a note saying so. Users are managed with
+[`MongocampUsers`](/components/mongocamp-users).
+
 ## GridFS bucket collections
 
 When `collectionName` ends in `.files` or `.chunks` (i.e. you're browsing a GridFS bucket), the toolbar and actions column change:
