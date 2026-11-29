@@ -1,6 +1,33 @@
 # Changelog
 
 
+## v2.1.0
+
+[compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v2.0.0...v2.1.0)
+
+### 🚀 Enhancements
+
+- **settings:** ⚠️  MongoCamp server 2.2, plugin lists removed ([9d78015](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/9d78015))
+- **filters:** Long filters in the request body (server 2.2) ([20f0484](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/20f0484))
+- **export:** POST export with the server's end marker (server 2.2) ([3704506](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/3704506))
+- **query:** Server 2.2 date bounds and _id wildcards ([61f0f6a](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/61f0f6a))
+
+### 📖 Documentation
+
+- Server 2.2 baseline and upgrade notes ([e0892d6](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/e0892d6))
+
+### ✅ Tests
+
+- **embedded:** Contract tests for server 2.2 ([52bfcb9](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/52bfcb9))
+
+#### ⚠️ Breaking Changes
+
+- **settings:** ⚠️  MongoCamp server 2.2, plugin lists removed ([9d78015](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/9d78015))
+
+### ❤️ Contributors
+
+- Sfxcode ([@sfxcode](https://github.com/sfxcode))
+
 ## v2.0.0
 
 [compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v1.5.8...v2.0.0)
