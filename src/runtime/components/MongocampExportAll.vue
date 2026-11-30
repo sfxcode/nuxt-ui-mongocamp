@@ -21,6 +21,8 @@ const props = defineProps<{
   projection?: string[]
   // how many documents match, when the parent knows (shown before the export starts)
   total?: number
+  // server 2.3, a soft-delete collection: the deleted documents are part of the list, so of the export too
+  withDeleted?: boolean
 }>()
 
 const isOpen = defineModel<boolean>('open', { default: false })
@@ -77,6 +79,7 @@ async function start() {
       sort: props.sort?.length ? props.sort : undefined,
       projection: props.projection?.length ? props.projection : undefined,
       expected: props.total,
+      withDeleted: props.withDeleted,
       signal: run.signal,
       onProgress: (p) => {
         progress.value = p

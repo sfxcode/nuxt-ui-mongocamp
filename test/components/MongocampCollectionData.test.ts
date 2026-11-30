@@ -8,6 +8,7 @@ import MongocampCollectionData from '../../src/runtime/components/MongocampColle
 import MongocampCollectionCharts from '../../src/runtime/components/MongocampCollectionCharts.vue'
 import MongocampQueryBar from '../../src/runtime/components/MongocampQueryBar.vue'
 import MongocampExportAll from '../../src/runtime/components/MongocampExportAll.vue'
+import MongocampBulkEdit from '../../src/runtime/components/MongocampBulkEdit.vue'
 
 // UModal's close transition is timer-based, so a stale modal from a previous test can still
 // be in document.body (which modal() queries globally) when the next test starts — force an
@@ -57,10 +58,18 @@ const mockGetFieldDetails = vi.fn()
 const mockDeleteMany = vi.fn()
 const mockCountDocuments = vi.fn()
 const mockDelete = vi.fn()
+const mockRestoreDocument = vi.fn()
+const mockDocumentHistoryRaw = vi.fn()
 const mockGetFileInformation = vi.fn()
 const mockGetFile = vi.fn()
 const mockInsertFile = vi.fn()
 const mockCreateIndexForField = vi.fn()
+// server 2.3: the declaration of a collection; by default none is declared (404)
+const mockGetDeclarationRaw = vi.fn()
+const notDeclared = () => Promise.reject(Object.assign(new Error('not declared'), { response: new Response('{}', { status: 404 }) }))
+function declare(declaration: Record<string, unknown>) {
+  mockGetDeclarationRaw.mockImplementation(async () => ({ raw: new Response(JSON.stringify({ name: 'customers', database: 'db', validation: 'warn', protectedFields: [], indexes: [], refs: [], ...declaration })) }))
+}
 // `grants` = the rows `GET /auth/permissions` knows; undefined ⇒ the request fails (fail-open)
 type PermissionRow = { name: string, read: boolean, write: boolean, administrate: boolean }
 const session: { isAdmin: boolean, grants?: PermissionRow[] } = { isAdmin: false }
@@ -95,8 +104,8 @@ mockNuxtImport('useMongocampApi', () => {
     documentApi: {
       listDocumentsRaw: mockListDocumentsRaw,
       // the table POSTs the search; the assertions keep reading the flat `{ filter, sort, projection, page }` shape
-      searchDocumentsRaw: (request: { collectionName: string, searchRequest: object, page?: number, after?: string, rowsPerPage?: number, extendedJson?: string, filterCaseInsensitive?: boolean }, init?: unknown) =>
-        (init === undefined ? mockListDocumentsRaw : (r: object) => mockListDocumentsRaw(r, init))({ collectionName: request.collectionName, ...request.searchRequest, page: request.page, ...(request.after !== undefined ? { after: request.after } : {}), rowsPerPage: request.rowsPerPage, extendedJson: request.extendedJson, ...(request.filterCaseInsensitive ? { filterCaseInsensitive: true } : {}) }),
+      searchDocumentsRaw: (request: { collectionName: string, searchRequest: object, page?: number, after?: string, rowsPerPage?: number, extendedJson?: string, filterCaseInsensitive?: boolean, withDeleted?: boolean }, init?: unknown) =>
+        (init === undefined ? mockListDocumentsRaw : (r: object) => mockListDocumentsRaw(r, init))({ collectionName: request.collectionName, ...request.searchRequest, page: request.page, ...(request.after !== undefined ? { after: request.after } : {}), rowsPerPage: request.rowsPerPage, extendedJson: request.extendedJson, ...(request.filterCaseInsensitive ? { filterCaseInsensitive: true } : {}), ...(request.withDeleted ? { withDeleted: true } : {}) }),
       getDocumentRaw: mockGetDocumentRaw,
       insert: mockInsert,
       update: mockUpdate,
@@ -105,6 +114,8 @@ mockNuxtImport('useMongocampApi', () => {
       deleteMany: mockDeleteMany,
       countDocumentsByBody: mockCountDocuments,
       _delete: mockDelete,
+      restoreDocument: mockRestoreDocument,
+      getDocumentHistoryRaw: mockDocumentHistoryRaw,
     },
     fileApi: {
       getFileInformation: mockGetFileInformation,
@@ -112,7 +123,7 @@ mockNuxtImport('useMongocampApi', () => {
       insertFile: mockInsertFile,
     },
     bucketApi: {},
-    collectionApi: { distinctRaw: mockDistinctRaw, getFieldDetails: mockGetFieldDetails },
+    collectionApi: { distinctRaw: mockDistinctRaw, getFieldDetails: mockGetFieldDetails, getCollectionDeclarationRaw: mockGetDeclarationRaw },
     indexApi: { createIndexForField: mockCreateIndexForField },
     authApi: { userPermissions: mockUserPermissions },
   })
@@ -130,6 +141,9 @@ beforeEach(() => {
   session.isAdmin = false
   session.grants = undefined
   clearNuxtState('mongocamp-permissions') // answers of one test must not answer the next
+  clearNuxtState('mongocamp-declarations')
+  mockGetDeclarationRaw.mockReset()
+  mockGetDeclarationRaw.mockImplementation(notDeclared)
   mockListDocumentsRaw.mockResolvedValue(mockRawResponse([], '0'))
   mockUpdatePartial.mockResolvedValue({ wasAcknowledged: true, matchedCount: 1, modifiedCount: 1 })
 })
@@ -1230,6 +1244,193 @@ describe('MongocampCollectionData', () => {
       expect(requestBody).not.toHaveProperty('name')
     })
 
+    describe('declared collection (server 2.3)', () => {
+      const VERSIONED = { systemFields: ['_v'], versioned: { mode: 'counter', field: '_v', required: true } }
+
+      it('sends the version the edit was based on with a partial update, exactly as it was read', async () => {
+        declare(VERSIONED)
+        await openEdit([{ _id: { $oid: 'doc-1' }, name: 'Alice', _v: { $numberInt: '3' } }])
+        await findInputByLabel(modal(), 'Name').setValue('Alice 2')
+        await wait()
+        await submit()
+
+        expect(mockGetDeclarationRaw).toHaveBeenCalledTimes(1)
+        const { requestBody } = mockUpdatePartial.mock.calls[0]![0]
+        expect(requestBody.name).toBe('Alice 2')
+        expect(requestBody._v).toEqual({ $numberInt: '3' })
+      })
+
+      it('sends the nested update time of mode timestamp as a dotted key', async () => {
+        declare({ systemFields: ['meta.updated'], versioned: { mode: 'timestamp', field: 'meta.updated', required: false } })
+        const updated = { $date: { $numberLong: '1796059603654' } }
+        await openEdit([{ _id: { $oid: 'doc-1' }, name: 'Alice', meta: { updated } }])
+        await findInputByLabel(modal(), 'Name').setValue('Alice 2')
+        await wait()
+        await submit()
+
+        const { requestBody } = mockUpdatePartial.mock.calls[0]![0]
+        expect(requestBody['meta.updated']).toEqual(updated)
+        expect(requestBody).not.toHaveProperty('meta')
+      })
+
+      it('leaves an undeclared collection\'s body as it was: no version added', async () => {
+        await openEdit([{ _id: { $oid: 'doc-1' }, name: 'Alice', _v: { $numberInt: '3' } }])
+        await findInputByLabel(modal(), 'Name').setValue('Alice 2')
+        await wait()
+        await submit()
+
+        const { requestBody } = mockUpdatePartial.mock.calls[0]![0]
+        expect(requestBody).not.toHaveProperty('_v')
+      })
+
+      const TIMESTAMPED = {
+        systemFields: ['createdAt', 'updatedAt', '_v'],
+        protectedFields: ['approved'],
+        timestamps: { createdAt: 'createdAt', updatedAt: 'updatedAt' },
+        versioned: { mode: 'counter', field: '_v', required: true },
+      }
+
+      it('shows system and protected fields read-only, names them, and never sends them or a metaData stamp', async () => {
+        declare(TIMESTAMPED)
+        await openEdit([{ _id: { $oid: 'doc-1' }, name: 'Alice', note: 'n', approved: 'yes', createdAt: 'c', updatedAt: 'u', _v: 2 }])
+
+        expect(modal().find('[data-test="server-owned-note"]').text()).toContain('createdAt, updatedAt, _v, approved')
+        const disabled = modal().findAll('input').filter(input => (input.element as HTMLInputElement).disabled).map(input => (input.element as HTMLInputElement).value)
+        expect(disabled.sort()).toEqual(['2', 'c', 'u', 'yes'])
+        expect((findInputByLabel(modal(), 'Name').element as HTMLInputElement).disabled).toBe(false)
+
+        await findInputByLabel(modal(), 'Name').setValue('Alice 2')
+        await wait()
+        await submit()
+
+        const { requestBody } = mockUpdatePartial.mock.calls[0]![0]
+        expect(requestBody).toEqual({ name: 'Alice 2', _v: 2 })
+      })
+
+      it('leaves server-owned fields out of an insert and does not stamp metaData', async () => {
+        declare(TIMESTAMPED)
+        mockListDocumentsRaw.mockResolvedValueOnce(mockRawResponse([{ _id: { $oid: 'doc-1' }, name: 'Alice', createdAt: 'c', _v: 2 }], '1'))
+        const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+        await wait()
+        await component.find('[aria-label="Insert document"]').trigger('click')
+        await wait()
+
+        expect(modal().findAll('input').some(input => (input.element as HTMLInputElement).disabled)).toBe(false)
+        await findInputByLabel(modal(), 'Name').setValue('Charlie')
+        await wait()
+        await modal().find('button[type="submit"]').trigger('click')
+        await wait()
+
+        expect(mockInsert.mock.calls[0]![0].requestBody).toEqual({ name: 'Charlie' })
+      })
+
+      it('offers no server-owned field to bulk edit', async () => {
+        declare(TIMESTAMPED)
+        mockListDocumentsRaw.mockResolvedValueOnce(mockRawResponse([{ _id: { $oid: 'doc-1' }, name: 'Alice', approved: 'yes', createdAt: 'c', _v: 2 }], '1'))
+        const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+        await wait()
+
+        const keys = (component.findComponent(MongocampBulkEdit).props('fields') as Array<{ key: string }>).map(field => field.key)
+        expect(keys).toContain('name')
+        expect(keys).not.toContain('_v')
+        expect(keys).not.toContain('createdAt')
+        expect(keys).not.toContain('approved')
+      })
+
+      describe('version conflict (409)', () => {
+        const conflictError = (current: Record<string, unknown>) => Object.assign(new Error('x'), {
+          response: new Response(JSON.stringify({ code: 4092, msg: 'the document was changed in the meantime: read it again (current) and repeat the change', additionalInfo: '', current }), { status: 409 }),
+        })
+        const conflictDialog = () => modal().find('.mongocamp-version-conflict')
+
+        async function editAndConflict(current: Record<string, unknown>) {
+          declare(VERSIONED)
+          mockUpdatePartial.mockRejectedValueOnce(conflictError(current))
+          const component = await openEdit([{ _id: { $oid: 'doc-1' }, name: 'Alice', city: 'Paris', _v: { $numberInt: '3' } }])
+          await findInputByLabel(modal(), 'Name').setValue('Alice 2')
+          await wait()
+          await submit()
+          return component
+        }
+
+        it('opens the merge dialog with the overlap instead of an error, the edit form still behind it', async () => {
+          await editAndConflict({ _id: { $oid: 'doc-1' }, name: 'Alicia', city: 'Rome', _v: 5 })
+
+          expect(conflictDialog().exists()).toBe(true)
+          expect(modal().find('[data-test="conflict-summary"]').text()).toContain('You both changed: name.')
+          expect(modal().text()).not.toContain('Someone else changed this document since it was loaded')
+          expect(findInputByLabel(modal(), 'Name').exists()).toBe(true)
+        })
+
+        it('says when the changes do not overlap', async () => {
+          await editAndConflict({ _id: { $oid: 'doc-1' }, name: 'Alice', city: 'Rome', _v: 4 })
+          expect(modal().find('[data-test="conflict-summary"]').text()).toContain('do not touch what they changed')
+        })
+
+        it('apply sends my changes with the stored version, then reloads and emits changed', async () => {
+          const component = await editAndConflict({ _id: { $oid: 'doc-1' }, name: 'Alicia', city: 'Rome', _v: 5 })
+          const reloadsBefore = mockListDocumentsRaw.mock.calls.length
+          await modal().find('[data-test="conflict-apply"]').trigger('click')
+          await wait()
+
+          expect(mockUpdatePartial).toHaveBeenCalledTimes(2)
+          expect(mockUpdatePartial.mock.calls[1]![0]).toMatchObject({ documentId: 'doc-1', requestBody: { name: 'Alice 2', _v: 5 } })
+          expect(mockUpdatePartial.mock.calls[1]![0].requestBody).not.toHaveProperty('city')
+          expect(conflictDialog().exists()).toBe(false)
+          expect(mockListDocumentsRaw.mock.calls.length).toBeGreaterThan(reloadsBefore)
+          expect(component.findComponent(MongocampCollectionData).emitted('changed')).toHaveLength(1)
+        })
+
+        it('a second conflict on apply shows the newer stored document, and apply then uses its version', async () => {
+          await editAndConflict({ _id: { $oid: 'doc-1' }, name: 'Alice', city: 'Rome', _v: 5 })
+          mockUpdatePartial.mockRejectedValueOnce(conflictError({ _id: { $oid: 'doc-1' }, name: 'Al', city: 'Rome', _v: 6 }))
+          await modal().find('[data-test="conflict-apply"]').trigger('click')
+          await wait()
+          expect(modal().find('[data-test="conflict-summary"]').text()).toContain('You both changed: name.')
+
+          await modal().find('[data-test="conflict-apply"]').trigger('click')
+          await wait()
+          // (plus the module's own metaData stamp: this declaration has no timestamps)
+          expect(mockUpdatePartial.mock.calls[2]![0].requestBody).toMatchObject({ name: 'Alice 2', _v: 6 })
+          expect(mockUpdatePartial.mock.calls[2]![0].requestBody).not.toHaveProperty('city')
+        })
+
+        it('discard closes everything and reloads without writing', async () => {
+          await editAndConflict({ _id: { $oid: 'doc-1' }, name: 'Alicia', city: 'Rome', _v: 5 })
+          const reloadsBefore = mockListDocumentsRaw.mock.calls.length
+          await modal().find('[data-test="conflict-discard"]').trigger('click')
+          await wait(400)
+
+          expect(mockUpdatePartial).toHaveBeenCalledTimes(1)
+          expect(mockListDocumentsRaw.mock.calls.length).toBeGreaterThan(reloadsBefore)
+          expect(conflictDialog().exists()).toBe(false)
+        })
+
+        it('keep editing closes only the merge dialog', async () => {
+          await editAndConflict({ _id: { $oid: 'doc-1' }, name: 'Alicia', city: 'Rome', _v: 5 })
+          await modal().find('[data-test="conflict-keep-editing"]').trigger('click')
+          await wait(400)
+
+          expect(conflictDialog().exists()).toBe(false)
+          expect((findInputByLabel(modal(), 'Name').element as HTMLInputElement).value).toBe('Alice 2')
+        })
+      })
+
+      it('explains a 428 (the version was not sent) instead of the raw server text', async () => {
+        declare(VERSIONED)
+        mockUpdatePartial.mockRejectedValueOnce(Object.assign(new Error('x'), {
+          response: new Response(JSON.stringify({ code: 4281, msg: 'send the version (_v) of the document you changed', additionalInfo: '' }), { status: 428 }),
+        }))
+        // a document stored before the behaviour has no version
+        await openEdit([{ _id: { $oid: 'doc-1' }, name: 'Alice' }])
+        await findInputByLabel(modal(), 'Name').setValue('Alice 2')
+        await wait()
+        await submit()
+
+        expect(modal().text()).toContain('The collection needs the version of the document with every change')
+      })
+    })
+
     it('keeps edited date-looking text as text with $string instead of letting the server turn it into a date', async () => {
       await openEdit([{ _id: { $oid: 'doc-1' }, name: 'Alice', label: { $string: '2026-01-01T00:00:00.000Z' } }])
 
@@ -2298,6 +2499,128 @@ describe('MongocampCollectionData', () => {
       expect(document.body.textContent).toContain('Could not index email')
       expect(document.body.textContent).toContain('Index already exists with a different name')
       expect(document.body.textContent).not.toContain('10.1.2.3')
+    })
+  })
+  describe('soft delete (server 2.3)', () => {
+    const SOFT = { systemFields: ['deletedAt'], softDelete: { field: 'deletedAt' } }
+    const LIVE = { _id: { $oid: 'a'.repeat(24) }, name: 'Live' }
+    const GONE = { _id: { $oid: 'b'.repeat(24) }, name: 'Gone', deletedAt: { $date: '2026-11-30T17:24:25.436Z' } }
+
+    async function mountSoft(rows: unknown[] = [LIVE]) {
+      mockListDocumentsRaw.mockResolvedValue(mockRawResponse(rows, String(rows.length)))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+      return component
+    }
+    const toggle = (component: Awaited<ReturnType<typeof mountSoft>>) => component.find('[data-test="show-deleted"]')
+
+    it('offers "Show deleted" for a soft-delete collection the user administers', async () => {
+      session.isAdmin = true
+      declare(SOFT)
+      expect(toggle(await mountSoft()).exists()).toBe(true)
+    })
+
+    it('has no "Show deleted" without soft delete', async () => {
+      session.isAdmin = true
+      expect(toggle(await mountSoft()).exists()).toBe(false)
+    })
+
+    it('has no "Show deleted" without the administrate grant (the server would answer 403)', async () => {
+      declare(SOFT)
+      session.grants = [{ name: 'customers', read: true, write: true, administrate: false }]
+      expect(toggle(await mountSoft()).exists()).toBe(false)
+    })
+
+    it('lists the deleted documents with withDeleted, from the start of the list', async () => {
+      session.isAdmin = true
+      declare(SOFT)
+      const component = await mountSoft()
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).not.toHaveProperty('withDeleted')
+
+      await toggle(component).trigger('click')
+      await wait()
+      // the first page of a list loads by cursor from its start (`after: ''`)
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).toMatchObject({ withDeleted: true, after: '' })
+    })
+
+    it('marks a deleted row, offers only View, and does not let it be selected', async () => {
+      session.isAdmin = true
+      declare(SOFT)
+      const component = await mountSoft([LIVE, GONE])
+      const rows = component.findAll('tbody tr')
+      const goneRow = rows.find(row => row.text().includes('Gone'))!
+      const liveRow = rows.find(row => row.text().includes('Live'))!
+
+      expect(goneRow.find('[data-test="deleted-badge"]').text()).toBe('Deleted')
+      expect(goneRow.find('[aria-label="Edit document"]').exists()).toBe(false)
+      expect(goneRow.find('[aria-label="Delete document"]').exists()).toBe(false)
+      expect(goneRow.find('[aria-label="View document"]').exists()).toBe(true)
+      expect(goneRow.find('button[role="checkbox"]').attributes('disabled')).toBeDefined()
+      expect(liveRow.find('[data-test="deleted-badge"]').exists()).toBe(false)
+      expect(liveRow.find('[aria-label="Edit document"]').exists()).toBe(true)
+    })
+
+    it('restores a deleted row, reloads and emits changed', async () => {
+      session.isAdmin = true
+      declare(SOFT)
+      mockRestoreDocument.mockResolvedValue({ wasAcknowledged: true, modifiedCount: 1, matchedCount: 1 })
+      const component = await mountSoft([LIVE, GONE])
+      const reloadsBefore = mockListDocumentsRaw.mock.calls.length
+      expect(component.findAll('[aria-label="Restore document"]')).toHaveLength(1)
+
+      await component.find('[aria-label="Restore document"]').trigger('click')
+      await wait()
+      expect(mockRestoreDocument.mock.calls[0]![0]).toEqual({ collectionName: 'customers', documentId: 'b'.repeat(24) })
+      expect(mockListDocumentsRaw.mock.calls.length).toBeGreaterThan(reloadsBefore)
+      expect(component.findComponent(MongocampCollectionData).emitted('changed')).toHaveLength(1)
+    })
+
+    it('a restore that finds nothing deleted reloads without changed', async () => {
+      session.isAdmin = true
+      declare(SOFT)
+      mockRestoreDocument.mockRejectedValue(Object.assign(new Error('x'), { response: new Response('{}', { status: 404 }) }))
+      const component = await mountSoft([GONE])
+      await component.find('[aria-label="Restore document"]').trigger('click')
+      await wait()
+      expect(component.findComponent(MongocampCollectionData).emitted('changed')).toBeUndefined()
+    })
+
+    it('offers no restore without the write grant', async () => {
+      declare(SOFT)
+      session.grants = [{ name: 'customers', read: true, write: false, administrate: true }]
+      const component = await mountSoft([GONE])
+      expect(component.find('[data-test="deleted-badge"]').exists()).toBe(true)
+      expect(component.find('[aria-label="Restore document"]').exists()).toBe(false)
+    })
+
+    it('offers History on every row of an audited collection, deleted ones too, and opens the drawer', async () => {
+      session.isAdmin = true
+      declare({ ...SOFT, audit: { retentionDays: 365 } })
+      mockDocumentHistoryRaw.mockResolvedValue({ raw: new Response('[]'), value: () => Promise.resolve([]) })
+      const component = await mountSoft([LIVE, GONE])
+      expect(component.findAll('[aria-label="History"]')).toHaveLength(2)
+
+      await component.findAll('[aria-label="History"]')[1]!.trigger('click')
+      await wait()
+      expect(mockDocumentHistoryRaw.mock.calls[0]![0]).toMatchObject({ collectionName: 'customers', documentId: 'b'.repeat(24) })
+      expect(modal().find('.mongocamp-document-history').exists()).toBe(true)
+    })
+
+    it('offers no History without audit', async () => {
+      session.isAdmin = true
+      declare(SOFT)
+      const component = await mountSoft([LIVE])
+      expect(component.find('[aria-label="History"]').exists()).toBe(false)
+    })
+
+    it('says that a delete can be undone', async () => {
+      session.isAdmin = true
+      declare(SOFT)
+      const component = await mountSoft()
+      await component.find('[aria-label="Delete document"]').trigger('click')
+      await wait()
+      expect(modal().text()).toContain('moves the document to the deleted documents')
+      expect(modal().text()).not.toContain('cannot be undone')
     })
   })
 })

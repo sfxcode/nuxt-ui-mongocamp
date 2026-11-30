@@ -57,6 +57,15 @@ describe('exportCollection', () => {
     expect(result).toMatchObject({ filename: 'all.ndjson', mimeType: 'application/x-ndjson', format: 'ndjson', bytes: NDJSON.length, documents: 3, incomplete: false })
   })
 
+  it('exports the deleted documents of a soft-delete collection only when asked (server 2.3)', async () => {
+    serve(NDJSON_COMPLETE)
+    const { exportCollection } = useMongocampExportAll()
+    await exportCollection({ collection: 'orders', format: 'ndjson', withDeleted: true, download: false })
+    await exportCollection({ collection: 'orders', format: 'ndjson', download: false })
+    expect(request(0).withDeleted).toBe(true)
+    expect(request(1)).not.toHaveProperty('withDeleted')
+  })
+
   it('takes a filter of any length — it travels in the body', async () => {
     serve('[]')
     const filter = `name:(${'x'.repeat(10_000)})`

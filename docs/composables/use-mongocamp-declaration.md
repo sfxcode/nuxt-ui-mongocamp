@@ -1,0 +1,26 @@
+# useMongocampDeclaration
+
+The declaration of a collection (server 2.3, `GET …/declaration`): validation mode, behaviours, system and protected
+fields. See [Declared collections](/guide/declared-collections).
+
+```ts
+const { declaration, status, load, invalidate } = useMongocampDeclaration(() => props.collectionName)
+await load()
+if (declaration.value?.softDelete) { /* … */ }
+```
+
+| Return | Description |
+|---|---|
+| `declaration` | `ComputedRef<Declaration \| null>` — `null` for an undeclared collection (the server's 404), while loading and after a failure: treat "unknown" like "not declared" |
+| `status` | `'idle' \| 'loading' \| 'ready' \| 'failed'` (a 404 is `ready`) |
+| `load(force?)` | Asks once per collection and signed-in user; callers asking together share one request. Never throws; 15 s timeout |
+| `invalidate(collection?)` | Forgets one collection so the next `load()` asks again |
+
+The cache is a shared `useState` per signed-in user: another user starts empty, and an answer that arrives after the user
+changed is dropped. Works in proxy mode.
+
+`Declaration` (`utils/declaration.ts`, `normalizeDeclaration`) holds `name`, `database`, `validation`, `systemFields`,
+`protectedFields` and, when on, `timestamps` (`createdAt`, `updatedAt`, `createdBy?`, `updatedBy?`), `owner` (`field`,
+`read`: `own` / `all` / `custom`), `softDelete` (`field`, `purgeAfterDays?`), `versioned` (`mode`, `field`, `required`) and
+`audit` (`retentionDays`). The server sends them resolved; anything garbled turns that behaviour off. Helpers in the same
+file: `behavioursOf`, `isSystemField`, `isProtectedField`, `isServerOwnedField`, `versionOf`, `deletedMarkOf`.

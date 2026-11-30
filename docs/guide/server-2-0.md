@@ -69,7 +69,9 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 | export end marker `trailer=true` (2.2) | NDJSON and CSV exports end with the server's end or error marker; the module removes it from the file and reports a file without an end marker as incomplete |
 | `_id` by hex text (2.2) | the filter builder offers *starts with* / *ends with* / *contains* on `_id` (hex characters, any case) |
 | validation `issues` (2.3) | a document refused by a declared schema, a before-hook or the collection's validator: the save, delete, import and bulk-edit dialogs name the fields (`describeServerError`, kind `invalid`, `issues`) |
-| version conflict `409` / `4092` (2.3) | a versioned declared collection changed since the document was read: "Someone else changed this document …" |
+| version conflict `409` / `4092` (2.3) | an edit in the data table opens the merge dialog [`MongocampVersionConflict`](/components/mongocamp-version-conflict); elsewhere: "Someone else changed this document …" |
+| version required `428` / `4281` (2.3) | the data table sends the version with every edit; a document stored without one gets "reload and change it again" |
+| declared-collection behaviours (2.3) | see [Declared collections](/guide/declared-collections): declaration card, read-only system fields, soft delete + restore, history |
 | suggested validator `GET …/schema/validator` (2.3) | **Suggest validator** in [`MongocampCollectionInfos`](/components/mongocamp-collection-infos#suggested-validator) (`useMongocampAdmin().getSuggestedValidator`) |
 
 ## Server settings worth knowing

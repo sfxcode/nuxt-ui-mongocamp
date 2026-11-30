@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest'
+import {
+  behavioursOf,
+  deletedMarkOf,
+  isProtectedField,
+  isServerOwnedField,
+  isSystemField,
+  normalizeDeclaration,
+  versionOf,
+} from '../src/runtime/utils/declaration'
+
+// recorded from server 2.5.0 (2026-11-30, brain/project/mongocamp-server-2-3-behaviours.md)
+const VERSIONED = {
+  name: 'e2e_versioned',
+  database: 'nuxt-ui-mongocamp-test',
+  validation: 'warn',
+  systemFields: ['createdAt', 'updatedAt', 'createdBy', 'updatedBy', '_v'],
+  protectedFields: ['secret'],
+  indexes: [],
+  refs: [],
+  timestamps: { createdAt: 'createdAt', updatedAt: 'updatedAt', createdBy: 'createdBy', updatedBy: 'updatedBy' },
+  versioned: { mode: 'counter', field: '_v', required: true },
+}
+const SOFT = { name: 'e2e_soft', database: 'db', validation: 'warn', systemFields: ['deletedAt'], protectedFields: [], indexes: [], refs: [], softDelete: { field: 'deletedAt' }, audit: { retentionDays: 365 } }
+const STAMPED = {
+  name: 'e2e_stamped',
+  database: 'db',
+  validation: 'error',
+  systemFields: ['metaData.created', 'metaData.updated'],
+  protectedFields: [],
+  timestamps: { createdAt: 'metaData.created', updatedAt: 'metaData.updated' },
+  versioned: { mode: 'timestamp', field: 'metaData.updated', required: true },
+}
+const OWNED = { name: 'e2e_owned', database: 'db', validation: 'off', systemFields: ['owner'], protectedFields: [], owner: { field: 'owner', read: 'own' } }
+
+describe('normalizeDeclaration', () => {
+  it('reads every behaviour the server resolved', () => {
+    expect(normalizeDeclaration(VERSIONED)).toEqual({
+      name: 'e2e_versioned',
+      database: 'nuxt-ui-mongocamp-test',
+      validation: 'warn',
+      systemFields: ['createdAt', 'updatedAt', 'createdBy', 'updatedBy', '_v'],
+      protectedFields: ['secret'],
+      timestamps: { createdAt: 'createdAt', updatedAt: 'updatedAt', createdBy: 'createdBy', updatedBy: 'updatedBy' },
+      versioned: { mode: 'counter', field: '_v', required: true },
+    })
+    expect(normalizeDeclaration(SOFT)).toMatchObject({ softDelete: { field: 'deletedAt' }, audit: { retentionDays: 365 } })
+    expect(normalizeDeclaration(STAMPED)).toMatchObject({ validation: 'error', versioned: { mode: 'timestamp', field: 'metaData.updated', required: true } })
+    expect(normalizeDeclaration(OWNED)).toMatchObject({ validation: 'off', owner: { field: 'owner', read: 'own' } })
+    expect(normalizeDeclaration({ ...SOFT, softDelete: { field: 'gone', purgeAfterDays: 30 } })?.softDelete).toEqual({ field: 'gone', purgeAfterDays: 30 })
+  })
+
+  it('turns a garbled behaviour off instead of failing, and refuses what is no declaration', () => {
+    const odd = normalizeDeclaration({ name: 'x', systemFields: ['a', 3, ''], versioned: { mode: 'counter' }, owner: { field: 'o', read: 'weird' }, timestamps: 'yes', audit: {} })
+    expect(odd).toEqual({ name: 'x', database: '', validation: 'warn', systemFields: ['a'], protectedFields: [], owner: { field: 'o', read: 'custom' }, audit: { retentionDays: 365 } })
+    expect(normalizeDeclaration(null)).toBeNull()
+    expect(normalizeDeclaration([])).toBeNull()
+    expect(normalizeDeclaration({ systemFields: [] })).toBeNull()
+  })
+})
+
+describe('behavioursOf', () => {
+  it('flags each behaviour, all off without a declaration', () => {
+    expect(behavioursOf(normalizeDeclaration(VERSIONED))).toEqual({ timestamps: true, owner: false, softDelete: false, versioned: true, audit: false })
+    expect(behavioursOf(null)).toEqual({ timestamps: false, owner: false, softDelete: false, versioned: false, audit: false })
+  })
+})
+
+describe('server-owned fields', () => {
+  const versioned = normalizeDeclaration(VERSIONED)
+  const stamped = normalizeDeclaration(STAMPED)
+
+  it('matches a system field, anything inside it, never a sibling or a mere prefix', () => {
+    expect(isSystemField(versioned, '_v')).toBe(true)
+    expect(isSystemField(versioned, 'createdAt')).toBe(true)
+    expect(isSystemField(versioned, 'name')).toBe(false)
+    expect(isSystemField(stamped, 'metaData.updated')).toBe(true)
+    expect(isSystemField(stamped, 'metaData.updated.x')).toBe(true)
+    expect(isSystemField(stamped, 'metaData')).toBe(false)
+    expect(isSystemField(stamped, 'metaData.tags')).toBe(false)
+    expect(isSystemField(stamped, 'metaData.updatedBy')).toBe(false)
+    // a key with a literal dot is one key, not the nested path
+    expect(isSystemField(stamped, 'metaData\\.updated')).toBe(false)
+    expect(isSystemField(null, '_v')).toBe(false)
+  })
+
+  it('tells protected fields apart and joins both', () => {
+    expect(isProtectedField(versioned, 'secret')).toBe(true)
+    expect(isProtectedField(versioned, '_v')).toBe(false)
+    expect(isServerOwnedField(versioned, 'secret')).toBe(true)
+    expect(isServerOwnedField(versioned, '_v')).toBe(true)
+    expect(isServerOwnedField(versioned, 'qty')).toBe(false)
+  })
+})
+
+describe('versionOf / deletedMarkOf', () => {
+  it('returns the version as it was read, wrappers kept', () => {
+    expect(versionOf({ _v: 3 }, normalizeDeclaration(VERSIONED))).toBe(3)
+    expect(versionOf({ _v: { $numberInt: '0' } }, normalizeDeclaration(VERSIONED))).toEqual({ $numberInt: '0' })
+    const updated = { $date: { $numberLong: '1796059603654' } }
+    expect(versionOf({ metaData: { updated } }, normalizeDeclaration(STAMPED))).toBe(updated)
+  })
+
+  it('is undefined without versioning, without the field, or for null', () => {
+    expect(versionOf({ _v: 3 }, normalizeDeclaration(SOFT))).toBeUndefined()
+    expect(versionOf({ name: 'x' }, normalizeDeclaration(VERSIONED))).toBeUndefined()
+    expect(versionOf({ _v: null }, normalizeDeclaration(VERSIONED))).toBeUndefined()
+    expect(versionOf({ _v: 1 }, null)).toBeUndefined()
+  })
+
+  it('reads the deleted mark of a soft-deleted document', () => {
+    const soft = normalizeDeclaration(SOFT)
+    expect(deletedMarkOf({ deletedAt: { $date: '2026-11-30T17:24:25.436Z' } }, soft)).toEqual({ $date: '2026-11-30T17:24:25.436Z' })
+    expect(deletedMarkOf({ name: 'x' }, soft)).toBeUndefined()
+    expect(deletedMarkOf({ deletedAt: null }, soft)).toBeUndefined()
+    expect(deletedMarkOf({ deletedAt: { $date: 'x' } }, normalizeDeclaration(VERSIONED))).toBeUndefined()
+  })
+})

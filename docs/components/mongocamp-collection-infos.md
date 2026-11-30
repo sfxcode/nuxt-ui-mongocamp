@@ -16,6 +16,8 @@ Stat-card grid for a single collection — document count, data size, storage si
 |---|---|---|---|
 | `collectionName` | `string` | — | Required. Collection to inspect. |
 | `sampleSize` | `number` | `500` | Number of documents sampled from the collection to infer the schema. |
+| `hideDeclaration` | `boolean` | `false` | Hides the **Declared collection** card. |
+| `hideHistory` | `boolean` | `false` | Hides the history card of an audited collection. With both hidden, the declaration is not asked for. |
 
 ## Exposed
 
@@ -26,6 +28,14 @@ Stat-card grid for a single collection — document count, data size, storage si
 Documents, Data Size, Storage Size, Avg Doc Size, Indexes, Index Size — from `collectionApi.getCollectionInformation()`.
 
 A collection that does not exist (any more) answers `404`: instead of an empty page the component shows a [`MongocampErrorAlert`](/components/mongocamp-error-alert) titled *Could not load* plus the collection name, with the server's message and **Retry**.
+
+## Declared collection
+
+For a collection declared on the server (2.3, see [Declared collections](/guide/declared-collections)) a card shows the
+validation mode (*off* / *warn* / *error*), one row per behaviour that is on — timestamps (the fields), owner (field and
+who reads), soft delete (field, purge days), versioned (counter field or update time, *every change must send it*),
+audit history (days kept) — and the fields the server writes or protects. An undeclared collection (404) shows nothing.
+An audited collection also gets [`MongocampCollectionHistory`](/components/mongocamp-collection-history) below it.
 
 ## Indexes card
 

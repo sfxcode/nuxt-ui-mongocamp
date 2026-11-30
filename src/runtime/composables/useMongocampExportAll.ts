@@ -18,6 +18,8 @@ export interface ExportCollectionOptions {
   columns?: string[]
   /** Stop after this many documents (`limit`); default: all. */
   maxRows?: number
+  /** Server 2.3, a soft-delete collection: export the deleted documents too (needs the administrate grant). */
+  withDeleted?: boolean
   /**
    * JSON/NDJSON only: `relaxed` (default) is readable and keeps ids, dates, big integers, decimals and date-like text, but a
    * re-import stores every whole number as Int64; `canonical` wraps every number too, so a re-import keeps Int32/Int64/Double
@@ -94,6 +96,7 @@ export function useMongocampExportAll() {
       exportRequest: { filter, sort: options.sort?.length ? options.sort : undefined, projection, limit: options.maxRows },
       format,
       filterCaseInsensitive: filter ? options.filterCaseInsensitive : undefined,
+      ...(options.withDeleted ? { withDeleted: true } : {}),
       // CSV is plain unless a format is asked for; the JSON formats keep their types
       extendedJson: format === 'csv' ? undefined : (options.extendedJson ?? 'relaxed'),
       // an end (or error) marker as the last line, so a cut-off file can be told from a complete one; JSON has its `]`

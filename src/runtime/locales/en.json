@@ -205,9 +205,40 @@
       "suggestValidator": "Suggest validator",
       "validatorTitle": "Suggested validator for {name}",
       "validatorFailedTitle": "The validator could not be suggested",
-      "validatorSample": "Made of {sample} of {count} documents. Nothing was changed on the server — use it as the validator of the collection or of a declared collection."
+      "validatorSample": "Made of {sample} of {count} documents. Nothing was changed on the server — use it as the validator of the collection or of a declared collection.",
+      "declaration": {
+        "title": "Declared collection",
+        "validation": "Validation: {mode}",
+        "validationModes": {
+          "off": "off",
+          "warn": "warn",
+          "error": "error"
+        },
+        "noBehaviours": "No behaviours switched on.",
+        "timestamps": "Timestamps",
+        "owner": "Owner",
+        "ownerDetail": "Field {field}, reads: {read}",
+        "ownerRead": {
+          "own": "own documents only",
+          "all": "everyone with the read grant",
+          "custom": "a rule of the server"
+        },
+        "softDelete": "Soft delete",
+        "softDeleteDetail": "Field {field}",
+        "softDeletePurge": "Field {field}, removed for good after {days} days",
+        "versioned": "Versioned",
+        "versionedCounter": "Counter in {field}",
+        "versionedTimestamp": "Update time {field}",
+        "versionedRequired": "every change must send it",
+        "audit": "Audit history",
+        "auditDetail": "Kept {days} days",
+        "systemFields": "Written by the server:",
+        "protectedFields": "Protected:"
+      }
     },
     "collectionData": {
+      "serverOwnedHelp": "Written by the server",
+      "serverOwnedNote": "Fields the server writes or keeps for itself: {fields}. Changes to them are not saved.",
       "filterPlaceholder": "Filter rows...",
       "documentsCount": "{count} documents",
       "uploadFileTooltip": "Upload file",
@@ -261,7 +292,16 @@
       "chartScopeAll": "All {count} document of the collection. | All {count} documents of the collection.",
       "chartScopeFiltered": "The {count} document that match the current filter. | The {count} documents that match the current filter.",
       "aggregateTooltip": "Aggregate the matching documents",
-      "sensitiveFieldsNote": "Passwords and API keys are hidden, and the collection is read-only here — manage users on the users page."
+      "sensitiveFieldsNote": "Passwords and API keys are hidden, and the collection is read-only here — manage users on the users page.",
+      "deletedBadge": "Deleted",
+      "showDeleted": "Show deleted",
+      "confirmSoftDeleteDocument": "This moves the document to the deleted documents. An administrator of the collection can restore it.",
+      "softDeleteManyDescription": "This moves the selected documents to the deleted documents. An administrator of the collection can restore them.",
+      "restoreDocumentTooltip": "Restore document",
+      "restoredTitle": "Document restored",
+      "notDeletedTitle": "Nothing to restore: the document was restored already or is gone",
+      "restoreFailedTitle": "Could not restore the document",
+      "historyTooltip": "History"
     },
     "bucketFiles": {
       "filterPlaceholder": "Filter by filename...",
@@ -453,7 +493,8 @@
       "clearFilters": "Clear filters",
       "invalidFields": "The document is not valid: {fields}",
       "invalidFieldsMore": "{fields} and {more} more",
-      "versionConflict": "Someone else changed this document since it was loaded. Reload it and make the change again."
+      "versionConflict": "Someone else changed this document since it was loaded. Reload it and make the change again.",
+      "versionRequired": "The collection needs the version of the document with every change. Reload the document and make the change again."
     },
     "empty": {
       "title": "No data",
@@ -1129,6 +1170,45 @@
       "emptyDescription": "No collection has been granted to you. Ask an administrator for access.",
       "adminTitle": "You are an administrator",
       "adminDescription": "Administrators may read, write and administrate every collection."
+    },
+    "versionConflict": {
+      "title": "Changed by someone else",
+      "changedMeanwhile": "Someone changed this document while you were editing it.",
+      "overlap": "You both changed: {fields}. Applying your changes keeps your values there.",
+      "noOverlap": "Your changes do not touch what they changed, so both can be kept.",
+      "storedLabel": "Stored now",
+      "mergedLabel": "With your changes",
+      "keepEditing": "Keep editing",
+      "discard": "Discard my changes",
+      "apply": "Apply my changes",
+      "cannotMerge": "Someone changed this document while you were editing it, and your changes cannot be applied on top. Reload it and make the change again."
+    },
+    "history": {
+      "documentTitle": "History",
+      "collectionTitle": "History",
+      "loadFailed": "The history could not be loaded",
+      "empty": "No changes recorded yet.",
+      "notAudited": "No history: the collection is not audited, or the document cannot be seen.",
+      "loadOlder": "Load older",
+      "showChanges": "Changes",
+      "hideChanges": "Hide",
+      "before": "Before",
+      "after": "After",
+      "summary": "A write of many documents",
+      "unknownTime": "unknown time",
+      "unknownUser": "unknown user",
+      "since": "Since",
+      "forbidden": "Only administrators of the collection can see its history.",
+      "open": "Show the history",
+      "operations": {
+        "insert": "Inserted",
+        "replace": "Replaced",
+        "update": "Updated",
+        "delete": "Deleted",
+        "softDelete": "Moved to deleted",
+        "restore": "Restored",
+        "other": "Other"
+      }
     }
   }
 }

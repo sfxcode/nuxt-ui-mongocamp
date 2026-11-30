@@ -5,6 +5,7 @@ import type { TableColumn } from '@nuxt/ui'
 import type { CollectionStatus } from '@sfxcode/nuxt-mongocamp-server'
 import type { ColumnDefinition } from '../composables/useMongocampSchema'
 import MongocampIndexes from './MongocampIndexes.vue'
+import MongocampCollectionHistory from './MongocampCollectionHistory.vue'
 import { useMongocampAggregation } from '../composables/useMongocampAggregation'
 import type { DescribedAggregationError } from '../composables/useMongocampAggregation'
 import useMongocampAdmin from '../composables/useMongocampAdmin'
@@ -14,12 +15,19 @@ import { downloadTextFile } from '../utils/exportRows'
 import type { FieldStatistic, SampleAnalysis, ValueKind } from '../utils/analyzeSamples'
 import { FULL_ANALYSIS_MAX_DOCUMENTS, statisticsFromSchemaAnalysis } from '../utils/schemaAnalysis'
 import { useMongocampUi } from '../composables/useMongocampUi'
+import { useMongocampDeclaration } from '../composables/useMongocampDeclaration'
 
 const props = withDefaults(defineProps<{
   collectionName: string
   sampleSize?: number
+  /** Hides the card of a declared collection (server 2.3: validation and behaviours); nothing is asked then. */
+  hideDeclaration?: boolean
+  /** Hides the history card of an audited collection (server 2.3). */
+  hideHistory?: boolean
 }>(), {
   sampleSize: 500,
+  hideDeclaration: false,
+  hideHistory: false,
 })
 
 const { t } = useI18n()
@@ -40,10 +48,14 @@ const loading = ref(false)
 // a collection that does not exist (any more) answers 404 (server 2.0); shown instead of an empty page
 const loadError = ref<unknown>(null)
 
+// Server 2.3: what the declaration of the collection switches on — a card only for a declared collection (404 ⇒ none)
+const { declaration, load: loadDeclaration } = useMongocampDeclaration(() => props.collectionName)
+
 async function fetchInfo() {
   if (!props.collectionName) return
   loading.value = true
   loadError.value = null
+  if (!props.hideDeclaration || !props.hideHistory) void loadDeclaration()
   try {
     info.value = await collectionApi.getCollectionInformation({ collectionName: props.collectionName })
     const samples = await documentApi.listDocuments({
@@ -68,6 +80,42 @@ async function fetchInfo() {
 
 watch(() => props.collectionName, () => (chartField.value = ''))
 watch(() => [props.collectionName, props.sampleSize], fetchInfo, { immediate: true })
+
+const VALIDATION_COLORS = { off: 'neutral', warn: 'warning', error: 'error' } as const
+
+interface DeclarationRow {
+  key: string
+  label: string
+  detail: string
+}
+
+// one row per behaviour that is on, with the fields it writes and its options
+const declarationRows = computed<DeclarationRow[]>(() => {
+  const declared = declaration.value
+  if (!declared) return []
+  const rows: DeclarationRow[] = []
+  const d = (key: string, params?: Record<string, unknown>) => t(`nuxtUiMongocamp.collectionInfos.declaration.${key}`, params ?? {})
+  if (declared.timestamps) {
+    const { createdAt, updatedAt, createdBy, updatedBy } = declared.timestamps
+    rows.push({ key: 'timestamps', label: d('timestamps'), detail: [createdAt, updatedAt, createdBy, updatedBy].filter(Boolean).join(', ') })
+  }
+  if (declared.owner) {
+    rows.push({ key: 'owner', label: d('owner'), detail: d('ownerDetail', { field: declared.owner.field, read: d(`ownerRead.${declared.owner.read}`) }) })
+  }
+  if (declared.softDelete) {
+    const { field, purgeAfterDays } = declared.softDelete
+    rows.push({ key: 'softDelete', label: d('softDelete'), detail: purgeAfterDays ? d('softDeletePurge', { field, days: purgeAfterDays }) : d('softDeleteDetail', { field }) })
+  }
+  if (declared.versioned) {
+    const { mode, field, required } = declared.versioned
+    const base = d(mode === 'timestamp' ? 'versionedTimestamp' : 'versionedCounter', { field })
+    rows.push({ key: 'versioned', label: d('versioned'), detail: required ? `${base} · ${d('versionedRequired')}` : base })
+  }
+  if (declared.audit) {
+    rows.push({ key: 'audit', label: d('audit'), detail: d('auditDetail', { days: declared.audit.retentionDays }) })
+  }
+  return rows
+})
 
 const TYPE_COLORS: Record<string, string> = {
   'string': 'neutral',
@@ -409,6 +457,76 @@ defineExpose({ refresh: fetchInfo })
         </div>
       </UCard>
     </div>
+    <UCard
+      v-if="!loading && !hideDeclaration && declaration"
+      data-test="declaration-card"
+    >
+      <template #header>
+        <div class="flex flex-wrap items-center gap-2">
+          <UIcon
+            name="i-lucide-file-badge"
+            class="size-4 text-(--ui-primary)"
+          />
+          <span class="font-semibold">{{ t('nuxtUiMongocamp.collectionInfos.declaration.title') }}</span>
+          <UBadge
+            :label="t('nuxtUiMongocamp.collectionInfos.declaration.validation', { mode: t(`nuxtUiMongocamp.collectionInfos.declaration.validationModes.${declaration.validation}`) })"
+            :variant="ui.badge.variant"
+            :color="VALIDATION_COLORS[declaration.validation]"
+            size="sm"
+            data-test="declaration-validation"
+          />
+        </div>
+      </template>
+      <p
+        v-if="declarationRows.length === 0"
+        class="text-sm text-muted"
+      >
+        {{ t('nuxtUiMongocamp.collectionInfos.declaration.noBehaviours') }}
+      </p>
+      <dl
+        v-else
+        class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm"
+      >
+        <template
+          v-for="row in declarationRows"
+          :key="row.key"
+        >
+          <dt
+            class="font-medium"
+            :data-test="`behaviour-${row.key}`"
+          >
+            {{ row.label }}
+          </dt>
+          <dd class="text-muted">
+            {{ row.detail }}
+          </dd>
+        </template>
+      </dl>
+      <div
+        v-for="group in [
+          { key: 'systemFields', fields: declaration.systemFields },
+          { key: 'protectedFields', fields: declaration.protectedFields },
+        ].filter(g => g.fields.length > 0)"
+        :key="group.key"
+        class="mt-3 flex flex-wrap items-center gap-1"
+        :data-test="`declaration-${group.key}`"
+      >
+        <span class="text-sm text-muted me-1">{{ t(`nuxtUiMongocamp.collectionInfos.declaration.${group.key}`) }}</span>
+        <UBadge
+          v-for="field in group.fields"
+          :key="field"
+          :label="field"
+          :variant="ui.badge.variant"
+          color="neutral"
+          size="sm"
+          class="font-mono"
+        />
+      </div>
+    </UCard>
+    <MongocampCollectionHistory
+      v-if="!loading && !hideHistory && declaration?.audit"
+      :collection="collectionName"
+    />
     <MongocampIndexes
       v-if="!loading"
       :collection-name="collectionName"

@@ -8,7 +8,7 @@ import { useMongocampBucket } from '../composables/useMongocampBucket'
 import { useMongocampIndex } from '../composables/useMongocampIndex'
 import { unwrapExtendedJson, wrapExtendedJson } from '../composables/useMongocampExtendedJson'
 import { readJsonKeepingLongs } from '../utils/bigIntJson'
-import { buildPartialBody, diffDocument, hasChanges } from '../utils/documentDiff'
+import { diffDocument, hasChanges } from '../utils/documentDiff'
 import { isIsoDateTimeString } from '../utils/isoDate'
 import { formatDocuments, toExportRow, valueToJson } from '../utils/exportDocuments'
 import { downloadTextFile, rowsToCsv } from '../utils/exportRows'
@@ -27,16 +27,25 @@ import { useMongocampAggregation } from '../composables/useMongocampAggregation'
 import { useMongocampPersistedState } from '../composables/useMongocampPersistedState'
 import { useMongocampBulkByFilter } from '../composables/useMongocampBulkByFilter'
 import { useMongocampFieldTypes } from '../composables/useMongocampFieldTypes'
+import { useMongocampDeclaration } from '../composables/useMongocampDeclaration'
+import { useMongocampSoftDelete } from '../composables/useMongocampSoftDelete'
+import { declaredPartialBody, versionedReplaceBody, withoutServerOwnedChanges, withoutServerOwnedFields } from '../utils/declaredWrite'
+import { deletedMarkOf, isServerOwnedField } from '../utils/declaration'
+import { hasPath } from '../utils/documentPaths'
 import { wireValue } from '../utils/bsonTypes'
 import type { BsonType } from '../utils/bsonTypes'
 import MongocampDocumentView from './MongocampDocumentView.vue'
 import MongocampQueryBar from './MongocampQueryBar.vue'
 import MongocampExportAll from './MongocampExportAll.vue'
 import MongocampCollectionCharts from './MongocampCollectionCharts.vue'
+import MongocampVersionConflict from './MongocampVersionConflict.vue'
+import MongocampDocumentHistory from './MongocampDocumentHistory.vue'
 import { isFilterTooLong } from '../utils/requestLimits'
 import { idOf, isStringWrapper, isTextValue, leafWrapperText } from '../utils/relaxedValues'
 import { caseInsensitiveFlag } from '../utils/caseInsensitive'
-import { ignoringNotFound, isNotFound } from '../utils/serverError'
+import { ignoringNotFound, isNotFound, readServerError, VERSION_CONFLICT_CODE } from '../utils/serverError'
+import { applyChanges, rebaseChanges } from '../utils/versionConflict'
+import type { RebaseResult } from '../utils/versionConflict'
 import { cursorFor, emptyCursorMemory, rememberNext, stableSort } from '../utils/cursorPaging'
 import { sensitiveFieldsOf, withoutSensitiveFields } from '../utils/sensitiveFields'
 import { useMongocampUi } from '../composables/useMongocampUi'
@@ -97,7 +106,7 @@ const { createIndexForField } = useMongocampIndex()
 const { isManager } = useMongocampRoles()
 // Without a write grant the table is read-only: no insert, import, edit, delete or selection. UI-level only (the server
 // refuses a write without a grant anyway); it shows everything when the grants are unknown (utils/grantMatching.ts).
-const { canWrite, load: loadPermissions } = useMongocampPermissions()
+const { canWrite, canAdminister, load: loadPermissions } = useMongocampPermissions()
 watch(() => props.collectionName, name => loadPermissions(name), { immediate: true })
 // `mc_users`: the password hash and API key are never shown, and the collection is read-only here (users are managed on the
 // users page; an edit would send the hidden fields back as removed) — utils/sensitiveFields.ts
@@ -127,6 +136,7 @@ const UButton = resolveComponent('UButton')
 const UTooltip = resolveComponent('UTooltip')
 const UDropdownMenu = resolveComponent('UDropdownMenu')
 const UCheckbox = resolveComponent('UCheckbox')
+const UBadge = resolveComponent('UBadge')
 
 function withTooltip(text: string, node: ReturnType<typeof h>) {
   return h(UTooltip, { text }, { default: () => node })
@@ -150,6 +160,18 @@ const deleteError = ref('')
 const editSamples = ref<Record<string, unknown>[]>([])
 const editFormData = ref<Record<string, unknown>>({})
 const originalRow = ref<Row | undefined>(undefined)
+
+// Server 2.3: the fields the server writes (system fields of the behaviours) or keeps for server code (protected fields).
+// The form shows them read-only on an edit and leaves them out of an insert; the save never sends them as a change.
+const serverOwnedFields = computed(() => [...(declaration.value?.systemFields ?? []), ...(declaration.value?.protectedFields ?? [])])
+const editOverrides = computed<Record<string, Record<string, unknown> | boolean> | undefined>(() => {
+  if (serverOwnedFields.value.length === 0) return undefined
+  const entries = serverOwnedFields.value
+    // an override for a path the form does not have would add an empty input of its own
+    .filter(field => editSamples.value.some(sample => hasPath(sample, field)))
+    .map(field => [field, editMode.value === 'insert' ? false : { disabled: true, help: t('nuxtUiMongocamp.collectionData.serverOwnedHelp') }] as const)
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined
+})
 
 function omitId(row: Record<string, unknown>): Record<string, unknown> {
   const rest = { ...row }
@@ -252,28 +274,33 @@ async function handleSave() {
   // is not overwritten. Nothing changed ⇒ no request. A change a partial update cannot express falls back to the
   // full replace below.
   const original = editMode.value === 'update' ? originalRow.value : undefined
+  // a versioned collection needs the version of the document with the write (usually loaded long before)
+  await declarationState.load()
   if (original && editDocId.value) {
     const unchanged = diffDocument(original, payload)
-    if (unchanged && !hasChanges(unchanged)) {
+    if (unchanged && !hasChanges(withoutServerOwnedChanges(unchanged, declaration.value))) {
       isEditModalOpen.value = false
       return
     }
   }
-  ensureMetaData(payload)
+  // a declared collection with timestamps (server 2.3) gets its times from the server — no second set in `metaData`
+  if (!declaration.value?.timestamps) ensureMetaData(payload)
   try {
     if (editMode.value === 'insert') {
-      await documentApi.insert({ collectionName: props.collectionName, requestBody: payload as { [key: string]: string } })
+      const document = withoutServerOwnedFields(payload, declaration.value)
+      await documentApi.insert({ collectionName: props.collectionName, requestBody: document as { [key: string]: string } })
       // the new document may have fields the collection did not have
       void fieldTypes.load(true)
     }
     else {
       if (!editDocId.value) return
       const changes = original ? diffDocument(original, payload) : null
-      if (changes && hasChanges(changes)) {
+      if (changes && hasChanges(withoutServerOwnedChanges(changes, declaration.value))) {
+        // versioned (server 2.3): the version the edit was based on goes along, so an outdated edit is refused (409)
         const result = await documentApi.updateDocumentPartial({
           collectionName: props.collectionName,
           documentId: editDocId.value,
-          requestBody: buildPartialBody(changes),
+          requestBody: declaredPartialBody(changes, declaration.value, original),
         })
         // server 2.0 answers 404 for a document that is gone (caught below); a 0 match means the same
         if (result.matchedCount === 0) throw new Error(t('nuxtUiMongocamp.collectionData.documentGone'))
@@ -282,7 +309,7 @@ async function handleSave() {
         emit('changed')
         return
       }
-      const body: Record<string, unknown> = { ...payload }
+      const body: Record<string, unknown> = versionedReplaceBody(payload, declaration.value, original)
       delete body._id
       await documentApi.update({ collectionName: props.collectionName, documentId: editDocId.value, requestBody: body })
     }
@@ -291,11 +318,90 @@ async function handleSave() {
     emit('changed')
   }
   catch (e) {
+    // server 2.3: someone else changed the document since it was read — let the user merge instead of losing the edit
+    if (original && editDocId.value && await openVersionConflict(e, editDocId.value, original, payload)) return
     // server 2.3: an invalid document (declared schema, before-hook, validator) is a 400 that names the fields
     editError.value = isNotFound(e)
       ? t('nuxtUiMongocamp.collectionData.documentGone')
       : (await describeServerError(e, 'nuxtUiMongocamp.collectionData.errorSave')).message
   }
+}
+
+// A version conflict (server 2.3, 409 / code 4092) of an edit: the stored document (`current`), my edit, and how my
+// changes apply on top of it (utils/versionConflict.ts). The edit dialog stays open below, so "keep editing" loses nothing.
+interface VersionConflictState {
+  documentId: string
+  original: Record<string, unknown>
+  mine: Record<string, unknown>
+  current: Record<string, unknown>
+  rebase: RebaseResult
+}
+const versionConflict = ref<VersionConflictState | null>(null)
+const isConflictOpen = ref(false)
+const conflictSaving = ref(false)
+const conflictError = ref('')
+const conflictMerged = computed(() => (versionConflict.value ? applyChanges(versionConflict.value.current, versionConflict.value.rebase.changes) : {}))
+
+/** Opens the merge dialog for a version conflict; `false` when `error` is not one (the caller shows it as usual). */
+async function openVersionConflict(error: unknown, documentId: string, original: Record<string, unknown>, mine: Record<string, unknown>): Promise<boolean> {
+  const server = await readServerError(error)
+  if (server.code !== VERSION_CONFLICT_CODE || !server.current) return false
+  const rebase = rebaseChanges(original, mine, server.current, declaration.value)
+  if (!rebase) {
+    editError.value = t('nuxtUiMongocamp.versionConflict.cannotMerge')
+    return true
+  }
+  versionConflict.value = { documentId, original, mine, current: server.current, rebase }
+  conflictError.value = ''
+  isConflictOpen.value = true
+  return true
+}
+
+// my changes again, with the version of the stored document: they win where both sides changed something
+async function applyVersionConflict() {
+  const conflict = versionConflict.value
+  if (!conflict || conflictSaving.value) return
+  conflictSaving.value = true
+  conflictError.value = ''
+  try {
+    const result = await documentApi.updateDocumentPartial({
+      collectionName: props.collectionName,
+      documentId: conflict.documentId,
+      requestBody: declaredPartialBody(conflict.rebase.changes, declaration.value, conflict.current),
+    })
+    if (result.matchedCount === 0) throw new Error(t('nuxtUiMongocamp.collectionData.documentGone'))
+    isConflictOpen.value = false
+    isEditModalOpen.value = false
+    versionConflict.value = null
+    await fetchDocuments()
+    emit('changed')
+  }
+  catch (e) {
+    // changed once more in the meantime: show the newer stored document
+    const server = await readServerError(e)
+    const rebase = server.code === VERSION_CONFLICT_CODE && server.current
+      ? rebaseChanges(conflict.original, conflict.mine, server.current, declaration.value)
+      : null
+    if (rebase && server.current) {
+      versionConflict.value = { ...conflict, current: server.current, rebase }
+    }
+    else {
+      conflictError.value = isNotFound(e)
+        ? t('nuxtUiMongocamp.collectionData.documentGone')
+        : (await describeServerError(e, 'nuxtUiMongocamp.collectionData.errorSave')).message
+    }
+  }
+  finally {
+    conflictSaving.value = false
+  }
+}
+
+// my changes are dropped: both dialogs close and the table shows what is stored
+async function discardVersionConflict() {
+  isConflictOpen.value = false
+  isEditModalOpen.value = false
+  versionConflict.value = null
+  await fetchDocuments()
 }
 
 async function handleDelete() {
@@ -339,6 +445,30 @@ function makeActionsColumn(): TableColumn<Row> {
         'aria-label': t('nuxtUiMongocamp.collectionData.viewDocumentTooltip'),
         'onClick': () => openView(row.original),
       })))
+      if (audited.value) {
+        buttons.push(withTooltip(t('nuxtUiMongocamp.collectionData.historyTooltip'), h(UButton, {
+          'icon': 'i-lucide-history',
+          ...ui.value.iconButton,
+          'aria-label': t('nuxtUiMongocamp.collectionData.historyTooltip'),
+          'onClick': () => openHistory(row.original),
+        })))
+      }
+      if (isDeletedRow(row.original)) {
+        // a soft-deleted document: nothing to edit or delete; it is marked so it is not mistaken for a live one
+        buttons.unshift(h(UBadge, { 'label': t('nuxtUiMongocamp.collectionData.deletedBadge'), 'color': 'warning', ...ui.value.badge, 'size': 'sm', 'data-test': 'deleted-badge' }))
+        // restoring needs the write grant (the server checks it too)
+        if (writable.value) {
+          const id = getDocId(row.original)
+          buttons.push(withTooltip(t('nuxtUiMongocamp.collectionData.restoreDocumentTooltip'), h(UButton, {
+            'icon': 'i-lucide-archive-restore',
+            ...ui.value.iconButton,
+            'aria-label': t('nuxtUiMongocamp.collectionData.restoreDocumentTooltip'),
+            'loading': id !== undefined && restoringIds.value.has(id),
+            'onClick': () => restoreRow(row.original),
+          })))
+        }
+        return h('div', { 'class': 'flex gap-1 justify-end items-center', 'data-mongocamp-part': 'row-actions' }, buttons)
+      }
       if (!writable.value) return h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, buttons)
       buttons.push(
         withTooltip(t('nuxtUiMongocamp.collectionData.editDocumentTooltip'), h(UButton, {
@@ -460,6 +590,52 @@ const queryBar = ref<InstanceType<typeof MongocampQueryBar> | null>(null)
 // included: the server's Lucene takes `address.city`), not from the rows on screen — a field that the current page lacks is
 // still offered. Until it has loaded, or when it failed, the fields of the loaded rows are used as before.
 const fieldTypes = useMongocampFieldTypes(() => props.collectionName)
+// Server 2.3: the declaration of the collection (behaviours, system fields) — `null` when it is not declared or unknown,
+// which keeps the table exactly as it is for an undeclared collection.
+const declarationState = useMongocampDeclaration(() => props.collectionName)
+const declaration = declarationState.declaration
+// Server 2.3 soft delete: a delete only marks the document, and lists hide it. An administrator of the collection may
+// list the deleted ones too (`withDeleted`; others get a 403) — they show a badge and can only be viewed (or restored).
+const softDeletes = computed(() => Boolean(declaration.value?.softDelete))
+const canShowDeleted = computed(() => softDeletes.value && canAdminister(props.collectionName))
+const showDeleted = ref(false)
+const listsDeleted = computed(() => showDeleted.value && canShowDeleted.value)
+const isDeletedRow = (row: Row) => softDeletes.value && deletedMarkOf(row, declaration.value) !== undefined
+const { restoreDocument } = useMongocampSoftDelete()
+// Server 2.3 audit: who changed a document, when and what — a drawer per row (also read-only and deleted rows)
+const audited = computed(() => Boolean(declaration.value?.audit))
+const historyOpen = ref(false)
+const historyDocId = ref('')
+
+function openHistory(row: Row) {
+  const id = getDocId(row)
+  if (!id) return
+  historyDocId.value = id
+  historyOpen.value = true
+}
+const restoringIds = ref<Set<string>>(new Set())
+
+async function restoreRow(row: Row) {
+  const id = getDocId(row)
+  if (!id || restoringIds.value.has(id)) return
+  restoringIds.value = new Set(restoringIds.value).add(id)
+  try {
+    const outcome = await restoreDocument(props.collectionName, id)
+    toast.add(outcome === 'restored'
+      ? { title: t('nuxtUiMongocamp.collectionData.restoredTitle'), color: 'success' }
+      : { title: t('nuxtUiMongocamp.collectionData.notDeletedTitle'), color: 'info' })
+    await fetchDocuments()
+    if (outcome === 'restored') emit('changed')
+  }
+  catch (e) {
+    toast.add({ title: t('nuxtUiMongocamp.collectionData.restoreFailedTitle'), description: (await describeServerError(e)).message, color: 'error' })
+  }
+  finally {
+    const next = new Set(restoringIds.value)
+    next.delete(id)
+    restoringIds.value = next
+  }
+}
 const pageFilterFields = ref<{ key: string, type: FilterFieldType }[]>([])
 const filterFields = computed(() => {
   // the hidden fields of `mc_users` are not offered for filters, charts or bulk edits either
@@ -691,7 +867,7 @@ const bulkNote = ref('')
 // what a bulk action works on: the ticked rows (never listed while "all matching" is on — the filter is the selection)
 const bulkIds = computed(() => (matching.value ? [] : selectedDocIds.value))
 const bulkCount = computed(() => matching.value?.count ?? bulkIds.value.length)
-const selectablePageCount = computed(() => (writable.value && !isBucketCollection(props.collectionName) ? documents.value.length : 0))
+const selectablePageCount = computed(() => (writable.value && !isBucketCollection(props.collectionName) ? documents.value.filter(row => !isDeletedRow(row)).length : 0))
 
 function clearMatching() {
   matching.value = null
@@ -798,7 +974,7 @@ async function handleBulkDelete() {
 // scalar fields of the loaded rows a bulk edit can write; `_id` and the metaData object are never offered
 const editableFields = computed<{ key: string, type: ImportColumnType, bson?: BsonType, mixed?: boolean }[]>(() =>
   filterFields.value
-    .filter(f => f.key !== 'metaData' && isEditableField(f.key))
+    .filter(f => f.key !== 'metaData' && isEditableField(f.key) && !isServerOwnedField(declaration.value, f.key))
     .flatMap((f) => {
       if (f.type === 'objectId') return []
       // the field's real BSON type, when the server's field analysis is there: an int stays an int
@@ -877,7 +1053,8 @@ async function fetchDocuments() {
   const projection = activeProjection.value.length > 0 ? activeProjection.value : undefined
   const insensitive = insensitiveFor(filter)
   const page = pagination.value.pageIndex
-  const listKey = JSON.stringify([props.collectionName, filter, sort, projection, pagination.value.pageSize, insensitive])
+  const withDeleted = listsDeleted.value
+  const listKey = JSON.stringify([props.collectionName, filter, sort, projection, pagination.value.pageSize, insensitive, withDeleted])
   const after = cursorFor(cursorMemory, listKey, page)
   try {
     // POST, so a long filter is no URL (a proxy in front of the server may limit the URL). Relaxed Extended JSON — the server's
@@ -886,6 +1063,7 @@ async function fetchDocuments() {
       collectionName: props.collectionName,
       extendedJson: 'relaxed',
       filterCaseInsensitive: insensitive,
+      ...(withDeleted ? { withDeleted: true } : {}),
       rowsPerPage: pagination.value.pageSize,
       // `after` and `page` together are a 400
       ...(after !== undefined ? { after } : { page }),
@@ -1067,6 +1245,8 @@ async function init() {
   filterableColumns.value = []
   pageFilterFields.value = []
   void fieldTypes.load(true)
+  void declarationState.load()
+  showDeleted.value = false
   query.value = { ...emptyQueryState(), sort: sorting.value.map(e => (e.desc ? `-${e.id}` : e.id)) }
   queryBar.value?.closePanel()
   columnVisibility.value = Object.fromEntries(
@@ -1090,6 +1270,12 @@ watch(columnVisibility, (visibility) => {
 }, { deep: true })
 
 watch(() => props.collectionName, init, { immediate: true })
+// "Show deleted" changes the list: back to its first page
+watch(showDeleted, () => {
+  if (isInitializing.value) return
+  pagination.value.pageIndex = 1
+  void fetchDocuments()
+})
 
 defineExpose({ refresh: init })
 </script>
@@ -1236,6 +1422,14 @@ defineExpose({ refresh: init })
       @apply="onQueryApply"
     />
 
+    <USwitch
+      v-if="canShowDeleted"
+      v-model="showDeleted"
+      :label="t('nuxtUiMongocamp.collectionData.showDeleted')"
+      :size="ui.controlSize"
+      data-test="show-deleted"
+    />
+
     <p
       v-if="hidesSensitiveFields"
       class="text-sm text-muted"
@@ -1260,6 +1454,7 @@ defineExpose({ refresh: init })
       :counting="counting"
       :note="bulkNote"
       :confirm-name="matching ? collectionName : undefined"
+      :description="softDeletes ? t('nuxtUiMongocamp.collectionData.softDeleteManyDescription') : undefined"
       :deleting="bulkDeleting"
       :error="bulkError"
       @open="bulkError = ''"
@@ -1304,6 +1499,7 @@ defineExpose({ refresh: init })
       v-else
       v-model:sorting="sorting"
       v-model:row-selection="rowSelection"
+      :row-selection-options="{ enableRowSelection: (row: { original: Row }) => !isDeletedRow(row.original) }"
       data-mongocamp-part="table"
       :column-visibility="effectiveVisibility"
       :get-row-id="rowId"
@@ -1325,6 +1521,7 @@ defineExpose({ refresh: init })
       :sort="sortingToMongoSort(sorting)"
       :projection="activeProjection"
       :total="total"
+      :with-deleted="listsDeleted"
     />
 
     <UModal
@@ -1420,6 +1617,7 @@ defineExpose({ refresh: init })
           v-if="editSamples.length > 0"
           v-model="editFormData"
           :data="editSamples"
+          :overrides="editOverrides"
           :submit-label="editMode === 'insert' ? t('nuxtUiMongocamp.collectionData.insert') : t('nuxtUiMongocamp.common.save')"
           :submit-icon="editMode === 'insert' ? 'i-lucide-plus' : 'i-lucide-save'"
           @data-saved="handleSave"
@@ -1430,6 +1628,13 @@ defineExpose({ refresh: init })
           class="w-full h-80 font-mono text-xs p-2 border rounded bg-muted border-default focus:outline-none resize-y"
           spellcheck="false"
         />
+        <p
+          v-if="serverOwnedFields.length > 0"
+          class="mt-2 text-xs text-muted"
+          data-test="server-owned-note"
+        >
+          {{ t('nuxtUiMongocamp.collectionData.serverOwnedNote', { fields: serverOwnedFields.join(', ') }) }}
+        </p>
         <p
           v-if="editError"
           class="mt-2 text-sm text-error-500"
@@ -1454,13 +1659,32 @@ defineExpose({ refresh: init })
       </template>
     </UModal>
 
+    <MongocampDocumentHistory
+      v-if="audited"
+      v-model:open="historyOpen"
+      :collection="collectionName"
+      :document-id="historyDocId"
+    />
+
+    <MongocampVersionConflict
+      v-if="versionConflict"
+      v-model:open="isConflictOpen"
+      :stored="versionConflict.current"
+      :merged="conflictMerged"
+      :conflicts="versionConflict.rebase.conflicts"
+      :saving="conflictSaving"
+      :error="conflictError"
+      @apply="applyVersionConflict"
+      @discard="discardVersionConflict"
+    />
+
     <UModal
       v-model:open="isDeleteModalOpen"
       :title="t('nuxtUiMongocamp.collectionData.deleteDocumentTitle')"
       :ui="{ footer: ui.modal.footer }"
     >
       <template #body>
-        <p>{{ t('nuxtUiMongocamp.collectionData.confirmDeleteDocument') }}</p>
+        <p>{{ softDeletes ? t('nuxtUiMongocamp.collectionData.confirmSoftDeleteDocument') : t('nuxtUiMongocamp.collectionData.confirmDeleteDocument') }}</p>
         <p
           v-if="deleteError"
           class="mt-2 text-sm text-error-500"

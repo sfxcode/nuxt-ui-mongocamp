@@ -205,6 +205,146 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
     })
   })
 
+  // Server 2.3 behaviours of the fixture's declared collections (e2e_versioned, e2e_soft, e2e_owned) that plan 30's UI relies
+  // on. Findings with raw bodies: brain/project/mongocamp-server-2-3-behaviours.md.
+  describe('server 2.3 behaviours', () => {
+    const coll = (name: string) => `${base}/mongodb/collections/${name}`
+    const send = (url: string, method: string, body?: unknown, headers = auth()) => fetch(url, {
+      method,
+      headers: { ...headers, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    const insert = async (name: string, body: unknown, headers = auth()) => {
+      const inserted = await (await send(`${coll(name)}/documents`, 'PUT', body, headers)).json() as { insertedIds: string[] }
+      return inserted.insertedIds[0]!
+    }
+
+    it('describes the behaviours with their resolved fields', async () => {
+      const versioned = await $fetch<Record<string, unknown>>(`${coll('e2e_versioned')}/declaration`, { headers: auth() })
+      expect(versioned).toMatchObject({
+        systemFields: ['createdAt', 'updatedAt', 'createdBy', 'updatedBy', '_v'],
+        protectedFields: ['secret'],
+        timestamps: { createdAt: 'createdAt', updatedAt: 'updatedAt', createdBy: 'createdBy', updatedBy: 'updatedBy' },
+        versioned: { mode: 'counter', field: '_v', required: true },
+      })
+      const soft = await $fetch<Record<string, unknown>>(`${coll('e2e_soft')}/declaration`, { headers: auth() })
+      expect(soft).toMatchObject({ systemFields: ['deletedAt'], softDelete: { field: 'deletedAt' }, audit: { retentionDays: 365 } })
+      const owned = await $fetch<Record<string, unknown>>(`${coll('e2e_owned')}/declaration`, { headers: auth() })
+      expect(owned).toMatchObject({ systemFields: ['owner'], owner: { field: 'owner', read: 'own' } })
+    })
+
+    it('versioned: the version is a top-level field of the body; without it 428, outdated 409 with the stored document', async () => {
+      const id = await insert('e2e_versioned', { name: 'v', qty: 1, _v: 99, createdAt: { $date: '2000-01-01T00:00:00Z' }, secret: 'x' })
+      const docUrl = `${coll('e2e_versioned')}/documents/${id}`
+      const read = await $fetch<Record<string, unknown>>(docUrl, { headers: auth() })
+      // system and protected fields a client sends are dropped silently
+      expect(read).toMatchObject({ _v: 0, createdBy: 'e2e-admin' })
+      expect(read).not.toHaveProperty('secret')
+      expect((read.createdAt as { $date: string }).$date.startsWith('2000')).toBe(false)
+
+      const missing = await send(`${docUrl}/partial`, 'PATCH', { qty: 2 })
+      expect(missing.status).toBe(428)
+      expect(await missing.json()).toMatchObject({ code: 4281 })
+
+      expect((await send(`${docUrl}/partial`, 'PATCH', { qty: 2, _v: 0 })).status).toBe(200)
+      // a canonical wrapper is read as the number, $unset may go with it
+      expect((await send(`${docUrl}/partial`, 'PATCH', { $unset: { qty: '' }, _v: { $numberInt: '1' } })).status).toBe(200)
+
+      const stale = await send(`${docUrl}/partial?extendedJson=canonical`, 'PATCH', { qty: 3, _v: 1 })
+      expect(stale.status).toBe(409)
+      const conflict = await stale.json() as { code: number, current: Record<string, unknown> }
+      expect(conflict.code).toBe(4092)
+      // `current` is relaxed Extended JSON whatever was asked
+      expect(conflict.current).toMatchObject({ _id: { $oid: id }, _v: 2 })
+
+      const replaced = await send(docUrl, 'PATCH', { name: 'v2', _v: 2 })
+      expect(replaced.status).toBe(200)
+      expect((await send(docUrl, 'PATCH', { name: 'v3' })).status).toBe(428)
+      // many-writes and deletes are not checked, but a many-write still counts the version up
+      expect((await send(`${coll('e2e_versioned')}/documents/many/update?filter=name:v2`, 'PATCH', { document: { $set: { qty: 9 } } })).status).toBe(200)
+      expect(await $fetch(docUrl, { headers: auth() })).toMatchObject({ _v: 4, qty: 9 })
+      expect((await send(docUrl, 'DELETE')).status).toBe(200)
+    })
+
+    it('versioned mode timestamp: the nested update time is the version, sent as a dotted key', async () => {
+      const declaration = await $fetch<Record<string, unknown>>(`${coll('e2e_stamped')}/declaration`, { headers: auth() })
+      expect(declaration).toMatchObject({ systemFields: ['metaData.created', 'metaData.updated'], versioned: { mode: 'timestamp', field: 'metaData.updated', required: true } })
+      const id = await insert('e2e_stamped', { name: 'stamped' })
+      const docUrl = `${coll('e2e_stamped')}/documents/${id}`
+      const read = await $fetch<{ metaData: { updated: unknown } }>(docUrl, { headers: auth(), query: { extendedJson: 'canonical' } })
+      expect((await send(`${docUrl}/partial`, 'PATCH', { 'qty': 1, 'metaData.updated': read.metaData.updated })).status).toBe(200)
+      const stale = await send(`${docUrl}/partial`, 'PATCH', { 'qty': 2, 'metaData.updated': read.metaData.updated })
+      expect(stale.status).toBe(409)
+      expect(await stale.json()).toMatchObject({ code: 4092, current: { qty: 1 } })
+      await send(docUrl, 'DELETE')
+    })
+
+    it('softDelete: a delete marks, reads hide it, withDeleted shows it, restore brings it back', async () => {
+      const name = `soft-${Date.now()}`
+      const id = await insert('e2e_soft', { name, qty: 1 })
+      const docUrl = `${coll('e2e_soft')}/documents/${id}`
+      expect(await (await send(docUrl, 'DELETE')).json()).toMatchObject({ deletedCount: 1 })
+      expect((await send(docUrl, 'GET')).status).toBe(404)
+      expect((await send(docUrl, 'DELETE')).status).toBe(404)
+      const deleted = await $fetch<Record<string, unknown>>(docUrl, { headers: auth(), query: { withDeleted: true } })
+      expect(deleted.deletedAt).toMatchObject({ $date: expect.any(String) })
+      const counted = (withDeleted: boolean) => $fetch<{ count: number }>(`${coll('e2e_soft')}/documents/count`, { method: 'POST', headers: auth(), query: withDeleted ? { withDeleted } : {}, body: { filter: `name:${name}` } })
+      expect((await counted(false)).count).toBe(0)
+      expect((await counted(true)).count).toBe(1)
+
+      expect(await (await send(`${docUrl}/restore`, 'POST')).json()).toMatchObject({ modifiedCount: 1 })
+      expect(await $fetch(docUrl, { headers: auth() })).not.toHaveProperty('deletedAt')
+      expect((await send(`${docUrl}/restore`, 'POST')).status).toBe(404)
+      expect((await send(`${coll('e2e_declared')}/documents/${id}/restore`, 'POST')).status).toBe(404)
+    })
+
+    it('audit: history per document (newest first, paged) and per collection (operation filter); 404 without audit', async () => {
+      const id = await insert('e2e_soft', { name: 'audited', qty: 1 })
+      await send(`${coll('e2e_soft')}/documents/${id}/partial`, 'PATCH', { qty: 2 })
+      await send(`${coll('e2e_soft')}/documents/${id}`, 'DELETE')
+      // records are written after the answer
+      await new Promise(resolve => setTimeout(resolve, 300))
+      const history = await fetch(`${coll('e2e_soft')}/documents/${id}/history?rowsPerPage=2`, { headers: auth() })
+      expect(history.headers.get('x-pagination-count-rows')).toBe('3')
+      const entries = await history.json() as Array<{ operation: string, user: string, documentId: { $oid: string }, before?: Record<string, unknown>, after?: Record<string, unknown> }>
+      expect(entries.map(entry => entry.operation)).toEqual(['softDelete', 'update'])
+      expect(entries[1]).toMatchObject({ user: 'e2e-admin', documentId: { $oid: id }, before: { qty: 1 }, after: { qty: 2 } })
+      const restores = await $fetch<Array<{ operation: string }>>(`${coll('e2e_soft')}/history`, { headers: auth(), query: { operation: 'softDelete' } })
+      expect(restores.length).toBeGreaterThan(0)
+      expect(restores.every(entry => entry.operation === 'softDelete')).toBe(true)
+      expect(await $fetch(`${coll('e2e_soft')}/history`, { headers: auth(), query: { since: '2100-01-01T00:00:00Z' } })).toEqual([])
+      expect((await send(`${coll('e2e_declared')}/history`, 'GET')).status).toBe(404)
+      expect(await $fetch(`${coll('e2e_soft')}/documents/000000000000000000000000/history`, { headers: auth() })).toEqual([])
+    })
+
+    it('owner and withDeleted/history rights of a user without the administrate grant', async () => {
+      await $fetch(`${base}/admin/roles`, { method: 'PUT', headers: auth(), body: { name: 'e2e-owner-role', isAdmin: false, collectionGrants: ['e2e_owned', 'e2e_soft'].map(name => ({ name, read: true, write: true, administrate: false, grantType: 'COLLECTION' })) } })
+      const users = ['e2e-o1', 'e2e-o2']
+      try {
+        const tokens: Array<{ authorization: string }> = []
+        for (const userId of users) {
+          await $fetch(`${base}/admin/users`, { method: 'PUT', headers: auth(), body: { userId, password: `${userId}-password`, roles: ['e2e-owner-role'] } })
+          const login = await $fetch<{ authToken: string }>(`${base}/auth/login`, { method: 'POST', body: { userId, password: `${userId}-password` } })
+          tokens.push({ authorization: `Bearer ${login.authToken}` })
+        }
+        const id = await insert('e2e_owned', { name: 'mine', owner: 'someone-else' }, tokens[0])
+        const docUrl = `${coll('e2e_owned')}/documents/${id}`
+        expect(await $fetch(docUrl, { headers: tokens[0] })).toMatchObject({ owner: 'e2e-o1' })
+        expect((await send(docUrl, 'GET', undefined, tokens[1])).status).toBe(404)
+        expect((await send(`${docUrl}/partial`, 'PATCH', { name: 'x' }, tokens[1])).status).toBe(404)
+        expect(await $fetch(docUrl, { headers: auth() })).toMatchObject({ owner: 'e2e-o1' })
+
+        expect((await send(`${coll('e2e_soft')}/documents?withDeleted=true`, 'GET', undefined, tokens[0])).status).toBe(403)
+        expect((await send(`${coll('e2e_soft')}/history`, 'GET', undefined, tokens[0])).status).toBe(403)
+        expect((await send(`${coll('e2e_owned')}/declaration`, 'GET', undefined, tokens[0])).status).toBe(200)
+      }
+      finally {
+        for (const userId of users) await send(`${base}/admin/users/${userId}`, 'DELETE')
+        await send(`${base}/admin/roles/e2e-owner-role`, 'DELETE')
+      }
+    })
+  })
+
   // a test, not afterAll: setup() stops the server in its own afterAll, which runs first
   it('drops the test collection', async () => {
     await $fetch(`${base}/mongodb/collections/${collection}`, { method: 'DELETE', headers: auth() })

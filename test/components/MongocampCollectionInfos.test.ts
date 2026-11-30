@@ -3,6 +3,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { DOMWrapper, enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { UApp, USelect } from '#components'
+import { clearNuxtState } from '#imports'
 import MongocampCollectionInfos from '../../src/runtime/components/MongocampCollectionInfos.vue'
 
 enableAutoUnmount(afterEach)
@@ -32,6 +33,9 @@ const isIndexStatsCall = (request: { mongoAggregateRequest?: { pipeline?: Array<
 const mockGetJsonSchema = vi.fn()
 const mockGetSuggestedValidator = vi.fn()
 const mockGetSchemaAnalysis = vi.fn()
+// server 2.3: by default no collection is declared (404)
+const mockGetDeclarationRaw = vi.fn()
+const notFoundError = () => Object.assign(new Error('Response returned an error code'), { response: new Response('{}', { status: 404 }) })
 const mockDownload = vi.hoisted(() => vi.fn())
 
 vi.mock('../../src/runtime/utils/exportRows', async importOriginal => ({
@@ -41,7 +45,7 @@ vi.mock('../../src/runtime/utils/exportRows', async importOriginal => ({
 
 mockNuxtImport('useMongocampApi', () => {
   return () => ({
-    collectionApi: { getCollectionInformation: mockGetCollectionInformation, aggregateRaw: (request: Parameters<typeof isIndexStatsCall>[0], init?: unknown) => (isIndexStatsCall(request) ? mockIndexStats(request, init) : mockAggregateRaw(request, init)), getJsonSchema: mockGetJsonSchema, getSchemaAnalysis: mockGetSchemaAnalysis, getSuggestedValidator: mockGetSuggestedValidator },
+    collectionApi: { getCollectionInformation: mockGetCollectionInformation, aggregateRaw: (request: Parameters<typeof isIndexStatsCall>[0], init?: unknown) => (isIndexStatsCall(request) ? mockIndexStats(request, init) : mockAggregateRaw(request, init)), getJsonSchema: mockGetJsonSchema, getSchemaAnalysis: mockGetSchemaAnalysis, getSuggestedValidator: mockGetSuggestedValidator, getCollectionDeclarationRaw: mockGetDeclarationRaw },
     documentApi: { listDocuments: mockListDocuments },
     indexApi: { indexDetails: mockListIndices },
   })
@@ -53,6 +57,9 @@ function rawResponse(rows: unknown) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  clearNuxtState('mongocamp-declarations')
+  mockGetDeclarationRaw.mockReset()
+  mockGetDeclarationRaw.mockRejectedValue(notFoundError())
   mockGetCollectionInformation.mockResolvedValue({ count: 1000, size: 2048, storageSize: 4096, avgObjSize: 20, nindexes: 1, totalIndexSize: 1024, indexSizes: {} })
   mockListDocuments.mockResolvedValue([{ _id: 'a', name: 'x' }])
   mockListIndices.mockResolvedValue([])
@@ -81,6 +88,83 @@ const sample = [
   { _id: 'a3', name: 'Cy', status: 'inactive', born: null },
   { _id: 'a4', name: 'Di', status: 'active' },
 ]
+
+describe('MongocampCollectionInfos — declared collection (server 2.3)', () => {
+  // recorded from server 2.5.0 (2026-11-30), every behaviour of the playground's `orders`
+  const ORDERS = {
+    name: 'people',
+    database: 'db',
+    validation: 'warn',
+    systemFields: ['createdAt', 'updatedAt', 'createdBy', 'updatedBy', 'owner', 'deletedAt', '_v'],
+    protectedFields: ['approved'],
+    indexes: [],
+    refs: [],
+    timestamps: { createdAt: 'createdAt', updatedAt: 'updatedAt', createdBy: 'createdBy', updatedBy: 'updatedBy' },
+    owner: { field: 'owner', read: 'all' },
+    softDelete: { field: 'deletedAt', purgeAfterDays: 30 },
+    versioned: { mode: 'counter', field: '_v', required: true },
+    audit: { retentionDays: 365 },
+  }
+  const card = (component: Mounted) => component.find('[data-test="declaration-card"]')
+
+  it('shows the validation mode, one row per behaviour, and the server-owned fields', async () => {
+    mockGetDeclarationRaw.mockResolvedValue({ raw: new Response(JSON.stringify(ORDERS)) })
+    const component = await mountInfos()
+
+    expect(mockGetDeclarationRaw.mock.calls[0]![0]).toEqual({ collectionName: 'people' })
+    expect(card(component).find('[data-test="declaration-validation"]').text()).toBe('Validation: warn')
+    const rows = card(component).findAll('dt').map(dt => `${dt.text()} = ${dt.element.nextElementSibling?.textContent?.trim()}`)
+    expect(rows).toEqual([
+      'Timestamps = createdAt, updatedAt, createdBy, updatedBy',
+      'Owner = Field owner, reads: everyone with the read grant',
+      'Soft delete = Field deletedAt, removed for good after 30 days',
+      'Versioned = Counter in _v · every change must send it',
+      'Audit history = Kept 365 days',
+    ])
+    expect(card(component).find('[data-test="declaration-systemFields"]').text()).toContain('deletedAt')
+    expect(card(component).find('[data-test="declaration-protectedFields"]').text()).toContain('approved')
+  })
+
+  it('says so when a declaration switches no behaviour on', async () => {
+    mockGetDeclarationRaw.mockResolvedValue({ raw: new Response(JSON.stringify({ name: 'people', validation: 'error', systemFields: [], protectedFields: [] })) })
+    const component = await mountInfos()
+    expect(card(component).find('[data-test="declaration-validation"]').text()).toBe('Validation: error')
+    expect(card(component).text()).toContain('No behaviours switched on.')
+    expect(card(component).find('[data-test="declaration-systemFields"]').exists()).toBe(false)
+  })
+
+  it('shows no card and no error for a collection that is not declared (404) or when the request fails', async () => {
+    const undeclared = await mountInfos()
+    expect(card(undeclared).exists()).toBe(false)
+    expect(undeclared.text()).not.toContain('Could not load')
+
+    clearNuxtState('mongocamp-declarations')
+    mockGetDeclarationRaw.mockRejectedValue(new TypeError('fetch failed'))
+    const failed = await mountInfos()
+    expect(card(failed).exists()).toBe(false)
+  })
+
+  it('hideDeclaration hides the card; with hideHistory too nothing is asked', async () => {
+    mockGetDeclarationRaw.mockResolvedValue({ raw: new Response(JSON.stringify(ORDERS)) })
+    const cardOnly = await mountSuspended(withUApp(MongocampCollectionInfos), { route: '/', props: { collectionName: 'people', hideDeclaration: true } })
+    await wait()
+    expect(card(cardOnly).exists()).toBe(false)
+    expect(cardOnly.find('.mongocamp-collection-history').exists()).toBe(true)
+
+    mockGetDeclarationRaw.mockClear()
+    clearNuxtState('mongocamp-declarations')
+    const both = await mountSuspended(withUApp(MongocampCollectionInfos), { route: '/', props: { collectionName: 'people', hideDeclaration: true, hideHistory: true } })
+    await wait()
+    expect(mockGetDeclarationRaw).not.toHaveBeenCalled()
+    expect(both.find('.mongocamp-collection-history').exists()).toBe(false)
+  })
+
+  it('shows the history card only for an audited collection', async () => {
+    mockGetDeclarationRaw.mockResolvedValue({ raw: new Response(JSON.stringify({ ...ORDERS, audit: undefined })) })
+    const component = await mountInfos()
+    expect(component.find('.mongocamp-collection-history').exists()).toBe(false)
+  })
+})
 
 describe('MongocampCollectionInfos — a collection that does not exist', () => {
   it('shows an error alert with the server\'s message instead of an empty page (server 2.0: 404)', async () => {

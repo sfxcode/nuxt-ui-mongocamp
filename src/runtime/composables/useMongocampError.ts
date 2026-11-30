@@ -1,6 +1,6 @@
 import { useI18n } from '#imports'
 import type { ValidationIssue } from '../utils/serverError'
-import { formatIssues, notAllowedOperator, OPERATOR_NOT_ALLOWED_CODE, readServerError, VERSION_CONFLICT_CODE } from '../utils/serverError'
+import { formatIssues, notAllowedOperator, OPERATOR_NOT_ALLOWED_CODE, readServerError, VERSION_CONFLICT_CODE, VERSION_REQUIRED_CODE } from '../utils/serverError'
 
 // `notAllowed`: the server refused an operator (code 4031). `invalid`: the server rejected the request body or
 // filter (400) and said why.
@@ -64,6 +64,10 @@ export function useMongocampError() {
     // server 2.3: a versioned declared collection was changed by someone else since the document was read
     if (server.code === VERSION_CONFLICT_CODE) {
       return { kind: 'other', message: t('nuxtUiMongocamp.errors.versionConflict') }
+    }
+    // server 2.3: the collection needs the version of the document with every change, and it was not sent
+    if (server.code === VERSION_REQUIRED_CODE) {
+      return { kind: 'other', message: t('nuxtUiMongocamp.errors.versionRequired') }
     }
     if (server.message && server.status !== undefined && server.status >= 400) {
       return { kind: server.status === 400 ? 'invalid' : server.status === 404 ? 'notFound' : 'other', message: server.message }

@@ -24,6 +24,8 @@ const props = defineProps<{
   note?: string
   // when set, the delete must be confirmed by typing this text (the collection name for "all matching")
   confirmName?: string
+  // what the delete does, when it is not "permanently" (server 2.3 soft delete: the documents can be restored)
+  description?: string
 }>()
 
 const emit = defineEmits<{ confirm: [], clear: [], open: [], selectAll: [] }>()
@@ -126,7 +128,7 @@ watch(() => props.deleting, (now, before) => {
     :ui="{ content: 'mongocamp-bulk-delete', footer: ui.modal.footer }"
   >
     <template #body>
-      <p>{{ t('nuxtUiMongocamp.bulk.deleteDescription') }}</p>
+      <p>{{ description || t('nuxtUiMongocamp.bulk.deleteDescription') }}</p>
       <ul class="mt-3 list-disc pl-5 text-sm">
         <li
           v-for="name in preview"

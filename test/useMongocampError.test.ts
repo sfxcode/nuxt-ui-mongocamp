@@ -79,6 +79,10 @@ describe('useMongocampError', () => {
       expect(await describeServerError(responseError(409, { code: 4092, msg: 'version conflict' }))).toEqual({ kind: 'other', message: 'nuxtUiMongocamp.errors.versionConflict' })
     })
 
+    it('asks to reload when a versioned collection needed the version and did not get it (428, code 4281)', async () => {
+      expect(await describeServerError(responseError(428, { code: 4281, msg: 'send the version (_v) of the document you changed' }))).toEqual({ kind: 'other', message: 'nuxtUiMongocamp.errors.versionRequired' })
+    })
+
     it('never shows a database address', async () => {
       const result = await describeServerError(responseError(500, { code: -1, msg: 'Timed out on server 10.0.0.5:27017. Giving up' }))
 

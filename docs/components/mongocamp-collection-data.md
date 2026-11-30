@@ -191,3 +191,20 @@ Tick the header checkbox to select the page. When more documents match the curre
 ## Export all matching
 
 The export menu has **Export all matching…** next to the page exports: it opens [`MongocampExportAll`](/components/mongocamp-export-all) with the current filter, sort and fields and the match count, and the server streams every matching document as JSON, NDJSON or CSV (no document cap; a file cut short — no end marker from the server — is reported as incomplete).
+
+## Declared collections
+
+On a collection declared on the server (2.3, see [Declared collections](/guide/declared-collections)) the table reads
+the declaration once ([`useMongocampDeclaration`](/composables/use-mongocamp-declaration)) and then:
+
+- **system and protected fields** are read-only in the edit form (with a note naming them), left out of an insert and of
+  bulk edit, and never sent as a change; with `timestamps` the module's own `metaData` stamp is not added;
+- **versioned**: an edit sends the version it was based on; a 409 opens
+  [`MongocampVersionConflict`](/components/mongocamp-version-conflict) (apply my changes on top / discard / keep editing),
+  a 428 says to reload;
+- **softDelete**: delete wording says the document can be restored; **Show deleted** (administrate grant) lists deleted
+  documents too (`withDeleted`, also for **Export all matching**) — they carry a *Deleted* badge, have only View, History
+  and **Restore** (write grant), and cannot be selected;
+- **audit**: a **History** row action opens [`MongocampDocumentHistory`](/components/mongocamp-document-history).
+
+An undeclared collection behaves exactly as before.

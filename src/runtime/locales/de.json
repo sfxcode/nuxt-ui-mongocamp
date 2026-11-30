@@ -205,9 +205,40 @@
       "suggestValidator": "Validator vorschlagen",
       "validatorTitle": "Vorgeschlagener Validator für {name}",
       "validatorFailedTitle": "Der Validator konnte nicht vorgeschlagen werden",
-      "validatorSample": "Aus {sample} von {count} Dokumenten erstellt. Auf dem Server wurde nichts geändert — als Validator der Collection oder einer deklarierten Collection verwendbar."
+      "validatorSample": "Aus {sample} von {count} Dokumenten erstellt. Auf dem Server wurde nichts geändert — als Validator der Collection oder einer deklarierten Collection verwendbar.",
+      "declaration": {
+        "title": "Deklarierte Sammlung",
+        "validation": "Validierung: {mode}",
+        "validationModes": {
+          "off": "aus",
+          "warn": "warnen",
+          "error": "ablehnen"
+        },
+        "noBehaviours": "Keine Verhaltensweisen eingeschaltet.",
+        "timestamps": "Zeitstempel",
+        "owner": "Besitzer",
+        "ownerDetail": "Feld {field}, lesen: {read}",
+        "ownerRead": {
+          "own": "nur eigene Dokumente",
+          "all": "alle mit Leserecht",
+          "custom": "eine Regel des Servers"
+        },
+        "softDelete": "Vorläufiges Löschen",
+        "softDeleteDetail": "Feld {field}",
+        "softDeletePurge": "Feld {field}, nach {days} Tagen endgültig entfernt",
+        "versioned": "Versioniert",
+        "versionedCounter": "Zähler in {field}",
+        "versionedTimestamp": "Änderungszeit {field}",
+        "versionedRequired": "jede Änderung muss sie mitsenden",
+        "audit": "Änderungsverlauf",
+        "auditDetail": "{days} Tage aufbewahrt",
+        "systemFields": "Vom Server geschrieben:",
+        "protectedFields": "Geschützt:"
+      }
     },
     "collectionData": {
+      "serverOwnedHelp": "Vom Server geschrieben",
+      "serverOwnedNote": "Felder, die der Server schreibt oder für sich behält: {fields}. Änderungen daran werden nicht gespeichert.",
       "filterPlaceholder": "Zeilen filtern...",
       "documentsCount": "{count} Dokumente",
       "uploadFileTooltip": "Datei hochladen",
@@ -261,7 +292,16 @@
       "chartScopeAll": "Alle {count} Dokumente der Sammlung. | Alle {count} Dokumente der Sammlung.",
       "chartScopeFiltered": "Das {count} Dokument, das zum aktuellen Filter passt. | Die {count} Dokumente, die zum aktuellen Filter passen.",
       "aggregateTooltip": "Die passenden Dokumente aggregieren",
-      "sensitiveFieldsNote": "Passwörter und API-Keys sind ausgeblendet, und die Collection ist hier schreibgeschützt – Benutzer werden auf der Benutzerseite verwaltet."
+      "sensitiveFieldsNote": "Passwörter und API-Keys sind ausgeblendet, und die Collection ist hier schreibgeschützt – Benutzer werden auf der Benutzerseite verwaltet.",
+      "deletedBadge": "Gelöscht",
+      "showDeleted": "Gelöschte zeigen",
+      "confirmSoftDeleteDocument": "Das verschiebt das Dokument zu den gelöschten Dokumenten. Ein Administrator der Sammlung kann es wiederherstellen.",
+      "softDeleteManyDescription": "Das verschiebt die ausgewählten Dokumente zu den gelöschten Dokumenten. Ein Administrator der Sammlung kann sie wiederherstellen.",
+      "restoreDocumentTooltip": "Dokument wiederherstellen",
+      "restoredTitle": "Dokument wiederhergestellt",
+      "notDeletedTitle": "Nichts wiederherzustellen: Das Dokument wurde schon wiederhergestellt oder ist weg",
+      "restoreFailedTitle": "Das Dokument konnte nicht wiederhergestellt werden",
+      "historyTooltip": "Verlauf"
     },
     "bucketFiles": {
       "filterPlaceholder": "Nach Dateiname filtern...",
@@ -453,7 +493,8 @@
       "clearFilters": "Filter zurücksetzen",
       "invalidFields": "Das Dokument ist nicht gültig: {fields}",
       "invalidFieldsMore": "{fields} und {more} weitere",
-      "versionConflict": "Jemand anderes hat dieses Dokument geändert, seit es geladen wurde. Laden Sie es neu und ändern Sie es noch einmal."
+      "versionConflict": "Jemand anderes hat dieses Dokument geändert, seit es geladen wurde. Laden Sie es neu und ändern Sie es noch einmal.",
+      "versionRequired": "Die Sammlung braucht bei jeder Änderung die Version des Dokuments. Laden Sie das Dokument neu und ändern Sie es noch einmal."
     },
     "empty": {
       "title": "Keine Daten",
@@ -1129,6 +1170,45 @@
       "emptyDescription": "Ihnen wurde noch keine Collection freigegeben. Bitten Sie einen Administrator um Zugriff.",
       "adminTitle": "Sie sind Administrator",
       "adminDescription": "Administratoren dürfen jede Collection lesen, schreiben und verwalten."
+    },
+    "versionConflict": {
+      "title": "Von jemand anderem geändert",
+      "changedMeanwhile": "Jemand hat dieses Dokument geändert, während Sie es bearbeitet haben.",
+      "overlap": "Sie haben beide geändert: {fields}. Beim Übernehmen bleiben dort Ihre Werte.",
+      "noOverlap": "Ihre Änderungen berühren nicht, was dort geändert wurde; beides bleibt erhalten.",
+      "storedLabel": "Jetzt gespeichert",
+      "mergedLabel": "Mit Ihren Änderungen",
+      "keepEditing": "Weiter bearbeiten",
+      "discard": "Meine Änderungen verwerfen",
+      "apply": "Meine Änderungen übernehmen",
+      "cannotMerge": "Jemand hat dieses Dokument geändert, während Sie es bearbeitet haben, und Ihre Änderungen lassen sich nicht darauf anwenden. Laden Sie es neu und ändern Sie es noch einmal."
+    },
+    "history": {
+      "documentTitle": "Verlauf",
+      "collectionTitle": "Verlauf",
+      "loadFailed": "Der Verlauf konnte nicht geladen werden",
+      "empty": "Noch keine Änderungen aufgezeichnet.",
+      "notAudited": "Kein Verlauf: Die Sammlung wird nicht aufgezeichnet, oder das Dokument ist nicht sichtbar.",
+      "loadOlder": "Ältere laden",
+      "showChanges": "Änderungen",
+      "hideChanges": "Ausblenden",
+      "before": "Vorher",
+      "after": "Nachher",
+      "summary": "Eine Änderung vieler Dokumente",
+      "unknownTime": "Zeit unbekannt",
+      "unknownUser": "unbekannter Benutzer",
+      "since": "Seit",
+      "forbidden": "Nur Administratoren der Sammlung sehen ihren Verlauf.",
+      "open": "Verlauf zeigen",
+      "operations": {
+        "insert": "Eingefügt",
+        "replace": "Ersetzt",
+        "update": "Geändert",
+        "delete": "Gelöscht",
+        "softDelete": "Zu Gelöschten verschoben",
+        "restore": "Wiederhergestellt",
+        "other": "Sonstiges"
+      }
     }
   }
 }

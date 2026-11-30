@@ -1,4 +1,5 @@
 import { parseServerError } from './aggregationErrors'
+import { parseJsonKeepingLongs } from './bigIntJson'
 
 // MongoCamp server sends CORS headers on every error, so a refused request reaches the app as a readable
 // `ResponseError` whose body is `{ code, msg, additionalInfo }`: `4031` an operator the server does not allow,
@@ -7,6 +8,8 @@ import { parseServerError } from './aggregationErrors'
 export const OPERATOR_NOT_ALLOWED_CODE = 4031
 /** Server 2.3: a write to a versioned declared collection that was based on an outdated version (409). */
 export const VERSION_CONFLICT_CODE = 4092
+/** Server 2.3: a replace or partial update of a versioned declared collection (`required`) that did not send the version (428). */
+export const VERSION_REQUIRED_CODE = 4281
 /** How many refused fields a message names before it says "and n more". */
 export const SHOWN_ISSUES = 5
 
@@ -47,6 +50,11 @@ export interface ServerError {
   kind?: 'mongo' | 'other'
   /** Server 2.3: the refused fields of an invalid document (400), at most 100; absent for every other error. */
   issues?: ValidationIssue[]
+  /**
+   * Server 2.3: the stored document of a version conflict (409, code 4092) — relaxed Extended JSON, integers beyond 2^53
+   * kept exact as `{ $numberLong }`; absent for every other error.
+   */
+  current?: Record<string, unknown>
 }
 
 /** The well-formed entries of a body's `issues` (server 2.3), or `undefined` when it has none. */
@@ -75,12 +83,17 @@ export async function readServerError(error: unknown): Promise<ServerError> {
   const status = typeof response?.status === 'number' ? response.status : undefined
   if (!response || typeof response.clone !== 'function') return { status }
   try {
-    const body = await response.clone().json() as { code?: unknown, msg?: unknown, issues?: unknown } | null
+    // read as text: `current` of a version conflict is a whole document whose longs must stay exact
+    const body = parseJsonKeepingLongs(await response.clone().text()) as { code?: unknown, msg?: unknown, issues?: unknown, current?: unknown } | null
     const code = typeof body?.code === 'number' ? body.code : undefined
     const issues = issuesOf(body?.issues)
-    if (typeof body?.msg !== 'string' || !body.msg) return issues ? { status, code, issues } : { status, code }
+    const current = typeof body?.current === 'object' && body.current !== null && !Array.isArray(body.current)
+      ? body.current as Record<string, unknown>
+      : undefined
+    const extra = { ...(issues ? { issues } : {}), ...(current ? { current } : {}) }
+    if (typeof body?.msg !== 'string' || !body.msg) return { status, code, ...extra }
     const info = parseServerError(body.msg)
-    return { status, code, message: info.message || undefined, kind: info.kind, ...(issues ? { issues } : {}) }
+    return { status, code, message: info.message || undefined, kind: info.kind, ...extra }
   }
   catch {
     return { status }

@@ -1,0 +1,53 @@
+# Declared collections
+
+Since MongoCamp server 2.3 an app can **declare** a collection in `server/mongocamp/<name>.ts` with
+`defineMongocampCollection` and switch behaviours on, one flag each: `timestamps`, `owner`, `softDelete`, `versioned`,
+`audit`, `protectedFields`. How to declare them is described in the
+[server's declared-collections guide](https://mongocamp.github.io/nuxt-mongocamp-server/server/declared-collections).
+This page describes what the module's components do with them.
+
+The components ask the server for the declaration of a collection (`GET …/declaration`, once per collection and signed-in
+user — [`useMongocampDeclaration`](/composables/use-mongocamp-declaration)). An undeclared collection (404) behaves exactly
+as before; a failed request is treated like "not declared", and a write is never blocked by it.
+
+## What each behaviour changes
+
+| Behaviour | In the module |
+|---|---|
+| any declaration | [`MongocampCollectionInfos`](/components/mongocamp-collection-infos#declared-collection) shows a **Declared collection** card: validation mode, one row per behaviour, the server-owned fields |
+| system fields (`timestamps`, `owner`, the version, the deleted mark) and `protectedFields` | the edit form shows them read-only with a note, an insert leaves them out, a save never sends them as a change, and bulk edit does not offer them. The server ignores them anyway — the form just stops pretending otherwise |
+| `timestamps` | the module's own `metaData` stamp is no longer added — the server writes the times |
+| `versioned` | an edit sends the version it was based on (a top-level key named by `versioned.field`, dotted for a nested field). A `required` collection then accepts the edit instead of answering 428, and an outdated edit opens the [conflict dialog](#version-conflicts) instead of overwriting someone else's change |
+| `softDelete` | delete wording says the document can be restored; administrators of the collection get **Show deleted** (`withDeleted`), deleted rows carry a *Deleted* badge, can only be viewed, and have **Restore** (write grant) |
+| `audit` | a **History** row action opens [`MongocampDocumentHistory`](/components/mongocamp-document-history); the info page has a [`MongocampCollectionHistory`](/components/mongocamp-collection-history) card |
+| `owner` | nothing extra: the server hides other users' documents (404), so the table simply shows what the user may see |
+
+## Version conflicts
+
+When someone else saved the document between the read and the save, the server answers 409 with the stored document
+(`current`). [`MongocampVersionConflict`](/components/mongocamp-version-conflict) then shows the stored document next to
+what it becomes with the user's changes applied on top, and names the fields **both** sides changed:
+
+- **Apply my changes** sends the user's changes again with the stored version — fields only the other side changed stay
+  as they are; where both changed, the user's value wins. Another conflict in the meantime refreshes the dialog.
+- **Discard my changes** closes the edit and reloads the table.
+- **Keep editing** returns to the form.
+
+The merge is computed by `utils/versionConflict.ts` (`rebaseChanges`, `applyChanges`). An edit that the table could not
+save as a partial update (a top-level key with a dot or `$`) cannot be merged; it gets the plain "reload and change it
+again" message.
+
+## Grants
+
+| Action | Needs |
+|---|---|
+| see the declaration | read grant |
+| **Show deleted** (`withDeleted`) | administrate grant (the toggle is hidden without it; the server answers 403) |
+| **Restore** | write grant |
+| document history | read grant (a deleted document: administrators only) |
+| collection history | administrate grant (without it the card shows a note) |
+
+## Not covered
+
+Live updates (`…/documents/watch`, `useMongocampLive`) need a replica set and have no UI in the module. Changing an
+owner, purging soft-deleted documents and editing declarations (they are code) are not part of the UI either.
