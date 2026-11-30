@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_UI, resolveUi } from '../src/runtime/utils/uiTheme'
+import { DEFAULT_UI, resolveUi, uiClassNames } from '../src/runtime/utils/uiTheme'
 
 describe('resolveUi', () => {
   it('returns the defaults for no input', () => {
@@ -38,5 +38,12 @@ describe('resolveUi', () => {
     ui.modal.md = 'x'
     expect(DEFAULT_UI.iconButton.variant).toBe('ghost')
     expect(DEFAULT_UI.modal.md).toBe('sm:max-w-xl')
+  })
+})
+
+describe('uiClassNames', () => {
+  it('lists the classes of the dialog roles once each, for the UnoCSS safelist', () => {
+    expect(uiClassNames(DEFAULT_UI)).toEqual(['sm:max-w-xl', 'sm:max-w-3xl', 'sm:max-w-5xl', 'justify-end'])
+    expect(uiClassNames({ ...DEFAULT_UI, modal: { md: 'a  b', lg: 'b', xl: 'c', footer: '' } })).toEqual(['a', 'b', 'c'])
   })
 })

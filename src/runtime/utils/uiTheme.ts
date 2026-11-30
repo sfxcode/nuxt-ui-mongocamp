@@ -62,6 +62,15 @@ export const DEFAULT_UI: MongocampUiTheme = {
   modal: { md: 'sm:max-w-xl', lg: 'sm:max-w-3xl', xl: 'sm:max-w-5xl', footer: 'justify-end' },
 }
 
+/**
+ * The CSS classes the theme roles hold (the dialog widths and footer). UnoCSS scans `.vue` files and `app.config.ts`, never
+ * this file, so the module puts the defaults on its safelist — without that, `sm:max-w-xl` was never generated and every
+ * drawer covered the whole window.
+ */
+export function uiClassNames(theme: MongocampUiTheme): string[] {
+  return [...new Set(Object.values(theme.modal).flatMap(value => value.split(/\s+/)).filter(Boolean))]
+}
+
 /** Values of `data-mongocamp-part`. Public API: a stylesheet can target them. */
 export const MONGOCAMP_PARTS = ['heading', 'toolbar', 'table', 'row-actions', 'empty', 'error'] as const
 export type MongocampPart = typeof MONGOCAMP_PARTS[number]

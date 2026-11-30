@@ -6,7 +6,7 @@ import { consola } from 'consola'
 import { optionWarnings } from './optionWarnings'
 import { defaultFormkitConfigFile } from './formkitConfig'
 import type { MongocampPaths } from './runtime/utils/paths'
-import { DEFAULT_UI } from './runtime/utils/uiTheme'
+import { DEFAULT_UI, uiClassNames } from './runtime/utils/uiTheme'
 import type { MongocampUiThemeInput } from './runtime/utils/uiTheme'
 
 // Computed at the top level (needs only `import.meta.url`, not a Nuxt/setup context) so the
@@ -245,6 +245,14 @@ export default defineNuxtModule<ModuleOptions>({
     // partial role keeps the other fields). `useMongocampUi()` re-checks the merged value.
     const appConfig = nuxt.options.appConfig as Record<string, unknown>
     appConfig.nuxtUiMongocamp = defu(appConfig.nuxtUiMongocamp as object | undefined, { ui: structuredClone(DEFAULT_UI) })
+    // UnoCSS never scans utils/uiTheme.ts, so the default role classes (dialog widths) go on its safelist (called at
+    // build:before, after every module's setup). An app's own classes in app.config.ts are scanned anyway.
+    // the hook is @unocss/nuxt's (a dependency of unocss-nuxt-ui), so its name is not in this module's NuxtHooks type
+    const onUnoConfig = nuxt.hook.bind(nuxt) as unknown as (name: string, run: (config: { safelist?: unknown }) => void) => void
+    onUnoConfig('unocss:config', (config) => {
+      const current = Array.isArray(config.safelist) ? config.safelist : config.safelist === undefined ? [] : [config.safelist]
+      config.safelist = [...current, ...uiClassNames(DEFAULT_UI)]
+    })
 
     // First in the list, so every stylesheet of the app overrides it
     if (options.formkitStyles) nuxt.options.css.unshift(resolve(runtimeDir, 'assets/formkit.css'))
