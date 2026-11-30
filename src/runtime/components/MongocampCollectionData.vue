@@ -49,6 +49,7 @@ import type { RebaseResult } from '../utils/versionConflict'
 import { cursorFor, emptyCursorMemory, rememberNext, stableSort } from '../utils/cursorPaging'
 import { effectiveRowsPerPage, sizesUnderCap } from '../utils/pagingHeaders'
 import { collapseRefs, refLabel, refState } from '../utils/references'
+import { emptyGroupsToNull, fieldsInNullGroups, nullGroupsToObjects } from '../utils/editFormNulls'
 import { sensitiveFieldsOf, withoutSensitiveFields } from '../utils/sensitiveFields'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
@@ -161,18 +162,22 @@ const deleteError = ref('')
 // fall back to the raw-JSON-textarea modal below (editSamples.length === 0).
 const editSamples = ref<Record<string, unknown>[]>([])
 const editFormData = ref<Record<string, unknown>>({})
+// fields that are `null` in the edited document but a group in the form (utils/editFormNulls.ts)
+const editNullGroups = ref<string[][]>([])
 const originalRow = ref<Row | undefined>(undefined)
 
 // Server 2.3: the fields the server writes (system fields of the behaviours) or keeps for server code (protected fields).
 // The form shows them read-only on an edit and leaves them out of an insert; the save never sends them as a change.
 const serverOwnedFields = computed(() => [...(declaration.value?.systemFields ?? []), ...(declaration.value?.protectedFields ?? [])])
 const editOverrides = computed<Record<string, Record<string, unknown> | boolean> | undefined>(() => {
-  if (serverOwnedFields.value.length === 0) return undefined
+  // the fields of a group that is `null` in the edited document are optional (utils/editFormNulls.ts)
+  const optional = fieldsInNullGroups(editNullGroups.value, editSamples.value).map(field => [field, { validation: '' }] as const)
   const entries = serverOwnedFields.value
     // an override for a path the form does not have would add an empty input of its own
     .filter(field => editSamples.value.some(sample => hasPath(sample, field)))
     .map(field => [field, editMode.value === 'insert' ? false : { disabled: true, help: t('nuxtUiMongocamp.collectionData.serverOwnedHelp') }] as const)
-  return entries.length > 0 ? Object.fromEntries(entries) : undefined
+  const all = [...optional, ...entries]
+  return all.length > 0 ? Object.fromEntries(all) : undefined
 })
 
 function omitId(row: Record<string, unknown>): Record<string, unknown> {
@@ -198,6 +203,7 @@ function openInsert() {
   editSamples.value = documents.value.map(row => omitId(unwrapExtendedJson(collapseRefs(row, expandedFields.value)) as Record<string, unknown>))
   if (editSamples.value.length > 0) {
     editFormData.value = {}
+    editNullGroups.value = []
   }
   else {
     editJson.value = '{}'
@@ -235,11 +241,16 @@ async function openEdit(row: Row) {
   editDocId.value = getDocId(source)
   editError.value = ''
   originalRow.value = source
+  // the edited document (read without expand) is a sample too: an unreadable reference is `null` in the page rows, and a
+  // field that is `null` in every row would get no input at all
+  const own = omitId(unwrapExtendedJson(source) as Record<string, unknown>)
   editSamples.value = projected
-    ? [omitId(unwrapExtendedJson(source) as Record<string, unknown>)]
-    : documents.value.map(r => omitId(unwrapExtendedJson(collapseRefs(r, expandedFields.value)) as Record<string, unknown>))
+    ? [own]
+    : [own, ...documents.value.map(r => omitId(unwrapExtendedJson(collapseRefs(r, expandedFields.value)) as Record<string, unknown>))]
   if (editSamples.value.length > 0) {
-    editFormData.value = omitId(unwrapExtendedJson(source) as Record<string, unknown>)
+    const prepared = nullGroupsToObjects(omitId(unwrapExtendedJson(source) as Record<string, unknown>), editSamples.value)
+    editFormData.value = prepared.form
+    editNullGroups.value = prepared.paths
   }
   else {
     editJson.value = JSON.stringify(source, null, 2)
@@ -260,7 +271,9 @@ async function handleSave() {
     // FormKit adds an internal `slots` entry to the form value; FUDataEdit strips it from what it emits, but we read
     // the v-model, so it is dropped here — otherwise every saved document would get a stray `slots: {}`. On an edit
     // the result starts as a clone of the row, so a real `slots` field of the document survives untouched.
-    const { slots: _slots, ...formValues } = editFormData.value
+    const { slots: _slots, ...edited } = editFormData.value
+    // a `null` the form had to show as an empty group stays `null` when the group was left empty
+    const formValues = editMode.value === 'update' ? emptyGroupsToNull(edited, editNullGroups.value) : edited
     // the collection's field types type what has no typed original — an insert, or a field the edited document did not have
     payload = wrapExtendedJson(formValues, editMode.value === 'update' ? originalRow.value : undefined, fieldTypes.hints())
   }
