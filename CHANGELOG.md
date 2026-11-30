@@ -1,6 +1,22 @@
 # Changelog
 
 
+## v2.2.0
+
+[compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v2.1.0...v2.2.0)
+
+### 🚀 Enhancements
+
+- ⚠️  Adopt MongoCamp server 2.3 ([569c91f](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/569c91f))
+
+#### ⚠️ Breaking Changes
+
+- ⚠️  Adopt MongoCamp server 2.3 ([569c91f](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/569c91f))
+
+### ❤️ Contributors
+
+- Sfxcode ([@sfxcode](https://github.com/sfxcode))
+
 ## v2.1.0
 
 [compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v2.0.0...v2.1.0)
