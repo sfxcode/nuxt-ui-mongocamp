@@ -23,6 +23,8 @@ const props = defineProps<{
   total?: number
   // server 2.3, a soft-delete collection: the deleted documents are part of the list, so of the export too
   withDeleted?: boolean
+  // server 2.4: the references the list expands; JSON and NDJSON can carry them (CSV cannot)
+  expand?: string[]
 }>()
 
 const isOpen = defineModel<boolean>('open', { default: false })
@@ -37,6 +39,8 @@ const step = ref<Step>('form')
 const format = ref<ExportFormat>('json')
 // canonical keeps every number type on a re-import (Int32 stays Int32); relaxed files are smaller and easier to read
 const exactTypes = ref(false)
+// server 2.4: on by default when the list expands references — the file then shows what the table shows
+const expandReferences = ref(true)
 const progress = ref({ bytes: 0, lines: 0 })
 const result = ref<ExportResult | null>(null)
 const cancelled = ref(false)
@@ -80,6 +84,7 @@ async function start() {
       projection: props.projection?.length ? props.projection : undefined,
       expected: props.total,
       withDeleted: props.withDeleted,
+      expand: expandReferences.value && format.value !== 'csv' ? props.expand : undefined,
       signal: run.signal,
       onProgress: (p) => {
         progress.value = p
@@ -141,6 +146,22 @@ function cancel() {
           :label="t('nuxtUiMongocamp.exportAll.exactTypes')"
           :description="t('nuxtUiMongocamp.exportAll.exactTypesHint')"
         />
+        <template v-if="expand?.length">
+          <UCheckbox
+            v-if="format !== 'csv'"
+            v-model="expandReferences"
+            data-test="export-expand"
+            :label="t('nuxtUiMongocamp.exportAll.expand', { fields: expand.join(', ') })"
+            :description="t('nuxtUiMongocamp.exportAll.expandHint')"
+          />
+          <p
+            v-else
+            class="text-xs text-muted"
+            data-test="export-expand-csv"
+          >
+            {{ t('nuxtUiMongocamp.exportAll.expandCsv') }}
+          </p>
+        </template>
         <p class="text-xs text-dimmed">
           {{ t('nuxtUiMongocamp.exportAll.streamNote') }}
         </p>
@@ -182,6 +203,15 @@ function cancel() {
             icon="i-lucide-circle-alert"
             :title="t('nuxtUiMongocamp.exportAll.incomplete', { file: result.filename })"
             data-test="export-incomplete"
+          />
+          <UAlert
+            v-else-if="result.capped"
+            color="warning"
+            :variant="ui.alert.variant"
+            icon="i-lucide-circle-alert"
+            :title="t('nuxtUiMongocamp.exportAll.capped', { count: result.documents ?? 0, total: total ?? 0, file: result.filename })"
+            :description="t('nuxtUiMongocamp.exportAll.cappedHint')"
+            data-test="export-capped"
           />
           <UAlert
             v-else

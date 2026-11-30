@@ -21,6 +21,8 @@ as before; a failed request is treated like "not declared", and a write is never
 | `softDelete` | delete wording says the document can be restored; administrators of the collection get **Show deleted** (`withDeleted`), deleted rows carry a *Deleted* badge, can only be viewed, and have **Restore** (write grant) |
 | `audit` | a **History** row action opens [`MongocampDocumentHistory`](/components/mongocamp-document-history); the info page has a [`MongocampCollectionHistory`](/components/mongocamp-collection-history) card |
 | `owner` | nothing extra: the server hides other users' documents (404), so the table simply shows what the user may see |
+| `indexes` (2.4) | the card lists them; [`MongocampIndexes`](/components/mongocamp-indexes#declared-collections) marks them *declared*, warns that a dropped one comes back at the next start, and notes that lasting indexes belong in the declaration |
+| `refs` (2.4) | the card links each reference to its target; the data table's **References** menu expands them on the page read (≤ 5) — see [references](#references) |
 
 ## Version conflicts
 
@@ -37,6 +39,19 @@ The merge is computed by `utils/versionConflict.ts` (`rebaseChanges`, `applyChan
 save as a partial update (a top-level key with a dot or `$`) cannot be merged; it gets the plain "reload and change it
 again" message.
 
+## References
+
+With `refs` declared, the query bar of [`MongocampCollectionData`](/components/mongocamp-collection-data#declared-collections)
+has a **References** menu. A ticked reference is sent as `expand` with the page read only, so the cell shows the referenced
+document's `name` / `title` / `label` / `email` (else its id) and opens it in the view drawer — no extra request. An array
+shows its first three. A reference the user may not read, or that points nowhere, shows *not readable* (the server answers
+`null`; in an array it leaves it out).
+
+Expanding is display only: edits, bulk edits, compare, counts and charts read the documents without it, the edit form's
+fields come from the rows with references as ids again, and the page export writes ids. The view drawer's **Show
+references** reads one document with `expand`; **Export all matching** can expand for JSON and NDJSON (CSV cannot — the
+server answers 400). Such a file is for reading: a re-import would store the documents as they are.
+
 ## Grants
 
 | Action | Needs |
@@ -49,5 +64,5 @@ again" message.
 
 ## Not covered
 
-Live updates (`…/documents/watch`, `useMongocampLive`) need a replica set and have no UI in the module. Changing an
+Live updates (`…/documents/watch`, `useMongocampLive`, also their `expand`) need a replica set and have no UI in the module. Changing an
 owner, purging soft-deleted documents and editing declarations (they are code) are not part of the UI either.

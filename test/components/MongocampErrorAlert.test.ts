@@ -49,6 +49,26 @@ describe('MongocampErrorAlert', () => {
     expect(component.emitted('retry')).toHaveLength(1)
   })
 
+  it('server 2.5: shows the request id of a failed answer with a copy button', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    const error = Object.assign(new Error('x'), {
+      name: 'ResponseError',
+      response: new Response(JSON.stringify({ code: -1, msg: 'internal server error, the log of the server has the details (x-request-id)' }), { status: 500, headers: { 'x-request-id': 'Kq1VZvteTC' } }),
+    })
+    const component = await mountAlert({ error })
+
+    expect(component.text()).toContain('The server failed unexpectedly')
+    expect(component.find('[data-test="request-id"]').text()).toContain('Kq1VZvteTC')
+    await component.find('[data-test="copy-request-id"]').trigger('click')
+    expect(writeText).toHaveBeenCalledWith('Kq1VZvteTC')
+  })
+
+  it('shows no request id for an error without one', async () => {
+    const component = await mountAlert({ error: fetchError })
+    expect(component.find('[data-test="request-id"]').exists()).toBe(false)
+  })
+
   describe('"Log in again"', () => {
     it('clears the session first and only then navigates to loginPath', async () => {
       const component = await mountAlert({ error: unauthorized, loginPath: '/login' })

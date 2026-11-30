@@ -1,16 +1,18 @@
 import { useI18n } from '#imports'
 import type { ValidationIssue } from '../utils/serverError'
-import { formatIssues, notAllowedOperator, OPERATOR_NOT_ALLOWED_CODE, readServerError, VERSION_CONFLICT_CODE, VERSION_REQUIRED_CODE } from '../utils/serverError'
+import { formatIssues, INTERNAL_ERROR_MESSAGE, notAllowedOperator, OPERATOR_NOT_ALLOWED_CODE, readServerError, VERSION_CONFLICT_CODE, VERSION_REQUIRED_CODE } from '../utils/serverError'
 
 // `notAllowed`: the server refused an operator (code 4031). `invalid`: the server rejected the request body or
-// filter (400) and said why.
-export type MongocampErrorKind = 'network' | 'unauthorized' | 'forbidden' | 'notAllowed' | 'invalid' | 'notFound' | 'other'
+// filter (400) and said why. `tooLarge`: a request body or an uploaded file over a limit of the server (413, server 2.5).
+export type MongocampErrorKind = 'network' | 'unauthorized' | 'forbidden' | 'notAllowed' | 'invalid' | 'notFound' | 'tooLarge' | 'other'
 
 export interface DescribedError {
   kind: MongocampErrorKind
   message: string
   /** Server 2.3: the refused fields of an invalid document (only from `describeServerError`, kind `invalid`). */
   issues?: ValidationIssue[]
+  /** Server 2.5: the `x-request-id` of a failed answer (5xx) — what an administrator looks for in the server's log. */
+  requestId?: string
 }
 
 // Maps whatever a MongoCamp API call threw to something showable. The generated client throws a
@@ -37,6 +39,10 @@ export function useMongocampError() {
     if (status === 404) {
       return { kind: 'notFound', message: t('nuxtUiMongocamp.errors.notFound') }
     }
+    // server 2.5: BODY_MAX_BYTES / GRIDFS_UPLOAD_MAX_BYTES
+    if (status === 413) {
+      return { kind: 'tooLarge', message: t('nuxtUiMongocamp.errors.tooLarge') }
+    }
     const message = error instanceof Error && error.message
       ? error.message
       : t(fallbackKey ?? 'nuxtUiMongocamp.errors.generic')
@@ -50,6 +56,14 @@ export function useMongocampError() {
     const base = describeError(error, fallbackKey)
     if (base.kind === 'network' || base.kind === 'unauthorized') return base
     const server = await readServerError(error)
+    // the server's text names the limit (BODY_MAX_BYTES, GRIDFS_UPLOAD_MAX_BYTES, IMPORT_MAX_BYTES)
+    if (base.kind === 'tooLarge') return server.message ? { kind: 'tooLarge', message: t('nuxtUiMongocamp.errors.tooLargeDetail', { message: server.message }) } : base
+    // server 2.5: an unexpected error answers a generic text; the request id finds the details in the server's log
+    if (server.status !== undefined && server.status >= 500) {
+      const withId = server.requestId ? { requestId: server.requestId } : {}
+      if (server.message === INTERNAL_ERROR_MESSAGE || !server.message) return { kind: 'other', message: t('nuxtUiMongocamp.errors.internal'), ...withId }
+      return { kind: 'other', message: server.message, ...withId }
+    }
     if (server.code === OPERATOR_NOT_ALLOWED_CODE) {
       const operator = notAllowedOperator(server.message)
       return { kind: 'notAllowed', message: operator ? t('nuxtUiMongocamp.errors.notAllowedOperator', { operator }) : t('nuxtUiMongocamp.errors.notAllowed') }

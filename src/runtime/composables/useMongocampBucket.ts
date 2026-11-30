@@ -4,6 +4,7 @@ import type { BucketInformation, FileInformation } from '@sfxcode/nuxt-mongocamp
 import { BUCKET_COLLECTION_SUFFIX } from '../utils/collectionProtection'
 import { isFilterTooLong, MAX_ENCODED_FILTER_LENGTH } from '../utils/requestLimits'
 import { ignoringNotFound } from '../utils/serverError'
+import { useMongocampError } from './useMongocampError'
 
 export interface ListFilesOptions {
   /**
@@ -48,6 +49,7 @@ function triggerBrowserDownload(blob: Blob, filename: string) {
 
 export function useMongocampBucket() {
   const { t } = useI18n()
+  const { describeServerError } = useMongocampError()
   const { fileApi, bucketApi } = useMongocampClientApi()
   const toast = useToast()
 
@@ -93,7 +95,8 @@ export function useMongocampBucket() {
       return true
     }
     catch (e) {
-      toast.add({ title: t('nuxtUiMongocamp.bucket.uploadFailedTitle'), description: e instanceof Error ? e.message : t('nuxtUiMongocamp.bucket.uploadFailedFallback'), color: 'error' })
+      // the server's reason, e.g. a file over GRIDFS_UPLOAD_MAX_BYTES (413, server 2.5)
+      toast.add({ title: t('nuxtUiMongocamp.bucket.uploadFailedTitle'), description: (await describeServerError(e, 'nuxtUiMongocamp.bucket.uploadFailedFallback')).message, color: 'error' })
       return false
     }
     finally {
@@ -131,7 +134,7 @@ export function useMongocampBucket() {
           uploaded.push(file.name)
         }
         catch (e) {
-          failed.push({ name: file.name, message: e instanceof Error ? e.message : t('nuxtUiMongocamp.bucket.uploadFailedFallback') })
+          failed.push({ name: file.name, message: (await describeServerError(e, 'nuxtUiMongocamp.bucket.uploadFailedFallback')).message })
         }
       }
       options.onProgress?.(uploaded.length + failed.length, files.length)

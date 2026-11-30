@@ -39,3 +39,12 @@ The server sends CORS headers on every error, so the response body `{ code, msg 
 Anything it cannot read — no response, a non-JSON body (a proxy's 503), no `msg` — falls back to `describeError`. The message never contains the database server's address: MongoDB's own text is extracted from a failed command (`parseServerError`) and every host:port is removed. The reading itself is `readServerError` in `utils/serverError.ts`.
 
 Messages come from the `nuxtUiMongocamp.errors.*` locale keys (English and German). `MongocampErrorAlert`, the aggregation builder, the import wizard, the document save/delete dialogs of `MongocampCollectionData` and the delete/clone/save dialogs of the users, roles, jobs and grants components use `describeServerError`.
+
+## Server 2.5
+
+- **`tooLarge`**: a `413` (`BODY_MAX_BYTES`, `GRIDFS_UPLOAD_MAX_BYTES`, `IMPORT_MAX_BYTES`); `describeServerError` adds the
+  server's text, which names the limit.
+- **`requestId`**: a 5xx description carries the answer's `x-request-id`. The generic text of an unexpected error
+  (`INTERNAL_ERROR_MESSAGE`) becomes `errors.internal`; a database error keeps its message.
+- A refused filter operator (`$where`, `$function`, `$accumulator` in a filter or update, 403/4031) is `notAllowed` with
+  the operator, like a refused aggregation stage.

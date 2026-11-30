@@ -3,6 +3,7 @@ import { defineComponent, h, shallowRef } from 'vue'
 import { DOMWrapper, enableAutoUnmount } from '@vue/test-utils'
 import { UApp, USelect } from '#components'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { clearNuxtState } from '#imports'
 import MongocampIndexes from '../../src/runtime/components/MongocampIndexes.vue'
 
 enableAutoUnmount(afterEach)
@@ -25,6 +26,8 @@ const mockCreateExpiring = vi.fn()
 const mockDeleteIndex = vi.fn()
 const mockInfo = vi.fn()
 const mockIndexStats = vi.fn()
+// server 2.3/2.4: the collection's declaration; none by default (404)
+const mockGetDeclarationRaw = vi.fn()
 
 mockNuxtImport('useMongocampApi', () => () => ({
   indexApi: {
@@ -34,7 +37,7 @@ mockNuxtImport('useMongocampApi', () => () => ({
     deleteIndex: mockDeleteIndex,
     indexStats: mockIndexStats,
   },
-  collectionApi: { getCollectionInformation: mockInfo },
+  collectionApi: { getCollectionInformation: mockInfo, getCollectionDeclarationRaw: mockGetDeclarationRaw },
 }))
 
 const since = '2026-11-01T10:00:00.000Z'
@@ -71,6 +74,8 @@ beforeEach(() => {
   mockCreateIndex.mockResolvedValue({ name: 'a_1' })
   mockCreateExpiring.mockResolvedValue({ name: 'when_1' })
   mockDeleteIndex.mockResolvedValue({ dropped: true })
+  clearNuxtState('mongocamp-declarations')
+  mockGetDeclarationRaw.mockRejectedValue(Object.assign(new Error('x'), { response: new Response('{}', { status: 404 }) }))
 })
 
 async function mountIndexes(props: Record<string, unknown> = {}) {
@@ -364,5 +369,48 @@ describe('MongocampIndexes — reload', () => {
     name.value = 'orders'
     await wait()
     expect(mockListIndices.mock.calls[0]![0]).toEqual({ collectionName: 'orders' })
+  })
+})
+
+describe('MongocampIndexes — declared collection (server 2.4)', () => {
+  const MANAGED = [
+    detail('_id_', [['_id', '1']], { unique: true }),
+    detail('mongocamp_idx_status_1', [['status', '1']]),
+    detail('mongocamp_idx_old_1', [['old', '1']]),
+    detail('by_hand_1', [['x', '1']]),
+  ]
+  function declare() {
+    mockListIndices.mockResolvedValue(MANAGED)
+    mockGetDeclarationRaw.mockResolvedValue({ raw: new Response(JSON.stringify({ name: 'people', systemFields: [], protectedFields: [], indexes: [{ name: 'mongocamp_idx_status_1', key: { status: 1 }, unique: false }], refs: [] })) })
+  }
+
+  it('marks the declared index, and an own index the declaration no longer lists; leaves hand-made ones alone', async () => {
+    declare()
+    const c = await mountIndexes()
+    expect(cell(c, 'mongocamp_idx_status_1', 2)).toContain('declared')
+    expect(cell(c, 'mongocamp_idx_old_1', 2)).toContain('removed at next start')
+    expect(cell(c, 'by_hand_1', 2)).not.toContain('declared')
+    expect(cell(c, 'by_hand_1', 2)).not.toContain('removed at next start')
+  })
+
+  it('warns that a dropped declared index comes back, and notes the declaration when creating', async () => {
+    declare()
+    const c = await mountIndexes()
+    await row(c, 'mongocamp_idx_status_1').find('[aria-label="Delete index"]').trigger('click')
+    await wait()
+    expect(modal().text()).toContain('the next start of the server creates it again')
+
+    await button(c, 'Create Index')!.trigger('click')
+    await wait()
+    expect(modal().find('[data-test="declared-index-note"]').exists()).toBe(true)
+  })
+
+  it('shows nothing of this for an undeclared collection', async () => {
+    mockListIndices.mockResolvedValue(MANAGED)
+    const c = await mountIndexes()
+    expect(cell(c, 'mongocamp_idx_old_1', 2)).not.toContain('removed at next start')
+    await button(c, 'Create Index')!.trigger('click')
+    await wait()
+    expect(modal().find('[data-test="declared-index-note"]').exists()).toBe(false)
   })
 })

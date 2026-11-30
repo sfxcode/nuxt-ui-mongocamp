@@ -47,3 +47,9 @@ The server's text is read from the failed response itself (see [`useMongocampErr
 |---|---|
 | `retry` | Retry button clicked (not shown for 401 or when `filterRejected`) |
 | `clearFilters` | **Clear filters** clicked (only shown when `filterRejected`) |
+
+## Request id (server 2.5)
+
+A failed answer of the server (5xx) carries an `x-request-id`; the alert shows it with a copy button — the key an
+administrator needs to find the details in the server's log. The server's generic text for an unexpected error becomes
+*The server failed unexpectedly …*; a database error keeps its own message.

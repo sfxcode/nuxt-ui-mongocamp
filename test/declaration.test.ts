@@ -7,6 +7,9 @@ import {
   isSystemField,
   normalizeDeclaration,
   versionOf,
+  declaredIndexNamed,
+  isManagedIndexName,
+  refOf,
 } from '../src/runtime/utils/declaration'
 
 // recorded from server 2.5.0 (2026-11-30, brain/project/mongocamp-server-2-3-behaviours.md)
@@ -43,6 +46,8 @@ describe('normalizeDeclaration', () => {
       protectedFields: ['secret'],
       timestamps: { createdAt: 'createdAt', updatedAt: 'updatedAt', createdBy: 'createdBy', updatedBy: 'updatedBy' },
       versioned: { mode: 'counter', field: '_v', required: true },
+      indexes: [],
+      refs: [],
     })
     expect(normalizeDeclaration(SOFT)).toMatchObject({ softDelete: { field: 'deletedAt' }, audit: { retentionDays: 365 } })
     expect(normalizeDeclaration(STAMPED)).toMatchObject({ validation: 'error', versioned: { mode: 'timestamp', field: 'metaData.updated', required: true } })
@@ -52,7 +57,7 @@ describe('normalizeDeclaration', () => {
 
   it('turns a garbled behaviour off instead of failing, and refuses what is no declaration', () => {
     const odd = normalizeDeclaration({ name: 'x', systemFields: ['a', 3, ''], versioned: { mode: 'counter' }, owner: { field: 'o', read: 'weird' }, timestamps: 'yes', audit: {} })
-    expect(odd).toEqual({ name: 'x', database: '', validation: 'warn', systemFields: ['a'], protectedFields: [], owner: { field: 'o', read: 'custom' }, audit: { retentionDays: 365 } })
+    expect(odd).toEqual({ name: 'x', database: '', validation: 'warn', systemFields: ['a'], protectedFields: [], indexes: [], refs: [], owner: { field: 'o', read: 'custom' }, audit: { retentionDays: 365 } })
     expect(normalizeDeclaration(null)).toBeNull()
     expect(normalizeDeclaration([])).toBeNull()
     expect(normalizeDeclaration({ systemFields: [] })).toBeNull()
@@ -114,5 +119,53 @@ describe('versionOf / deletedMarkOf', () => {
     expect(deletedMarkOf({ name: 'x' }, soft)).toBeUndefined()
     expect(deletedMarkOf({ deletedAt: null }, soft)).toBeUndefined()
     expect(deletedMarkOf({ deletedAt: { $date: 'x' } }, normalizeDeclaration(VERSIONED))).toBeUndefined()
+  })
+})
+
+describe('declared indexes and references (server 2.4)', () => {
+  // recorded from server 2.5.0 (2026-11-30, brain/project/mongocamp-server-2-5-behavior.md)
+  const ORDERS = normalizeDeclaration({
+    name: 'e2e_orders',
+    systemFields: ['deletedAt'],
+    indexes: [
+      { name: 'mongocamp_idx_status_1', key: { status: 1 }, unique: false },
+      { name: 'mongocamp_idx_customerId_1_number_-1', key: { customerId: 1, number: -1 }, unique: false },
+      { name: 'mongocamp_idx_number_1', key: { number: 1 }, unique: true },
+      { name: 'mongocamp_idx_name_text_notes_text', key: { name: 'text', notes: 'text' }, unique: false },
+      { name: 'broken', key: { a: 'sideways' } },
+      { key: { a: 1 } },
+    ],
+    refs: [
+      { field: 'customerId', collection: 'e2e_customers' },
+      { field: 'tagIds', collection: 'shop:tags', many: true },
+      { field: '', collection: 'x' },
+    ],
+  })
+
+  it('reads the indexes in key order and drops garbled ones', () => {
+    expect(ORDERS?.indexes).toEqual([
+      { name: 'mongocamp_idx_status_1', keys: [{ field: 'status', direction: 1 }], unique: false },
+      { name: 'mongocamp_idx_customerId_1_number_-1', keys: [{ field: 'customerId', direction: 1 }, { field: 'number', direction: -1 }], unique: false },
+      { name: 'mongocamp_idx_number_1', keys: [{ field: 'number', direction: 1 }], unique: true },
+      { name: 'mongocamp_idx_name_text_notes_text', keys: [{ field: 'name', direction: 'text' }, { field: 'notes', direction: 'text' }], unique: false },
+    ])
+    expect(declaredIndexNamed(ORDERS, 'mongocamp_idx_number_1')?.unique).toBe(true)
+    expect(declaredIndexNamed(ORDERS, 'mongocamp_idx_gone_1')).toBeUndefined()
+  })
+
+  it('reads the references, a target in another database included', () => {
+    expect(ORDERS?.refs).toEqual([
+      { field: 'customerId', collection: 'e2e_customers' },
+      { field: 'tagIds', collection: 'shop:tags', database: 'shop' },
+    ])
+    expect(refOf(ORDERS, 'tagIds')?.database).toBe('shop')
+    expect(refOf(ORDERS, 'name')).toBeUndefined()
+    expect(refOf(null, 'customerId')).toBeUndefined()
+  })
+
+  it('tells the indexes the server manages by their name', () => {
+    expect(isManagedIndexName('mongocamp_idx_status_1')).toBe(true)
+    expect(isManagedIndexName('status_1')).toBe(false)
+    expect(isManagedIndexName('_id_')).toBe(false)
   })
 })

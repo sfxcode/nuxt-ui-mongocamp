@@ -9,6 +9,7 @@ import MongocampCollectionCharts from '../../src/runtime/components/MongocampCol
 import MongocampQueryBar from '../../src/runtime/components/MongocampQueryBar.vue'
 import MongocampExportAll from '../../src/runtime/components/MongocampExportAll.vue'
 import MongocampBulkEdit from '../../src/runtime/components/MongocampBulkEdit.vue'
+import { emptyQueryState } from '../../src/runtime/utils/queryState'
 
 // UModal's close transition is timer-based, so a stale modal from a previous test can still
 // be in document.body (which modal() queries globally) when the next test starts — force an
@@ -2621,6 +2622,133 @@ describe('MongocampCollectionData', () => {
       await wait()
       expect(modal().text()).toContain('moves the document to the deleted documents')
       expect(modal().text()).not.toContain('cannot be undone')
+    })
+  })
+  describe('server row cap (PAGING_MAX_ROWS, server 2.5)', () => {
+    function cappedResponse(rows: unknown[], total: number, perPage: number) {
+      const headers: Record<string, string> = { 'x-pagination-count-rows': String(total), 'x-pagination-rows-per-page': String(perPage) }
+      return { raw: { headers: { get: (name: string) => headers[name] ?? null } }, value: () => Promise.resolve(rows) }
+    }
+
+    it('pages with the size the server used, offers no larger size, and says why', async () => {
+      const rows = Array.from({ length: 5 }, (_, i) => ({ _id: { $oid: String(i).padStart(24, 'a') }, name: `n${i}` }))
+      mockListDocumentsRaw.mockResolvedValue(cappedResponse(rows, 12, 5))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+
+      expect(component.find('[data-test="row-cap-note"]').text()).toBe('The server reads at most 5 documents per page.')
+      const select = component.findComponent(USelect).props() as { items?: unknown, modelValue?: unknown }
+      expect(select.items).toEqual([5])
+      expect(select.modelValue).toBe(5)
+
+      await component.findComponent(MongocampCollectionData).vm.$.exposed!.refresh()
+      await wait()
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).toMatchObject({ rowsPerPage: 5 })
+    })
+
+    it('shows no note while the server reads what was asked for', async () => {
+      mockListDocumentsRaw.mockResolvedValue(cappedResponse([{ _id: { $oid: 'a'.repeat(24) }, name: 'x' }], 1, 20))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+      expect(component.find('[data-test="row-cap-note"]').exists()).toBe(false)
+      expect((component.findComponent(USelect).props() as { items?: unknown }).items).toEqual([10, 20, 50, 100])
+    })
+  })
+
+  describe('references (server 2.4 expand)', () => {
+    const REFS = { systemFields: [], refs: [{ field: 'customerId', collection: 'people' }, { field: 'tagIds', collection: 'tags' }] }
+    const ORDER = { _id: { $oid: 'a'.repeat(24) }, name: 'o1', customerId: { $oid: 'c'.repeat(24) }, tagIds: [{ $oid: 'd'.repeat(24) }] }
+
+    async function mountOrders() {
+      declare(REFS)
+      mockListDocumentsRaw.mockResolvedValue(mockRawResponse([ORDER], '1'))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+      return component
+    }
+
+    it('hands the declared references to the query bar and sends expand with the page read only', async () => {
+      const component = await mountOrders()
+      const bar = component.findComponent(MongocampQueryBar)
+      expect(bar.props('refs')).toEqual(['customerId', 'tagIds'])
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).not.toHaveProperty('expand')
+
+      bar.vm.$emit('apply', { ...emptyQueryState(), expand: ['customerId'] })
+      await wait()
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).toMatchObject({ expand: ['customerId'] })
+    })
+
+    it('expands nothing that the projection leaves out', async () => {
+      const component = await mountOrders()
+      component.findComponent(MongocampQueryBar).vm.$emit('apply', { ...emptyQueryState(), projection: ['name'], expand: ['customerId'] })
+      await wait()
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).not.toHaveProperty('expand')
+    })
+
+    const ADA = { _id: { $oid: 'c'.repeat(24) }, name: 'Ada', email: 'ada@example.com' }
+    async function mountExpanded(rows: unknown[]) {
+      const component = await mountOrders()
+      mockListDocumentsRaw.mockResolvedValue(mockRawResponse(rows, String(rows.length)))
+      component.findComponent(MongocampQueryBar).vm.$emit('apply', { ...emptyQueryState(), expand: ['customerId', 'tagIds'] })
+      await wait()
+      return component
+    }
+
+    it('shows an expanded reference by name and opens it in the view drawer without a request', async () => {
+      const component = await mountExpanded([{ ...ORDER, customerId: ADA, tagIds: [{ _id: { $oid: 'd'.repeat(24) }, name: 'red' }, { _id: { $oid: 'e'.repeat(24) }, name: 'blue' }] }])
+      const refs = component.findAll('[data-test="ref-cell"]')
+      expect(refs.map(r => r.text())).toEqual(['Ada', 'red', 'blue'])
+      const reads = mockGetDocumentRaw.mock.calls.length
+      await refs[0]!.trigger('click')
+      await wait()
+      expect(modal().text()).toContain('Referenced document in people')
+      expect(modal().text()).toContain('ada@example.com')
+      expect(mockGetDocumentRaw.mock.calls.length).toBe(reads)
+    })
+
+    it('says when a reference cannot be read', async () => {
+      const component = await mountExpanded([{ ...ORDER, customerId: null }])
+      expect(component.find('[data-test="ref-unreadable"]').text()).toBe('not readable')
+    })
+
+    it('edits from the typed document: the reference is an id field, not a nested form', async () => {
+      const component = await mountExpanded([{ ...ORDER, customerId: ADA }])
+      serveTyped(ORDER)
+      await component.find('[aria-label="Edit document"]').trigger('click')
+      await wait()
+      expect((findInputByLabel(modal(), 'Customer Id').element as HTMLInputElement).value).toBe('c'.repeat(24))
+      expect(modal().text()).not.toContain('ada@example.com')
+    })
+
+    it('exports the page with references as ids again', async () => {
+      const component = await mountExpanded([{ ...ORDER, customerId: ADA }])
+      await component.find('[aria-label="Export this page"]').trigger('click')
+      await wait()
+      const item = Array.from(document.body.querySelectorAll('[role="menuitem"]')).find(el => el.textContent?.includes('Export page as JSON')) as HTMLElement
+      item.click()
+      await wait()
+      const content = JSON.parse(mockDownload.mock.calls.at(-1)![1] as string) as Array<Record<string, unknown>>
+      // the page export writes ids as plain text (like `_id`) — the id, never the referenced document
+      expect(content[0]!.customerId).toBe('c'.repeat(24))
+    })
+
+    it('the view drawer can show a document with its references expanded (one read with expand)', async () => {
+      const component = await mountOrders()
+      serveTyped(ORDER)
+      await component.find('[aria-label="View document"]').trigger('click')
+      await wait()
+      mockGetDocumentRaw.mockImplementation(async () => ({ raw: new Response(JSON.stringify({ ...ORDER, customerId: ADA })), value: () => Promise.resolve({}) }))
+      await modal().find('[data-test="view-references"]').trigger('click')
+      await wait()
+      expect(mockGetDocumentRaw.mock.calls.at(-1)![0]).toMatchObject({ documentId: 'a'.repeat(24), extendedJson: 'relaxed', expand: ['customerId', 'tagIds'] })
+      expect(modal().text()).toContain('ada@example.com')
+    })
+
+    it('has no references for an undeclared collection', async () => {
+      mockListDocumentsRaw.mockResolvedValue(mockRawResponse([ORDER], '1'))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+      expect(component.findComponent(MongocampQueryBar).props('refs')).toEqual([])
     })
   })
 })

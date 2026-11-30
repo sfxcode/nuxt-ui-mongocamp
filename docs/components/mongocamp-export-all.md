@@ -21,3 +21,13 @@ Exports **every** document of a collection — or every one a filter matches —
 - The server ends a failing stream with a normal `200`, so the file is checked: NDJSON and CSV must end with the server's end marker (removed from the file), JSON with its `]`. A file that is cut short is reported as **incomplete** (the server stopped before the end — try again). A JSON file without a count (`total`) is named by its size instead of a document count.
 - **Keep exact number types** (JSON/NDJSON only, off by default) exports canonical Extended JSON, so a re-import keeps Int32 as Int32; the default relaxed file is smaller and stores whole numbers as Int64 on re-import.
 - The filter travels in the request body, so it can be of any length.
+
+## Server 2.3 – 2.5
+
+| Prop | Description |
+|---|---|
+| `withDeleted` | A soft-delete collection listed with its deleted documents: the export holds them too |
+| `expand` | The references the list expands: **Expand the references** (on by default) for JSON and NDJSON; CSV exports ids and says so |
+
+A file that is complete but holds fewer documents than `total` is reported as capped (*holds n of m matching documents*):
+the server's `EXPORT_MAX_DOCUMENTS` stops an export without marking it. JSON documents are counted while the file streams.

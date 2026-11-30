@@ -194,4 +194,55 @@ describe('MongocampQueryBar', () => {
       expect(model.value.sort).toEqual(['-age'])
     })
   })
+
+  describe('references (server 2.4 expand)', () => {
+    async function mountWithRefs(refs: string[] | undefined, initial: Partial<QueryState> = {}) {
+      const applied: QueryState[] = []
+      const model = ref<QueryState>({ ...emptyQueryState(), ...initial })
+      const Host = defineComponent({
+        setup: () => () => h(UApp, () => h(MongocampQueryBar, {
+          'modelValue': model.value,
+          'onUpdate:modelValue': (v: QueryState) => (model.value = v),
+          'onApply': (v: QueryState) => applied.push(v),
+          fields,
+          columns,
+          'collection': 'orders',
+          refs,
+        })),
+      })
+      const component = await mountSuspended(Host, { route: '/' })
+      await flushPromises()
+      return { component, applied, model }
+    }
+    type Item = { label: string, checked: boolean, disabled?: boolean, onUpdateChecked: () => void }
+    const refItems = (component: Awaited<ReturnType<typeof mountWithRefs>>['component']) => {
+      const menu = component.findAllComponents({ name: 'UDropdownMenu' }).find(m => m.find('[data-test="references-menu"]').exists())
+      return (menu?.props('items') ?? []) as Item[]
+    }
+
+    it('has no References menu without declared references', async () => {
+      const { component } = await mountWithRefs(undefined)
+      expect(component.find('[data-test="references-menu"]').exists()).toBe(false)
+    })
+
+    it('turns a reference on and off and applies it, without recording it as a query of its own', async () => {
+      const { component, applied, model } = await mountWithRefs(['customerId', 'tagIds'])
+      expect(refItems(component).map(i => [i.label, i.checked])).toEqual([['customerId', false], ['tagIds', false]])
+      refItems(component)[1]!.onUpdateChecked()
+      await flushPromises()
+      expect(model.value.expand).toEqual(['tagIds'])
+      expect(applied.at(-1)!.expand).toEqual(['tagIds'])
+      expect(refItems(component)[1]!.checked).toBe(true)
+      refItems(component)[1]!.onUpdateChecked()
+      await flushPromises()
+      expect(model.value.expand).toEqual([])
+      expect(localStorage.length).toBe(0)
+    })
+
+    it('offers no sixth reference', async () => {
+      const refs = ['a', 'b', 'c', 'd', 'e', 'f']
+      const { component } = await mountWithRefs(refs, { expand: ['a', 'b', 'c', 'd', 'e'] })
+      expect(refItems(component).map(i => i.disabled)).toEqual([false, false, false, false, false, true])
+    })
+  })
 })

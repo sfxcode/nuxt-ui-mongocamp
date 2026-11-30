@@ -41,6 +41,17 @@ const description = computed(() => {
   return described.value.message
 })
 
+// server 2.5: the key of the server's log line for a failed answer — worth copying into a support request
+async function copyRequestId() {
+  if (!described.value.requestId) return
+  try {
+    await navigator.clipboard.writeText(described.value.requestId)
+  }
+  catch {
+    // the id stays visible to copy by hand
+  }
+}
+
 // The session has to be cleared *before* leaving: while the cookie still holds the dead token the app
 // believes it is logged in, and a login page that redirects logged-in users would bounce straight back.
 async function loginAgain() {
@@ -60,6 +71,26 @@ async function loginAgain() {
     :title="filterRejected ? t('nuxtUiMongocamp.errors.filterRejectedTitle') : (title ?? t('nuxtUiMongocamp.errors.loadFailedTitle'))"
     :description="description"
   >
+    <template
+      v-if="described.requestId"
+      #description
+    >
+      {{ description }}
+      <span
+        class="mt-1 flex items-center gap-1 text-xs"
+        data-test="request-id"
+      >
+        {{ t('nuxtUiMongocamp.errors.requestId') }}
+        <code class="font-mono">{{ described.requestId }}</code>
+        <UButton
+          icon="i-lucide-copy"
+          v-bind="{ ...ui.compactButton, color: 'error' }"
+          :aria-label="t('nuxtUiMongocamp.errors.copyRequestId')"
+          data-test="copy-request-id"
+          @click="copyRequestId"
+        />
+      </span>
+    </template>
     <template #actions>
       <UButton
         v-if="filterRejected"

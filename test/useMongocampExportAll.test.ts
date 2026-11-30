@@ -57,6 +57,16 @@ describe('exportCollection', () => {
     expect(result).toMatchObject({ filename: 'all.ndjson', mimeType: 'application/x-ndjson', format: 'ndjson', bytes: NDJSON.length, documents: 3, incomplete: false })
   })
 
+  it('expands references in JSON and NDJSON, never in CSV (server 2.4, a csv export with expand is a 400)', async () => {
+    serve(NDJSON_COMPLETE)
+    const { exportCollection } = useMongocampExportAll()
+    await exportCollection({ collection: 'orders', format: 'ndjson', expand: ['customerId'], download: false })
+    serve('_id\r\n# end 0\r\n')
+    await exportCollection({ collection: 'orders', format: 'csv', expand: ['customerId'], download: false })
+    expect(request(0).exportRequest.expand).toEqual(['customerId'])
+    expect(request(1).exportRequest).not.toHaveProperty('expand')
+  })
+
   it('exports the deleted documents of a soft-delete collection only when asked (server 2.3)', async () => {
     serve(NDJSON_COMPLETE)
     const { exportCollection } = useMongocampExportAll()
@@ -138,6 +148,26 @@ describe('exportCollection', () => {
   })
 
   describe('a file the server cut short (it ends a failing stream with a normal 200)', () => {
+    it('counts the documents of a JSON file while it streams, and reports a capped export (server 2.5 EXPORT_MAX_DOCUMENTS)', async () => {
+      serve('[{"a":1},{"a":"],{"}]\n', 3)
+      expect(await useMongocampExportAll().exportCollection({ collection: 'c', format: 'json', expected: 5, download: false }))
+        .toMatchObject({ incomplete: false, documents: 2, capped: true })
+      serve('{"a":1}\n{"$end":true,"count":1}\n')
+      expect(await useMongocampExportAll().exportCollection({ collection: 'c', format: 'ndjson', expected: 3, download: false }))
+        .toMatchObject({ documents: 1, capped: true })
+    })
+
+    it('is not capped when the file holds what was asked for: everything, the own limit, or nothing expected', async () => {
+      serve(NDJSON_COMPLETE)
+      expect((await useMongocampExportAll().exportCollection({ collection: 'c', format: 'ndjson', expected: 3, download: false })).capped).toBe(false)
+      serve(NDJSON_COMPLETE)
+      expect((await useMongocampExportAll().exportCollection({ collection: 'c', format: 'ndjson', expected: 10, maxRows: 3, download: false })).capped).toBe(false)
+      serve(NDJSON_COMPLETE)
+      expect((await useMongocampExportAll().exportCollection({ collection: 'c', format: 'ndjson', download: false })).capped).toBe(false)
+      serve('{"a":1}\n{"$error":"boom"}\n')
+      expect((await useMongocampExportAll().exportCollection({ collection: 'c', format: 'ndjson', expected: 3, download: false })).capped).toBe(false)
+    })
+
     it('JSON must end with a closing bracket', async () => {
       serve('[{"a":1},{"a":2}]\n')
       expect(await useMongocampExportAll().exportCollection({ collection: 'c', format: 'json', expected: 2, download: false })).toMatchObject({ incomplete: false, documents: 2 })

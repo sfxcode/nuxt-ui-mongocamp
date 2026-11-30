@@ -64,3 +64,11 @@ The bytes flow through a counting `TransformStream` into a `Blob` (`new Response
 
 - [`useMongocampExport`](/composables/use-mongocamp-export) — `rowsToCsv`, `downloadTextFile` and `downloadBlob`
 - [`useMongocampImport`](/composables/use-mongocamp-import) — the other direction
+
+## Server 2.3 – 2.5
+
+- `withDeleted: true` exports the deleted documents of a soft-delete collection too (administrate grant).
+- `expand: ['customerId']` expands declared references (JSON/NDJSON; ignored for CSV).
+- The result's `capped` is `true` when the file is complete but holds fewer documents than `expected` (and `maxRows`):
+  `EXPORT_MAX_DOCUMENTS` (server 2.5) — or documents deleted meanwhile. `documents` of a JSON file is now counted while
+  it streams (`utils/jsonArrayCounter.ts`), not taken from `expected`.

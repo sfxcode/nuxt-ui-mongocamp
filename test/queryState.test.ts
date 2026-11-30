@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addSort, describeQuery, emptyQueryState, formatSortEntry, fromSavedQuery, isEmptyQuery, MAX_SORT_ENTRIES, parseSortEntry,
-  removeSort, setSortField, toggleProjectionField, toggleSortDirection, toSavedQuery, usableProjection,
+  addSort, describeQuery, emptyQueryState, formatSortEntry, fromSavedQuery, isEmptyQuery, MAX_SORT_ENTRIES,
+  parseSortEntry, removeSort, setSortField, toggleExpand, toggleProjectionField, toggleSortDirection, toSavedQuery,
+  usableExpand, usableProjection,
 } from '../src/runtime/utils/queryState'
 import type { QueryState } from '../src/runtime/utils/queryState'
 
@@ -105,5 +106,32 @@ describe('describeQuery', () => {
     expect(describeQuery({ filterGroup: group }, labels, types)).toBe('Filter: name:"Alice"')
     expect(describeQuery({ lucene: 'x'.repeat(100) }, labels)).toContain('…')
     expect(describeQuery({}, labels)).toBe('')
+  })
+})
+
+describe('expand (server 2.4 references)', () => {
+  const REFS = ['customerId', 'tagIds', 'a', 'b', 'c', 'd']
+
+  it('keeps declared references only, in declaration order, at most 5, none the projection leaves out', () => {
+    expect(usableExpand(['tagIds', 'customerId', 'name'], REFS)).toEqual(['customerId', 'tagIds'])
+    expect(usableExpand(REFS, REFS)).toEqual(['customerId', 'tagIds', 'a', 'b', 'c'])
+    expect(usableExpand(['customerId', 'tagIds'], REFS, ['name', 'tagIds'])).toEqual(['tagIds'])
+    expect(usableExpand(undefined, REFS)).toEqual([])
+    expect(usableExpand(['customerId'], [])).toEqual([])
+  })
+
+  it('toggles one reference, never beyond 5', () => {
+    expect(toggleExpand(undefined, 'a')).toEqual(['a'])
+    expect(toggleExpand(['a', 'b'], 'a')).toEqual(['b'])
+    expect(toggleExpand(['a', 'b', 'c', 'd', 'e'], 'f')).toEqual(['a', 'b', 'c', 'd', 'e'])
+  })
+
+  it('is part of a saved query and comes back from one; on its own it is a query worth keeping', () => {
+    const state = { ...emptyQueryState(), expand: ['customerId'] }
+    expect(isEmptyQuery(state)).toBe(false)
+    expect(toSavedQuery(state)).toEqual({ expand: ['customerId'] })
+    expect(fromSavedQuery({ expand: ['customerId'] }, {}).expand).toEqual(['customerId'])
+    expect(fromSavedQuery({ lucene: 'a:1' }, {})).not.toHaveProperty('expand')
+    expect(toSavedQuery({ ...emptyQueryState(), expand: [] })).toEqual({})
   })
 })

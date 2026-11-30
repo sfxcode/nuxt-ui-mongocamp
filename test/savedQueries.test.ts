@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  MAX_LUCENE_LENGTH, MAX_RECENT, MAX_SAVED, MAX_STORE_BYTES, parseSavedImport, pushRecent, queryKey,
-  sanitizeQuery, sanitizeRecentList, sanitizeSavedList, serializeSaved, upsertSaved,
+  MAX_LUCENE_LENGTH, MAX_RECENT, MAX_SAVED, MAX_STORE_BYTES, parseSavedImport, pushRecent, queryKey, sanitizeQuery,
+  sanitizeRecentList, sanitizeSavedList, serializeSaved, upsertSaved,
 } from '../src/runtime/utils/savedQueries'
 import { buildFilterQuery } from '../src/runtime/utils/filterBuilder'
 import type { SavedQuery, SavedQueryEntry } from '../src/runtime/utils/savedQueries'
@@ -118,5 +118,12 @@ describe('a restored filter group', () => {
     const restored = sanitizeQuery(JSON.parse(JSON.stringify({ filterGroup: original })))!.filterGroup!
     expect(buildFilterQuery(restored, types)).toBe(buildFilterQuery(original, types))
     expect(buildFilterQuery(restored, types)).not.toBe('')
+  })
+})
+
+describe('sanitizeQuery — expand (server 2.4)', () => {
+  it('keeps up to 5 reference names and drops anything else', () => {
+    expect(sanitizeQuery({ expand: ['customerId', 3, '', 'tagIds'] })).toEqual({ expand: ['customerId', 'tagIds'] })
+    expect(sanitizeQuery({ expand: 'customerId' })).toBeUndefined()
   })
 })

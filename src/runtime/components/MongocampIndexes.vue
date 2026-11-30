@@ -14,6 +14,8 @@ import {
 import type { IndexForm, IndexFormProblem, IndexKind } from '../utils/indexForm'
 import { shortenLabel } from '../utils/chartData'
 import MongocampConfirmByName from './MongocampConfirmByName.vue'
+import { useMongocampDeclaration } from '../composables/useMongocampDeclaration'
+import { declaredIndexNamed, isManagedIndexName } from '../utils/declaration'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
 // The indexes of one collection with their size and how often each was used, plus creating (standard, unique, text,
@@ -42,6 +44,11 @@ const { describeServerError } = useMongocampError()
 const { listIndexDetails, createOrderedIndex, createExpiringIndex, deleteIndex } = useMongocampIndex()
 const { getStorage, getIndexUsage } = useMongocampCollectionStats()
 
+// Server 2.4: a declared collection's indexes belong to its declaration — the server creates its own (`mongocamp_idx_*`)
+// at every start, re-creates a dropped one, and drops an own one that is no longer declared
+const { declaration, load: loadDeclaration } = useMongocampDeclaration(() => props.collectionName)
+const declared = computed(() => declaration.value !== null)
+
 const UBadge = resolveComponent('UBadge')
 const UButton = resolveComponent('UButton')
 const UTooltip = resolveComponent('UTooltip')
@@ -61,6 +68,7 @@ async function load() {
   const mine = ++run
   loading.value = true
   loadError.value = null
+  void loadDeclaration()
   try {
     const [list, size, uses] = await Promise.allSettled([listIndexDetails(props.collectionName), getStorage(props.collectionName), getIndexUsage(props.collectionName)])
     if (mine !== run) return
@@ -99,6 +107,8 @@ interface Row {
   size: number | undefined
   ops: number | undefined
   since: string | null | undefined
+  /** `declared`: the declaration owns it; `orphan`: an own index the declaration no longer lists (dropped at the next start). */
+  managed: 'declared' | 'orphan' | undefined
 }
 
 const rows = computed<Row[]>(() =>
@@ -118,6 +128,9 @@ const rows = computed<Row[]>(() =>
     size: storage.value?.indexSizes[idx.name],
     ops: usage.value.get(idx.name)?.ops,
     since: usage.value.get(idx.name)?.since,
+    managed: declaredIndexNamed(declaration.value, idx.name)
+      ? 'declared' as const
+      : declared.value && isManagedIndexName(idx.name) ? 'orphan' as const : undefined,
   })),
 )
 
@@ -151,7 +164,9 @@ const columns = computed<TableColumn<Row>[]>(() => [
     id: 'flags',
     header: t('nuxtUiMongocamp.collectionInfos.columnType'),
     cell: ({ row }) => {
-      const flags: Array<{ label: string, color: 'warning' | 'info' | 'secondary', title?: string }> = []
+      const flags: Array<{ label: string, color: 'warning' | 'info' | 'secondary' | 'primary', title?: string }> = []
+      if (row.original.managed === 'declared') flags.push({ label: t('nuxtUiMongocamp.indexes.declared'), color: 'primary', title: t('nuxtUiMongocamp.indexes.declaredHint') })
+      if (row.original.managed === 'orphan') flags.push({ label: t('nuxtUiMongocamp.indexes.orphan'), color: 'warning', title: t('nuxtUiMongocamp.indexes.orphanHint') })
       if (row.original.unique) flags.push({ label: 'unique', color: 'warning' })
       if (row.original.text) flags.push({ label: 'text', color: 'info' })
       if (row.original.expireAfterSeconds !== undefined) flags.push({ label: `expire ${row.original.expireAfterSeconds}s`, color: 'secondary' })
@@ -399,6 +414,13 @@ async function runDrop() {
           class="flex flex-col gap-4"
           @submit.prevent="submitCreate"
         >
+          <p
+            v-if="declared"
+            class="text-sm text-muted"
+            data-test="declared-index-note"
+          >
+            {{ t('nuxtUiMongocamp.indexes.createDeclaredNote') }}
+          </p>
           <UFormField :label="t('nuxtUiMongocamp.indexes.kindLabel')">
             <USelect
               v-model="form.kind"
@@ -556,7 +578,9 @@ async function runDrop() {
       v-model:open="dropOpen"
       :name="dropName"
       :title="t('nuxtUiMongocamp.indexes.dropTitle')"
-      :description="t('nuxtUiMongocamp.indexes.dropDescription', { name: dropName })"
+      :description="declaredIndexNamed(declaration, dropName)
+        ? `${t('nuxtUiMongocamp.indexes.dropDescription', { name: dropName })} ${t('nuxtUiMongocamp.indexes.dropDeclared')}`
+        : t('nuxtUiMongocamp.indexes.dropDescription', { name: dropName })"
       :confirm-label="t('nuxtUiMongocamp.indexes.dropConfirm')"
       :on-confirm="runDrop"
     />

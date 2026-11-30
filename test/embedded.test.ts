@@ -345,6 +345,138 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
     })
   })
 
+  // Server 2.4 (declared indexes, references + expand) and 2.5 (denied operators, limits, request id) that plan 31 relies on.
+  // Findings with raw bodies: brain/project/mongocamp-server-2-5-behavior.md. Fixtures e2e_orders / e2e_customers / e2e_tags.
+  describe('server 2.4 / 2.5 contract', () => {
+    const coll = (name: string) => `${base}/mongodb/collections/${name}`
+    const send = (url: string, method: string, body?: unknown, headers = auth()) => fetch(url, {
+      method,
+      headers: { ...headers, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    const insert = async (name: string, body: unknown) => ((await (await send(`${coll(name)}/documents`, 'PUT', body)).json()) as { insertedIds: string[] }).insertedIds[0]!
+    // limits change at runtime (`PATCH /system/configurations/{key}`, no restart, no DELETE): set, run, restore the default
+    async function withLimit(key: string, value: number, fallback: number, run: () => Promise<void>) {
+      await send(`${base}/system/configurations/${key}`, 'PATCH', { value })
+      try {
+        await run()
+      }
+      finally {
+        await send(`${base}/system/configurations/${key}`, 'PATCH', { value: fallback })
+      }
+    }
+    const missing = '0'.repeat(24)
+    let order = ''
+    let customer = ''
+
+    it('declares indexes and references; the server creates the indexes under mongocamp_idx_ names', async () => {
+      const declaration = await $fetch<{ indexes: Array<{ name: string, key: Record<string, unknown>, unique: boolean }>, refs: Array<{ field: string, collection: string }> }>(`${coll('e2e_orders')}/declaration`, { headers: auth() })
+      expect(declaration.refs).toEqual([{ field: 'customerId', collection: 'e2e_customers' }, { field: 'tagIds', collection: 'e2e_tags' }])
+      expect(declaration.indexes).toContainEqual({ name: 'mongocamp_idx_customerId_1_number_-1', key: { customerId: 1, number: -1 }, unique: false })
+      expect(declaration.indexes).toContainEqual({ name: 'mongocamp_idx_number_1', key: { number: 1 }, unique: true })
+      const details = await $fetch<Array<{ name: string, unique: boolean, partialFilterExpression: unknown }>>(`${coll('e2e_orders')}/index/details`, { headers: auth() })
+      expect(details.map(index => index.name)).toEqual(expect.arrayContaining(declaration.indexes.map(index => index.name)))
+      // soft delete: the declared unique index ignores deleted documents
+      expect(details.find(index => index.name === 'mongocamp_idx_number_1')).toMatchObject({ unique: true, partialFilterExpression: { deletedAt: null } })
+    })
+
+    it('expands references on reads: documents in place, null for a missing one, left out of an array', async () => {
+      for (const name of ['e2e_orders', 'e2e_customers', 'e2e_tags']) await send(`${coll(name)}/documents/many/delete?matchAll=true`, 'DELETE')
+      customer = await insert('e2e_customers', { name: 'Ada' })
+      const red = await insert('e2e_tags', { name: 'red' })
+      const blue = await insert('e2e_tags', { name: 'blue' })
+      order = await insert('e2e_orders', { name: 'o1', number: 1, customerId: { $oid: customer }, tagIds: [{ $oid: blue }, { $oid: missing }, { $oid: red }] })
+      await insert('e2e_orders', { name: 'o2', number: 2, customerId: { $oid: missing } })
+
+      const rows = await $fetch<Array<Record<string, unknown>>>(`${coll('e2e_orders')}/documents`, { headers: auth(), query: { expand: 'customerId,tagIds', sort: 'number' } })
+      expect(rows[0]).toMatchObject({ customerId: { _id: { $oid: customer }, name: 'Ada' }, tagIds: [{ name: 'blue' }, { name: 'red' }] })
+      expect(rows[1]).toMatchObject({ customerId: null })
+      // get takes it too; search and export take it in the body; csv cannot
+      expect(await $fetch(`${coll('e2e_orders')}/documents/${order}`, { headers: auth(), query: { expand: 'customerId' } })).toMatchObject({ customerId: { name: 'Ada' }, tagIds: [{ $oid: blue }, { $oid: missing }, { $oid: red }] })
+      const searched = await (await send(`${coll('e2e_orders')}/documents/search`, 'POST', { filter: 'name:o1', expand: ['customerId'] })).json() as Array<Record<string, unknown>>
+      expect(searched[0]).toMatchObject({ customerId: { name: 'Ada' } })
+      const ndjson = await (await send(`${coll('e2e_orders')}/documents/export?format=ndjson&trailer=true`, 'POST', { filter: 'name:o1', expand: ['customerId'] })).text()
+      expect(JSON.parse(ndjson.split('\n')[0]!)).toMatchObject({ customerId: { name: 'Ada' } })
+      const csv = await send(`${coll('e2e_orders')}/documents/export?format=csv`, 'POST', { expand: ['customerId'] })
+      expect(csv.status).toBe(400)
+    })
+
+    it('refuses an unknown reference, more than five, and expand on a collection without refs', async () => {
+      const unknown = await send(`${coll('e2e_orders')}/documents?expand=name`, 'GET')
+      expect(unknown.status).toBe(400)
+      expect((await unknown.json() as { msg: string }).msg).toContain('the references are customerId, tagIds')
+      expect((await send(`${coll('e2e_orders')}/documents?expand=customerId,tagIds,a,b,c,d`, 'GET')).status).toBe(400)
+      expect((await send(`${coll('e2e_customers')}/documents?expand=x`, 'GET')).status).toBe(400)
+    })
+
+    it('expands a reference the caller cannot read as null', async () => {
+      await $fetch(`${base}/admin/roles`, { method: 'PUT', headers: auth(), body: { name: 'e2e-orders-only', isAdmin: false, collectionGrants: [{ name: 'e2e_orders', read: true, write: false, administrate: false, grantType: 'COLLECTION' }] } })
+      try {
+        await $fetch(`${base}/admin/users`, { method: 'PUT', headers: auth(), body: { userId: 'e2e-ro', password: 'e2e-ro-password', roles: ['e2e-orders-only'] } })
+        const login = await $fetch<{ authToken: string }>(`${base}/auth/login`, { method: 'POST', body: { userId: 'e2e-ro', password: 'e2e-ro-password' } })
+        const read = await $fetch(`${coll('e2e_orders')}/documents/${order}`, { headers: { authorization: `Bearer ${login.authToken}` }, query: { expand: 'customerId' } })
+        expect(read).toMatchObject({ customerId: null })
+      }
+      finally {
+        await send(`${base}/admin/users/e2e-ro`, 'DELETE')
+        await send(`${base}/admin/roles/e2e-orders-only`, 'DELETE')
+      }
+    })
+
+    it('refuses JavaScript operators in filters and updates with 403 / 4031 naming the operator', async () => {
+      for (const [path, method, body] of [
+        [`${coll('e2e_orders')}/documents/many/update`, 'PATCH', { filter: { $where: 'true' }, document: { $set: { x: 1 } } }],
+        [`${coll('e2e_orders')}/documents/many/delete`, 'DELETE', { filter: { $where: 'true' } }],
+        [`${base}/mongodb/buckets/e2e_bucket/files?filter=${encodeURIComponent('{"$where":"true"}')}`, 'GET', undefined],
+      ] as const) {
+        const refused = await send(path, method, body)
+        expect(refused.status).toBe(403)
+        expect(await refused.json()).toMatchObject({ code: 4031, msg: 'the operator $where is not allowed in a filter' })
+      }
+    })
+
+    it('answers malformed input with 400 / 4001 and every answer with an exposed x-request-id', async () => {
+      const broken = await fetch(`${coll('e2e_orders')}/documents/${order}/partial`, { method: 'PATCH', headers: { ...auth(), 'content-type': 'application/json' }, body: '{x' })
+      expect(broken.status).toBe(400)
+      expect(await broken.json()).toMatchObject({ code: 4001 })
+      expect(broken.headers.get('x-request-id')).toMatch(/^\w{6,}$/)
+      expect(broken.headers.get('access-control-expose-headers')).toContain('x-request-id')
+    })
+
+    it('PAGING_MAX_ROWS: reads fewer rows and says so in x-pagination-rows-per-page', async () => {
+      await withLimit('PAGING_MAX_ROWS', 1, 0, async () => {
+        const capped = await fetch(`${coll('e2e_orders')}/documents?rowsPerPage=10`, { headers: auth() })
+        expect(capped.headers.get('x-pagination-rows-per-page')).toBe('1')
+        expect(capped.headers.get('x-pagination-count-pages')).toBe('2')
+        expect(await capped.json()).toHaveLength(1)
+      })
+    })
+
+    it('EXPORT_MAX_DOCUMENTS: the end marker counts what was exported, with no sign of the cap', async () => {
+      await withLimit('EXPORT_MAX_DOCUMENTS', 1, 0, async () => {
+        const ndjson = await (await send(`${coll('e2e_orders')}/documents/export?format=ndjson&trailer=true`, 'POST', {})).text()
+        expect(ndjson.trim().split('\n')).toHaveLength(2)
+        expect(JSON.parse(ndjson.trim().split('\n').at(-1)!)).toEqual({ $end: true, count: 1 })
+      })
+    })
+
+    it('BODY_MAX_BYTES and GRIDFS_UPLOAD_MAX_BYTES answer 413 naming the setting; the partial file is removed', async () => {
+      await withLimit('BODY_MAX_BYTES', 2000, 67108864, async () => {
+        const large = await send(`${coll('e2e_customers')}/documents/many/insert`, 'PUT', [{ name: 'x'.repeat(3000) }])
+        expect(large.status).toBe(413)
+        expect(await large.json()).toMatchObject({ msg: 'the body of the request is greater than BODY_MAX_BYTES' })
+      })
+      await withLimit('GRIDFS_UPLOAD_MAX_BYTES', 10, 0, async () => {
+        const form = new FormData()
+        form.append('file', new Blob(['0123456789abcdef'], { type: 'text/plain' }), 'big.txt')
+        const upload = await fetch(`${base}/mongodb/buckets/e2e_limits/files`, { method: 'PUT', headers: auth(), body: form })
+        expect(upload.status).toBe(413)
+        expect(await upload.json()).toMatchObject({ msg: 'the file is greater than GRIDFS_UPLOAD_MAX_BYTES' })
+        expect(await $fetch(`${base}/mongodb/buckets/e2e_limits/files`, { headers: auth() })).toEqual([])
+      })
+    })
+  })
+
   // a test, not afterAll: setup() stops the server in its own afterAll, which runs first
   it('drops the test collection', async () => {
     await $fetch(`${base}/mongodb/collections/${collection}`, { method: 'DELETE', headers: auth() })

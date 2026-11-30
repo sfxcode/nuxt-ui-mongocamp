@@ -112,6 +112,36 @@ describe('MongocampExportAll', () => {
     expect(text).not.toContain('Exported')
   })
 
+  it('warns when the file holds fewer documents than matched (server 2.5 EXPORT_MAX_DOCUMENTS), and forwards withDeleted', async () => {
+    mockExport.mockResolvedValue(result({ documents: 1000, capped: true }))
+    await mountExport({ total: 4500, withDeleted: true })
+    await button('Export').trigger('click')
+    await wait()
+    expect(mockExport.mock.calls[0]![0]).toMatchObject({ withDeleted: true, expected: 4500 })
+    const warning = modal().find('[data-test="export-capped"]')
+    expect(warning.text()).toContain('orders-20261104-1000.json holds 1000 of 4500 matching documents.')
+    expect(warning.text()).toContain('EXPORT_MAX_DOCUMENTS')
+  })
+
+  it('offers to expand the list\'s references for JSON (on by default) and says CSV cannot', async () => {
+    await mountExport({ expand: ['customerId', 'tagIds'] })
+    expect(modal().find('[data-test="export-expand"]').exists()).toBe(true)
+    expect(modal().text()).toContain('Expand the references: customerId, tagIds')
+    await button('Export').trigger('click')
+    await wait()
+    expect(mockExport.mock.calls[0]![0]).toMatchObject({ expand: ['customerId', 'tagIds'] })
+  })
+
+  it('sends no expand for CSV and says why', async () => {
+    const { component } = await mountExport({ expand: ['customerId'] })
+    component.findComponent(USelect).vm.$emit('update:modelValue', 'csv')
+    await wait()
+    expect(modal().find('[data-test="export-expand-csv"]').text()).toContain('CSV cannot expand references')
+    await button('Export').trigger('click')
+    await wait()
+    expect(mockExport.mock.calls[0]![0].expand).toBeUndefined()
+  })
+
   it('names the size when the number of documents is not known', async () => {
     mockExport.mockResolvedValue(result({ documents: undefined, bytes: 5 * 1024 * 1024 }))
     await mountExport()

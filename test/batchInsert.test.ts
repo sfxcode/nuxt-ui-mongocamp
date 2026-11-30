@@ -112,4 +112,47 @@ describe('runBatchInsert', () => {
       expect(result.failedBatches.map(f => [f.start, f.count])).toEqual([[2, 1], [3, 3]])
     })
   })
+
+  describe('a batch over the server\'s body limit (413, server 2.5)', () => {
+    const tooLarge = () => Object.assign(new Error('Response returned an error code'), { response: new Response('{}', { status: 413 }) })
+    // the server takes at most `max` rows of "size" 1, a row marked big never fits
+    function limited(max: number) {
+      return vi.fn(async (batch: Array<{ big?: boolean }>) => {
+        if (batch.length > max || batch.some(row => row.big)) throw tooLarge()
+        return { insertedCount: batch.length, errors: [] }
+      })
+    }
+
+    it('splits it in halves until the parts fit, in order, and inserts everything', async () => {
+      const insert = limited(3)
+      const rows = Array.from({ length: 10 }, () => ({}))
+      const progress: number[] = []
+      const result = await runBatchInsert(rows, insert, { batchSize: 10, onProgress: p => progress.push(p.done) })
+      expect(result).toEqual({ inserted: 10, failedBatches: [], rowErrors: [], skipped: 0, aborted: false })
+      expect(insert.mock.calls.map(call => call[0].length)).toEqual([10, 5, 3, 2, 5, 3, 2])
+      expect(progress.at(-1)).toBe(10)
+    })
+
+    it('reports a single row that is still too large as not written, and keeps the others', async () => {
+      const rows = [{}, {}, { big: true }, {}]
+      const result = await runBatchInsert(rows, limited(10), { batchSize: 4 })
+      expect(result.inserted).toBe(3)
+      expect(result.failedBatches).toHaveLength(1)
+      expect(result.failedBatches[0]).toMatchObject({ start: 2, count: 1, mayBePartial: false })
+    })
+
+    it('stops splitting when aborted and counts what was never sent', async () => {
+      const controller = new AbortController()
+      const insert = vi.fn(async (batch: unknown[]) => {
+        if (batch.length > 2) {
+          controller.abort()
+          throw tooLarge()
+        }
+        return { insertedCount: batch.length, errors: [] }
+      })
+      const result = await runBatchInsert(Array.from({ length: 8 }, () => ({})), insert, { batchSize: 4, signal: controller.signal })
+      expect(result).toMatchObject({ inserted: 0, skipped: 8, aborted: true })
+      expect(insert).toHaveBeenCalledTimes(1)
+    })
+  })
 })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, h, ref, resolveComponent, watch } from 'vue'
-import { useI18n, useMongocampClientApi, useMongocampSchema, useToast } from '#imports'
+import { useI18n, useMongocampClientApi, useMongocampPaths, useMongocampSchema, useToast } from '#imports'
 import type { TableColumn } from '@nuxt/ui'
 import type { CollectionStatus } from '@sfxcode/nuxt-mongocamp-server'
 import type { ColumnDefinition } from '../composables/useMongocampSchema'
@@ -82,6 +82,12 @@ watch(() => props.collectionName, () => (chartField.value = ''))
 watch(() => [props.collectionName, props.sampleSize], fetchInfo, { immediate: true })
 
 const VALIDATION_COLORS = { off: 'neutral', warn: 'warning', error: 'error' } as const
+const paths = useMongocampPaths()
+
+// server 2.4: the declared indexes as `field ↑, other ↓` (text fields marked), for the card
+function indexKeysText(keys: Array<{ field: string, direction: 1 | -1 | 'text' }>): string {
+  return keys.map(key => `${key.field} ${key.direction === 'text' ? 'text' : key.direction === 1 ? '↑' : '↓'}`).join(', ')
+}
 
 interface DeclarationRow {
   key: string
@@ -502,6 +508,41 @@ defineExpose({ refresh: fetchInfo })
           </dd>
         </template>
       </dl>
+      <div
+        v-if="declaration.indexes.length > 0"
+        class="mt-3 flex flex-wrap items-center gap-1"
+        data-test="declaration-indexes"
+      >
+        <span class="text-sm text-muted me-1">{{ t('nuxtUiMongocamp.collectionInfos.declaration.indexes') }}</span>
+        <UBadge
+          v-for="index in declaration.indexes"
+          :key="index.name"
+          :label="index.unique ? `${indexKeysText(index.keys)} · unique` : indexKeysText(index.keys)"
+          :title="index.name"
+          :variant="ui.badge.variant"
+          color="neutral"
+          size="sm"
+          class="font-mono"
+        />
+      </div>
+      <div
+        v-if="declaration.refs.length > 0"
+        class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+        data-test="declaration-refs"
+      >
+        <span class="text-muted">{{ t('nuxtUiMongocamp.collectionInfos.declaration.refs') }}</span>
+        <span
+          v-for="reference in declaration.refs"
+          :key="reference.field"
+          class="font-mono"
+        >
+          {{ reference.field }} →
+          <ULink
+            :to="`${paths.collections}/${encodeURIComponent(reference.collection)}`"
+            class="text-primary"
+          >{{ reference.collection }}</ULink>
+        </span>
+      </div>
       <div
         v-for="group in [
           { key: 'systemFields', fields: declaration.systemFields },

@@ -413,6 +413,16 @@ describe('uploadFiles', () => {
     expect(mockToastAdd).not.toHaveBeenCalled()
   })
 
+  it('names the server limit for a file over GRIDFS_UPLOAD_MAX_BYTES (413, server 2.5)', async () => {
+    mockFileApi.insertFile.mockRejectedValueOnce(Object.assign(new Error('Response returned an error code'), {
+      name: 'ResponseError',
+      response: new Response(JSON.stringify({ code: -1, msg: 'the file is greater than GRIDFS_UPLOAD_MAX_BYTES' }), { status: 413 }),
+    }))
+    const { uploadFiles } = useMongocampBucket()
+    const result = await uploadFiles('pics', [new File(['x'], 'big.bin')])
+    expect(result.failed).toEqual([{ name: 'big.bin', message: 'nuxtUiMongocamp.errors.tooLargeDetail' }])
+  })
+
   it('stops before the next file when aborted', async () => {
     const controller = new AbortController()
     mockFileApi.insertFile.mockImplementation(async () => {

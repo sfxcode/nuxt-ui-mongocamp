@@ -17,6 +17,11 @@ export interface QueryState {
    * `filterCaseInsensitive=true` with every wildcard filter, so `ali` also finds `Alice` (server 2.0).
    */
   matchCase: boolean
+  /**
+   * Server 2.4: declared references to expand on the page read (`expand`) — the referenced documents in place of their
+   * ids, for display only. Absent or empty = none. See `usableExpand`.
+   */
+  expand?: string[]
 }
 
 export const MAX_SORT_ENTRIES = 5
@@ -30,7 +35,23 @@ export function emptyQueryState(): QueryState {
 }
 
 export function isEmptyQuery(state: QueryState): boolean {
-  return state.lucene === '' && state.sort.length === 0 && state.projection.length === 0
+  return state.lucene === '' && state.sort.length === 0 && state.projection.length === 0 && (state.expand ?? []).length === 0
+}
+
+/**
+ * The references a read can expand: declared ones only (`refs`, the fields of the declaration), in declaration order, at
+ * most 5 (the server refuses more), and none that a projection leaves out (nothing would be expanded).
+ */
+export function usableExpand(expand: readonly string[] | undefined, refs: readonly string[], projection: readonly string[] = []): string[] {
+  const wanted = new Set(expand ?? [])
+  return refs.filter(field => wanted.has(field) && (projection.length === 0 || projection.includes(field))).slice(0, 5)
+}
+
+/** Turns one reference on or off; never more than 5. */
+export function toggleExpand(expand: readonly string[] | undefined, field: string): string[] {
+  const current = [...(expand ?? [])]
+  if (current.includes(field)) return current.filter(f => f !== field)
+  return current.length >= 5 ? current : [...current, field]
 }
 
 /** The query to keep in history / save: only what is set, so an empty one is not worth keeping. */
@@ -40,6 +61,7 @@ export function toSavedQuery(state: QueryState): SavedQuery {
   if (state.lucene !== '') query.lucene = state.lucene
   if (state.sort.length > 0) query.sort = [...state.sort]
   if (state.projection.length > 0) query.projection = [...state.projection]
+  if ((state.expand ?? []).length > 0) query.expand = [...state.expand!]
   // only worth keeping with a filter it applies to
   if (state.matchCase && (query.filterGroup || query.lucene)) query.matchCase = true
   return query
@@ -52,7 +74,7 @@ export function toSavedQuery(state: QueryState): SavedQuery {
 export function fromSavedQuery(query: SavedQuery, fieldTypes: Record<string, FilterFieldType>): QueryState {
   const filterGroup = query.filterGroup ? { ...query.filterGroup, conditions: query.filterGroup.conditions.map(c => ({ ...c })) } : emptyGroup()
   const lucene = query.filterGroup ? buildFilterQuery(filterGroup, fieldTypes) : (query.lucene ?? '')
-  return { filterGroup, lucene, sort: [...(query.sort ?? [])], projection: [...(query.projection ?? [])], matchCase: query.matchCase === true }
+  return { filterGroup, lucene, sort: [...(query.sort ?? [])], projection: [...(query.projection ?? [])], matchCase: query.matchCase === true, ...(query.expand?.length ? { expand: [...query.expand] } : {}) }
 }
 
 export function parseSortEntry(entry: string): { field: string, desc: boolean } {

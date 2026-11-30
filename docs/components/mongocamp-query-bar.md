@@ -56,3 +56,8 @@ A restored query drops fields the collection does not have, and its visual filte
 ## In the data table
 
 `MongocampCollectionData` keeps its quick search as the simple mode and shows this bar below the toolbar. The table header still sorts and the bar follows it. With a projection, the other columns are hidden (and not remembered as hidden) and **editing a row first loads the complete document** by id — a partial row must never be written back as the whole document.
+
+## References (server 2.4)
+
+`refs` (the declared reference fields of the collection) adds a **References** menu: each ticked field is in
+`QueryState.expand` (at most 5, applied at once, saved with a query; a restored query keeps declared references only).

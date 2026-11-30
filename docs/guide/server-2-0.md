@@ -1,6 +1,6 @@
 # Server 2.0
 
-The module needs **MongoCamp server 2.3** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^2.3.0). It runs
+The module needs **MongoCamp server 2.5** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^2.5.0). It runs
 **embedded** in your Nuxt app (`mongocamp.server.enabled`) or as the **standalone** image of the same package. The Scala
 `mongocamp-server` and the 1.x line are no longer supported, and there is no compatibility code for them.
 
@@ -72,6 +72,11 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 | version conflict `409` / `4092` (2.3) | an edit in the data table opens the merge dialog [`MongocampVersionConflict`](/components/mongocamp-version-conflict); elsewhere: "Someone else changed this document …" |
 | version required `428` / `4281` (2.3) | the data table sends the version with every edit; a document stored without one gets "reload and change it again" |
 | declared-collection behaviours (2.3) | see [Declared collections](/guide/declared-collections): declaration card, read-only system fields, soft delete + restore, history |
+| declared indexes (2.4) | [`MongocampIndexes`](/components/mongocamp-indexes#declared-collections) marks them *declared* (an own index the declaration dropped: *removed at next start*) and warns before dropping one |
+| references + `expand` (2.4) | a **References** menu in the data table's query bar; referenced documents shown by name, opened in the view drawer; **Show references** in the view; export-all JSON/NDJSON can expand |
+| denied operators `$where` / `$function` / `$accumulator` (2.5) | a refusal names the operator (`describeServerError`, kind `notAllowed`); the module never sends them |
+| limits (2.5) | a body or file over `BODY_MAX_BYTES` / `GRIDFS_UPLOAD_MAX_BYTES` (`413`) names the limit, an import batch that is too large is split in halves and sent again; `PAGING_MAX_ROWS`: the data table pages with the size the server used and says so; `EXPORT_MAX_DOCUMENTS`: export-all reports a file with fewer documents than matched |
+| request id (2.5) | a failed answer (5xx) shows its `x-request-id` in [`MongocampErrorAlert`](/components/mongocamp-error-alert), with a copy button; the generic `500` text becomes a readable message |
 | suggested validator `GET …/schema/validator` (2.3) | **Suggest validator** in [`MongocampCollectionInfos`](/components/mongocamp-collection-infos#suggested-validator) (`useMongocampAdmin().getSuggestedValidator`) |
 
 ## Server settings worth knowing
@@ -84,6 +89,17 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
   retire both.
 - **`FILTER_TIME_ZONE`**: the zone of dates without one in a filter (default UTC). The module always writes UTC (`Z`).
 - **`IMPORT_MAX_BYTES`**: the size limit of an NDJSON import (`413` above it).
+
+## Updating from 2.3 to 2.5
+
+- Nothing to change in your code; the module's baseline is 2.5 (`@sfxcode/nuxt-mongocamp-server` ^2.5.0).
+- New in the UI: declared indexes and references (2.4), the 2.5 limits and the request id — see the table above.
+- **Limits** are runtime settings (`PATCH /system/configurations/{key}`, no restart). `PAGING_MAX_ROWS`,
+  `EXPORT_MAX_DOCUMENTS` and `GRIDFS_UPLOAD_MAX_BYTES` are off by default; a non-administrator cannot read them, so the
+  module learns them from the answers (`x-pagination-rows-per-page`, the export's end marker, a `413`).
+- `EXPORT_CSV_ESCAPE_FORMULAS` protects the server's CSV export; the data table's own page export offers the same as
+  **Export page as CSV for spreadsheets**.
+- Live updates (`useMongocampLive`) still need a replica set and have no UI in the module.
 
 ## Updating from 2.2 to 2.3
 

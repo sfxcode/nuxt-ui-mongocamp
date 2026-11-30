@@ -17,7 +17,7 @@ Stat-card grid for a single collection — document count, data size, storage si
 | `collectionName` | `string` | — | Required. Collection to inspect. |
 | `sampleSize` | `number` | `500` | Number of documents sampled from the collection to infer the schema. |
 | `hideDeclaration` | `boolean` | `false` | Hides the **Declared collection** card. |
-| `hideHistory` | `boolean` | `false` | Hides the history card of an audited collection. With both hidden, the declaration is not asked for. |
+| `hideHistory` | `boolean` | `false` | Hides the history card of an audited collection. |
 
 ## Exposed
 

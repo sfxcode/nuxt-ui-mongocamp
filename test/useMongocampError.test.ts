@@ -39,6 +39,35 @@ describe('useMongocampError', () => {
       response: new Response(typeof body === 'string' ? body : JSON.stringify(body), { status }),
     })
 
+    const withId = (status: number, body: unknown, id = 'Kq1VZvteTC') => Object.assign(new Error('Response returned an error code'), {
+      name: 'ResponseError',
+      response: new Response(JSON.stringify(body), { status, headers: { 'x-request-id': id } }),
+    })
+
+    it('server 2.5: a refused filter operator is named too (403, 4031)', async () => {
+      expect(await describeServerError(responseError(403, { code: 4031, msg: 'the operator $where is not allowed in a filter' })))
+        .toEqual({ kind: 'notAllowed', message: 'nuxtUiMongocamp.errors.notAllowedOperator' })
+    })
+
+    it('server 2.5: a body or file over a limit (413) is tooLarge, also without reading the body', async () => {
+      const large = responseError(413, { code: -1, msg: 'the body of the request is greater than BODY_MAX_BYTES' })
+      expect(describeError(large)).toEqual({ kind: 'tooLarge', message: 'nuxtUiMongocamp.errors.tooLarge' })
+      expect(await describeServerError(large)).toEqual({ kind: 'tooLarge', message: 'nuxtUiMongocamp.errors.tooLargeDetail' })
+      expect(await describeServerError(responseError(413, 'no body'))).toEqual({ kind: 'tooLarge', message: 'nuxtUiMongocamp.errors.tooLarge' })
+    })
+
+    it('server 2.5: the generic 500 becomes our own text with the request id; a database 500 keeps its message', async () => {
+      expect(await describeServerError(withId(500, { code: -1, msg: 'internal server error, the log of the server has the details (x-request-id)', additionalInfo: '' })))
+        .toEqual({ kind: 'other', message: 'nuxtUiMongocamp.errors.internal', requestId: 'Kq1VZvteTC' })
+      expect(await describeServerError(withId(500, { code: 11000, msg: 'E11000 duplicate key error' })))
+        .toEqual({ kind: 'other', message: 'E11000 duplicate key error', requestId: 'Kq1VZvteTC' })
+      expect(await describeServerError(withId(500, 'not json'))).toEqual({ kind: 'other', message: 'nuxtUiMongocamp.errors.internal', requestId: 'Kq1VZvteTC' })
+    })
+
+    it('leaves the request id out of a 4xx description', async () => {
+      expect(await describeServerError(withId(400, { code: 4001, msg: 'Invalid value for: body' }))).toEqual({ kind: 'invalid', message: 'Invalid value for: body' })
+    })
+
     it('shows a refused operator by name (code 4031 is not a missing permission)', async () => {
       const result = await describeServerError(responseError(403, { code: 4031, msg: 'the operator $function is not allowed in an aggregation' }))
 
@@ -64,7 +93,8 @@ describe('useMongocampError', () => {
 
     it('falls back to describeError when there is nothing to read', async () => {
       expect(await describeServerError(new Error('boom'))).toEqual({ kind: 'other', message: 'boom' })
-      expect(await describeServerError(responseError(500, 'not json'))).toEqual({ kind: 'other', message: 'Response returned an error code' })
+      // a 5xx without a readable message is the server's unexpected failure (server 2.5), not the client's own error text
+      expect(await describeServerError(responseError(500, 'not json'))).toEqual({ kind: 'other', message: 'nuxtUiMongocamp.errors.internal' })
       expect((await describeServerError(undefined, 'nuxtUiMongocamp.databases.errorLoad')).message).toBe('nuxtUiMongocamp.databases.errorLoad')
     })
 

@@ -125,6 +125,22 @@ describe('MongocampCollectionInfos — declared collection (server 2.3)', () => 
     expect(card(component).find('[data-test="declaration-protectedFields"]').text()).toContain('approved')
   })
 
+  it('lists the declared indexes and links each reference to its target (server 2.4)', async () => {
+    mockGetDeclarationRaw.mockResolvedValue({ raw: new Response(JSON.stringify({
+      ...ORDERS,
+      indexes: [{ name: 'mongocamp_idx_customerId_1_number_-1', key: { customerId: 1, number: -1 }, unique: false }, { name: 'mongocamp_idx_number_1', key: { number: 1 }, unique: true }],
+      refs: [{ field: 'customerId', collection: 'customers' }, { field: 'tagIds', collection: 'shop:tags' }],
+    })) })
+    const component = await mountInfos()
+    expect(card(component).find('[data-test="declaration-indexes"]').text()).toContain('customerId ↑, number ↓')
+    expect(card(component).find('[data-test="declaration-indexes"]').text()).toContain('number ↑ · unique')
+    const links = card(component).find('[data-test="declaration-refs"]').findAll('a')
+    expect(links.map(link => [link.text(), link.attributes('href')])).toEqual([
+      ['customers', '/secured/admin/collections/customers'],
+      ['shop:tags', '/secured/admin/collections/shop%3Atags'],
+    ])
+  })
+
   it('says so when a declaration switches no behaviour on', async () => {
     mockGetDeclarationRaw.mockResolvedValue({ raw: new Response(JSON.stringify({ name: 'people', validation: 'error', systemFields: [], protectedFields: [] })) })
     const component = await mountInfos()
@@ -144,7 +160,7 @@ describe('MongocampCollectionInfos — declared collection (server 2.3)', () => 
     expect(card(failed).exists()).toBe(false)
   })
 
-  it('hideDeclaration hides the card; with hideHistory too nothing is asked', async () => {
+  it('hideDeclaration hides the card; hideHistory the history (the index list still reads the declaration, once)', async () => {
     mockGetDeclarationRaw.mockResolvedValue({ raw: new Response(JSON.stringify(ORDERS)) })
     const cardOnly = await mountSuspended(withUApp(MongocampCollectionInfos), { route: '/', props: { collectionName: 'people', hideDeclaration: true } })
     await wait()
@@ -155,7 +171,8 @@ describe('MongocampCollectionInfos — declared collection (server 2.3)', () => 
     clearNuxtState('mongocamp-declarations')
     const both = await mountSuspended(withUApp(MongocampCollectionInfos), { route: '/', props: { collectionName: 'people', hideDeclaration: true, hideHistory: true } })
     await wait()
-    expect(mockGetDeclarationRaw).not.toHaveBeenCalled()
+    expect(mockGetDeclarationRaw).toHaveBeenCalledTimes(1)
+    expect(card(both).exists()).toBe(false)
     expect(both.find('.mongocamp-collection-history').exists()).toBe(false)
   })
 

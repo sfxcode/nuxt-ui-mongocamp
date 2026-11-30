@@ -71,3 +71,11 @@ Every kind but expiring can get a **name**, be **sparse** (only documents that h
 ## Dropping
 
 The trash button asks for the **index name** (the same typed confirmation as dropping a collection, [`MongocampConfirmByName`](/components/mongocamp-confirm-by-name)). The `_id_` index has no drop button and the component refuses it as well.
+
+## Declared collections
+
+For a [declared collection](/guide/declared-collections) with `indexes` (server 2.4) the server owns its `mongocamp_idx_*`
+indexes: it creates them at every start, re-creates one that was dropped, and drops an own one the declaration no longer
+lists. The list marks a declared index *declared* and such a leftover *removed at next start*; dropping a declared index
+says that it comes back, and the create dialog notes that lasting indexes belong in the declaration. Hand-made indexes
+are left alone, by the server and here.

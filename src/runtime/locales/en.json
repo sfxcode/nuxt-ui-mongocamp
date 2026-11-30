@@ -233,7 +233,9 @@
         "audit": "Audit history",
         "auditDetail": "Kept {days} days",
         "systemFields": "Written by the server:",
-        "protectedFields": "Protected:"
+        "protectedFields": "Protected:",
+        "indexes": "Indexes:",
+        "refs": "References:"
       }
     },
     "collectionData": {
@@ -301,7 +303,13 @@
       "restoredTitle": "Document restored",
       "notDeletedTitle": "Nothing to restore: the document was restored already or is gone",
       "restoreFailedTitle": "Could not restore the document",
-      "historyTooltip": "History"
+      "historyTooltip": "History",
+      "serverRowCap": "The server reads at most {count} documents per page.",
+      "exportCsvSafe": "Export page as CSV for spreadsheets",
+      "referencedTitle": "Referenced document in {collection}",
+      "refUnreadable": "not readable",
+      "refUnreadableHint": "The referenced document is missing, or you may not read it.",
+      "showReferences": "Show references"
     },
     "bucketFiles": {
       "filterPlaceholder": "Filter by filename...",
@@ -494,7 +502,12 @@
       "invalidFields": "The document is not valid: {fields}",
       "invalidFieldsMore": "{fields} and {more} more",
       "versionConflict": "Someone else changed this document since it was loaded. Reload it and make the change again.",
-      "versionRequired": "The collection needs the version of the document with every change. Reload the document and make the change again."
+      "versionRequired": "The collection needs the version of the document with every change. Reload the document and make the change again.",
+      "tooLarge": "The request is larger than the server accepts. Send less at once, or ask an administrator about the server's limits.",
+      "internal": "The server failed unexpectedly. An administrator can find the details in the server's log.",
+      "requestId": "Request id:",
+      "copyRequestId": "Copy the request id",
+      "tooLargeDetail": "The request is larger than the server accepts ({message}). Send less at once, or ask an administrator about the server's limits."
     },
     "empty": {
       "title": "No data",
@@ -821,7 +834,9 @@
       "wordFields": "Fields",
       "customFilter": "Filter text: {query}",
       "matchCase": "Match case",
-      "matchCaseHint": "Off: the search and filter wildcards ignore upper and lower case. On: they match the case exactly, which is faster on large collections."
+      "matchCaseHint": "Off: the search and filter wildcards ignore upper and lower case. On: they match the case exactly, which is faster on large collections.",
+      "referencesButton": "References",
+      "referencesHint": "Show the referenced documents in place of their ids (at most 5)"
     },
     "indexes": {
       "columnUsage": "Usage",
@@ -876,7 +891,13 @@
       "partialLabel": "Partial filter (optional)",
       "partialHelp": "A MongoDB filter as JSON: only the documents it matches are indexed. Not together with Sparse.",
       "problemPartialJson": "The partial filter must be a JSON object, for example the filter of a query",
-      "problemSparsePartial": "Sparse and a partial filter cannot be combined"
+      "problemSparsePartial": "Sparse and a partial filter cannot be combined",
+      "declared": "declared",
+      "declaredHint": "Part of the collection's declaration: the server keeps it in sync at every start.",
+      "orphan": "removed at next start",
+      "orphanHint": "An index of the server that the declaration no longer lists: the next start drops it.",
+      "dropDeclared": "It is part of the collection's declaration, so the next start of the server creates it again — change the declaration to remove it for good.",
+      "createDeclaredNote": "This collection is declared: indexes you add here stay, but the place for lasting indexes is its declaration (indexes), which the server keeps in sync."
     },
     "collectionCopy": {
       "title": "Copy collection {source}",
@@ -938,7 +959,12 @@
       "streamNote": "The server streams the file: there is no limit on the number of documents.",
       "receiving": "Receiving the file: {size}",
       "incomplete": "The server stopped before the end, so {file} is incomplete. Try again.",
-      "doneSize": "Exported {file} ({size})."
+      "doneSize": "Exported {file} ({size}).",
+      "capped": "{file} holds {count} of {total} matching documents.",
+      "cappedHint": "The server exports at most a set number of documents at once (EXPORT_MAX_DOCUMENTS), or documents were deleted meanwhile. Narrow the filter and export in parts.",
+      "expand": "Expand the references: {fields}",
+      "expandHint": "The referenced documents in place of their ids — for reading; a re-import would store them as they are.",
+      "expandCsv": "CSV cannot expand references: they are exported as ids."
     },
     "charts": {
       "titleValues": "Most common values",

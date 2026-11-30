@@ -9,6 +9,8 @@ export interface SavedQuery {
   lucene?: string
   sort?: string[]
   projection?: string[]
+  /** Server 2.4: the declared references to expand on reads. */
+  expand?: string[]
   /** The filter's wildcards match case exactly (see `QueryState.matchCase`); absent = case-insensitive. */
   matchCase?: true
 }
@@ -86,6 +88,9 @@ export function sanitizeQuery(value: unknown): SavedQuery | undefined {
   if (sort) query.sort = sort
   const projection = sanitizeStrings(value.projection, MAX_FIELDS)
   if (projection) query.projection = projection
+  // at most the server's 5 references; the caller keeps only the declared ones
+  const expand = sanitizeStrings(value.expand, 5)
+  if (expand) query.expand = expand
   // a flag on its own is no query
   if (Object.keys(query).length > 0 && value.matchCase === true) query.matchCase = true
   return Object.keys(query).length > 0 ? query : undefined

@@ -196,7 +196,7 @@ export function useMongocampAggregation() {
       return { kind: server.kind ?? 'other', message: server.message }
     }
     const described = describeError(error)
-    const kind: AggregationErrorKind = described.kind === 'forbidden' ? 'forbidden-access' : (described.kind === 'notAllowed' || described.kind === 'invalid' || described.kind === 'notFound') ? 'other' : described.kind
+    const kind: AggregationErrorKind = described.kind === 'forbidden' ? 'forbidden-access' : (described.kind === 'notAllowed' || described.kind === 'invalid' || described.kind === 'notFound' || described.kind === 'tooLarge') ? 'other' : described.kind
     return { kind, message: described.message }
   }
 

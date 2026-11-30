@@ -233,7 +233,9 @@
         "audit": "Änderungsverlauf",
         "auditDetail": "{days} Tage aufbewahrt",
         "systemFields": "Vom Server geschrieben:",
-        "protectedFields": "Geschützt:"
+        "protectedFields": "Geschützt:",
+        "indexes": "Indizes:",
+        "refs": "Verweise:"
       }
     },
     "collectionData": {
@@ -301,7 +303,13 @@
       "restoredTitle": "Dokument wiederhergestellt",
       "notDeletedTitle": "Nichts wiederherzustellen: Das Dokument wurde schon wiederhergestellt oder ist weg",
       "restoreFailedTitle": "Das Dokument konnte nicht wiederhergestellt werden",
-      "historyTooltip": "Verlauf"
+      "historyTooltip": "Verlauf",
+      "serverRowCap": "Der Server liest höchstens {count} Dokumente pro Seite.",
+      "exportCsvSafe": "Seite als CSV für Tabellenkalkulationen exportieren",
+      "referencedTitle": "Verwiesenes Dokument in {collection}",
+      "refUnreadable": "nicht lesbar",
+      "refUnreadableHint": "Das verwiesene Dokument fehlt, oder Sie dürfen es nicht lesen.",
+      "showReferences": "Verweise zeigen"
     },
     "bucketFiles": {
       "filterPlaceholder": "Nach Dateiname filtern...",
@@ -494,7 +502,12 @@
       "invalidFields": "Das Dokument ist nicht gültig: {fields}",
       "invalidFieldsMore": "{fields} und {more} weitere",
       "versionConflict": "Jemand anderes hat dieses Dokument geändert, seit es geladen wurde. Laden Sie es neu und ändern Sie es noch einmal.",
-      "versionRequired": "Die Sammlung braucht bei jeder Änderung die Version des Dokuments. Laden Sie das Dokument neu und ändern Sie es noch einmal."
+      "versionRequired": "Die Sammlung braucht bei jeder Änderung die Version des Dokuments. Laden Sie das Dokument neu und ändern Sie es noch einmal.",
+      "tooLarge": "Die Anfrage ist größer, als der Server annimmt. Senden Sie weniger auf einmal, oder fragen Sie einen Administrator nach den Grenzen des Servers.",
+      "internal": "Auf dem Server ist ein unerwarteter Fehler aufgetreten. Ein Administrator findet die Einzelheiten im Protokoll des Servers.",
+      "requestId": "Anfrage-ID:",
+      "copyRequestId": "Anfrage-ID kopieren",
+      "tooLargeDetail": "Die Anfrage ist größer, als der Server annimmt ({message}). Senden Sie weniger auf einmal, oder fragen Sie einen Administrator nach den Grenzen des Servers."
     },
     "empty": {
       "title": "Keine Daten",
@@ -821,7 +834,9 @@
       "wordFields": "Felder",
       "customFilter": "Filtertext: {query}",
       "matchCase": "Groß-/Kleinschreibung beachten",
-      "matchCaseHint": "Aus: Suche und Platzhalter im Filter ignorieren Groß- und Kleinschreibung. An: sie müssen genau passen, was bei großen Collections schneller ist."
+      "matchCaseHint": "Aus: Suche und Platzhalter im Filter ignorieren Groß- und Kleinschreibung. An: sie müssen genau passen, was bei großen Collections schneller ist.",
+      "referencesButton": "Verweise",
+      "referencesHint": "Die verwiesenen Dokumente statt ihrer IDs zeigen (höchstens 5)"
     },
     "indexes": {
       "columnUsage": "Nutzung",
@@ -876,7 +891,13 @@
       "partialLabel": "Partieller Filter (optional)",
       "partialHelp": "Ein MongoDB-Filter als JSON: Nur passende Dokumente werden indiziert. Nicht zusammen mit Sparse.",
       "problemPartialJson": "Der partielle Filter muss ein JSON-Objekt sein, zum Beispiel der Filter einer Abfrage",
-      "problemSparsePartial": "Sparse und ein partieller Filter lassen sich nicht kombinieren"
+      "problemSparsePartial": "Sparse und ein partieller Filter lassen sich nicht kombinieren",
+      "declared": "deklariert",
+      "declaredHint": "Teil der Deklaration der Sammlung: Der Server gleicht ihn bei jedem Start ab.",
+      "orphan": "beim nächsten Start entfernt",
+      "orphanHint": "Ein Index des Servers, den die Deklaration nicht mehr nennt: Der nächste Start entfernt ihn.",
+      "dropDeclared": "Er ist Teil der Deklaration der Sammlung, daher legt der nächste Start des Servers ihn wieder an — ändern Sie die Deklaration, um ihn dauerhaft zu entfernen.",
+      "createDeclaredNote": "Diese Sammlung ist deklariert: Hier angelegte Indizes bleiben, aber dauerhafte Indizes gehören in ihre Deklaration (indexes), die der Server abgleicht."
     },
     "collectionCopy": {
       "title": "Sammlung {source} kopieren",
@@ -938,7 +959,12 @@
       "streamNote": "Der Server liefert die Datei als Datenstrom: Die Anzahl der Dokumente ist nicht begrenzt.",
       "receiving": "Datei wird empfangen: {size}",
       "incomplete": "Der Server hat vor dem Ende abgebrochen, daher ist {file} unvollständig. Bitte erneut versuchen.",
-      "doneSize": "{file} exportiert ({size})."
+      "doneSize": "{file} exportiert ({size}).",
+      "capped": "{file} enthält {count} von {total} passenden Dokumenten.",
+      "cappedHint": "Der Server exportiert höchstens eine bestimmte Anzahl Dokumente auf einmal (EXPORT_MAX_DOCUMENTS), oder es wurden inzwischen Dokumente gelöscht. Grenzen Sie den Filter ein und exportieren Sie in Teilen.",
+      "expand": "Verweise auflösen: {fields}",
+      "expandHint": "Die verwiesenen Dokumente statt ihrer IDs — zum Lesen; ein Re-Import würde sie so speichern.",
+      "expandCsv": "CSV kann Verweise nicht auflösen: Sie werden als IDs exportiert."
     },
     "charts": {
       "titleValues": "Häufigste Werte",

@@ -205,6 +205,18 @@ the declaration once ([`useMongocampDeclaration`](/composables/use-mongocamp-dec
 - **softDelete**: delete wording says the document can be restored; **Show deleted** (administrate grant) lists deleted
   documents too (`withDeleted`, also for **Export all matching**) — they carry a *Deleted* badge, have only View, History
   and **Restore** (write grant), and cannot be selected;
-- **audit**: a **History** row action opens [`MongocampDocumentHistory`](/components/mongocamp-document-history).
+- **audit**: a **History** row action opens [`MongocampDocumentHistory`](/components/mongocamp-document-history);
+- **refs** (2.4): a **References** menu in the query bar expands references on the page read (at most 5; `QueryState.expand`,
+  saved with a query). Cells show the referenced document by name and open it in the view drawer; *not readable* for one
+  the user may not see. Edits, bulk actions and the page export use ids; the view has **Show references**, export-all can
+  expand JSON/NDJSON. See [Declared collections](/guide/declared-collections#references).
 
 An undeclared collection behaves exactly as before.
+
+## Server limits (2.5)
+
+- **`PAGING_MAX_ROWS`**: when a page comes back with fewer rows per page than asked (`x-pagination-rows-per-page`), the
+  table pages with that size from then on, offers no larger size, and says *The server reads at most n documents per page*.
+- **Export page as CSV for spreadsheets** writes a text cell that starts with `=`, `+`, `-`, `@`, tab or CR with a
+  leading `'` (like the server's `EXPORT_CSV_ESCAPE_FORMULAS`), so a spreadsheet shows it instead of running it.
+- **Export all matching** reports a file that holds fewer documents than matched (`EXPORT_MAX_DOCUMENTS`).

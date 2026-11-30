@@ -36,6 +36,27 @@ export interface AuditSpec {
   retentionDays: number
 }
 
+/** Server 2.4: the most references one read may expand. */
+export const MAX_EXPAND = 5
+/** Server 2.4: the name prefix of the indexes a declaration owns; the server creates, changes and drops only these. */
+export const MANAGED_INDEX_PREFIX = 'mongocamp_idx_'
+
+export interface DeclaredIndex {
+  name: string
+  /** The keys in index order; direction `1`, `-1` or `text`. */
+  keys: Array<{ field: string, direction: 1 | -1 | 'text' }>
+  unique: boolean
+}
+
+export interface DeclaredRef {
+  /** The (dot) path of the field that holds the id (or an array of ids). */
+  field: string
+  /** The target as the routes name it: `customers`, or `otherdb:customers` for another database. */
+  collection: string
+  /** The target's database when it is not the server's default one. */
+  database?: string
+}
+
 export interface Declaration {
   name: string
   database: string
@@ -49,6 +70,10 @@ export interface Declaration {
   softDelete?: SoftDeleteSpec
   versioned?: VersionedSpec
   audit?: AuditSpec
+  /** Server 2.4: the indexes the server keeps in sync with the declaration (its own `mongocamp_idx_*` ones). */
+  indexes: DeclaredIndex[]
+  /** Server 2.4: references to other collections, for `expand` on reads. */
+  refs: DeclaredRef[]
 }
 
 export interface BehaviourFlags {
@@ -109,6 +134,32 @@ function versionedOf(value: unknown): VersionedSpec | undefined {
   return { mode: value.mode === 'timestamp' ? 'timestamp' : 'counter', field, required: value.required === true }
 }
 
+function indexesOf(value: unknown): DeclaredIndex[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((entry) => {
+    if (!isRecord(entry) || !text(entry.name) || !isRecord(entry.key)) return []
+    const keys = Object.entries(entry.key).flatMap((pair): DeclaredIndex['keys'] => {
+      const [field, direction] = pair
+      if (direction === 1 || direction === -1 || direction === 'text') return [{ field, direction }]
+      if (direction === '1' || direction === '-1') return [{ field, direction: direction === '1' ? 1 : -1 }]
+      return []
+    })
+    return keys.length > 0 ? [{ name: entry.name as string, keys, unique: entry.unique === true }] : []
+  })
+}
+
+function refsOf(value: unknown): DeclaredRef[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((entry) => {
+    if (!isRecord(entry)) return []
+    const field = text(entry.field)
+    const collection = text(entry.collection)
+    if (!field || !collection) return []
+    const separator = collection.indexOf(':')
+    return [separator > 0 ? { field, collection, database: collection.slice(0, separator) } : { field, collection }]
+  })
+}
+
 function auditOf(value: unknown): AuditSpec | undefined {
   if (!isRecord(value)) return undefined
   return { retentionDays: positive(value.retentionDays) ?? 365 }
@@ -126,6 +177,8 @@ export function normalizeDeclaration(raw: unknown): Declaration | null {
     validation,
     systemFields: texts(raw.systemFields),
     protectedFields: texts(raw.protectedFields),
+    indexes: indexesOf(raw.indexes),
+    refs: refsOf(raw.refs),
   }
   const timestamps = timestampsOf(raw.timestamps)
   const owner = ownerOf(raw.owner)
@@ -192,4 +245,19 @@ export function deletedMarkOf(document: unknown, declaration: Declaration | null
   if (!field) return undefined
   const value = getPath(document, field)
   return value === null ? undefined : value
+}
+
+/** `true` for an index name the server manages for a declaration (it is re-created at the next start when dropped). */
+export function isManagedIndexName(name: string): boolean {
+  return name.startsWith(MANAGED_INDEX_PREFIX)
+}
+
+/** The declared index of that name, or `undefined` (a hand-made index, or one no longer declared). */
+export function declaredIndexNamed(declaration: Declaration | null | undefined, name: string): DeclaredIndex | undefined {
+  return declaration?.indexes.find(index => index.name === name)
+}
+
+/** The reference declared for a field, or `undefined`. */
+export function refOf(declaration: Declaration | null | undefined, field: string): DeclaredRef | undefined {
+  return declaration?.refs.find(ref => ref.field === field)
 }

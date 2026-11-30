@@ -6,8 +6,21 @@ import { useMongocampSavedQueries } from '../composables/useMongocampSavedQuerie
 import { buildCondition, buildFilterQuery, conditionValueText, countActiveConditions, operatorLabelKey } from '../utils/filterBuilder'
 import type { FilterFieldType, FilterGroup } from '../utils/filterBuilder'
 import {
-  addSort, describeQuery, emptyGroup, fromSavedQuery, isEmptyQuery, MAX_SORT_ENTRIES, parseSortEntry, removeSort,
-  setSortField, toggleProjectionField, toggleSortDirection, toSavedQuery, usableProjection,
+  addSort,
+  describeQuery,
+  emptyGroup,
+  fromSavedQuery,
+  isEmptyQuery,
+  MAX_SORT_ENTRIES,
+  parseSortEntry,
+  removeSort,
+  setSortField,
+  toggleExpand,
+  toggleProjectionField,
+  toggleSortDirection,
+  toSavedQuery,
+  usableExpand,
+  usableProjection,
 } from '../utils/queryState'
 import type { QueryState } from '../utils/queryState'
 import type { SavedQuery } from '../utils/savedQueries'
@@ -24,6 +37,8 @@ const props = defineProps<{
   // history and saved queries are kept per collection
   collection: string
   loadDistinct?: (field: string) => Promise<string[]>
+  // server 2.4: the declared references of the collection; with any, a References menu turns `expand` on per field
+  refs?: string[]
 }>()
 
 const model = defineModel<QueryState>({ required: true })
@@ -113,6 +128,18 @@ const fieldMenuItems = computed(() => {
   }))
 })
 
+// ---- references (server 2.4 expand)
+const refFields = computed(() => props.refs ?? [])
+const expanded = computed(() => usableExpand(model.value.expand, refFields.value))
+const refMenuItems = computed(() => refFields.value.map(field => ({
+  label: field,
+  type: 'checkbox' as const,
+  checked: expanded.value.includes(field),
+  disabled: !expanded.value.includes(field) && expanded.value.length >= 5,
+  onUpdateChecked: () => commit({ ...model.value, expand: toggleExpand(expanded.value, field) }, { remember: false }),
+  onSelect: (e: Event) => e.preventDefault(),
+})))
+
 // ---- history and saved queries
 const labels = computed(() => ({
   filter: t('nuxtUiMongocamp.queryBar.wordFilter'),
@@ -129,6 +156,9 @@ function restore(query: SavedQuery) {
   const state = fromSavedQuery(query, fieldTypes.value)
   // fields this collection does not have are dropped, so a query from an older shape still loads
   state.projection = usableProjection(state.projection, projectable.value)
+  // references this collection does not declare (any more) are dropped too
+  const expand = usableExpand(state.expand, refFields.value)
+  state.expand = expand.length > 0 ? expand : undefined
   commit(state)
 }
 
@@ -255,6 +285,25 @@ function saveCurrent() {
             :disabled="projectable.length === 0"
             :title="projection.length > 0 ? t('nuxtUiMongocamp.queryBar.fieldsSome', { count: projection.length, total: projectable.length }) : t('nuxtUiMongocamp.queryBar.fieldsAll')"
             :aria-label="t('nuxtUiMongocamp.queryBar.fieldsButton')"
+          />
+        </UChip>
+      </UDropdownMenu>
+
+      <UDropdownMenu
+        v-if="refFields.length > 0"
+        :items="refMenuItems"
+      >
+        <UChip
+          :text="expanded.length"
+          :show="expanded.length > 0"
+          size="sm"
+        >
+          <UButton
+            icon="i-lucide-link"
+            v-bind="ui.iconButton"
+            :title="t('nuxtUiMongocamp.queryBar.referencesHint')"
+            :aria-label="t('nuxtUiMongocamp.queryBar.referencesButton')"
+            data-test="references-menu"
           />
         </UChip>
       </UDropdownMenu>

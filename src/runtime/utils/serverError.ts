@@ -10,6 +10,8 @@ export const OPERATOR_NOT_ALLOWED_CODE = 4031
 export const VERSION_CONFLICT_CODE = 4092
 /** Server 2.3: a replace or partial update of a versioned declared collection (`required`) that did not send the version (428). */
 export const VERSION_REQUIRED_CODE = 4281
+/** Server 2.5: the message of an unexpected error (500); the server's log has the details under the answer's `x-request-id`. */
+export const INTERNAL_ERROR_MESSAGE = 'internal server error, the log of the server has the details (x-request-id)'
 /** How many refused fields a message names before it says "and n more". */
 export const SHOWN_ISSUES = 5
 
@@ -55,6 +57,8 @@ export interface ServerError {
    * kept exact as `{ $numberLong }`; absent for every other error.
    */
   current?: Record<string, unknown>
+  /** Server 2.5: the answer's `x-request-id` — the key of the server's log line for this request. */
+  requestId?: string
 }
 
 /** The well-formed entries of a body's `issues` (server 2.3), or `undefined` when it has none. */
@@ -82,6 +86,8 @@ export async function readServerError(error: unknown): Promise<ServerError> {
   const response = (error as { response?: Response } | null)?.response
   const status = typeof response?.status === 'number' ? response.status : undefined
   if (!response || typeof response.clone !== 'function') return { status }
+  const requestId = response.headers?.get?.('x-request-id') || undefined
+  const known = requestId ? { status, requestId } : { status }
   try {
     // read as text: `current` of a version conflict is a whole document whose longs must stay exact
     const body = parseJsonKeepingLongs(await response.clone().text()) as { code?: unknown, msg?: unknown, issues?: unknown, current?: unknown } | null
@@ -90,13 +96,13 @@ export async function readServerError(error: unknown): Promise<ServerError> {
     const current = typeof body?.current === 'object' && body.current !== null && !Array.isArray(body.current)
       ? body.current as Record<string, unknown>
       : undefined
-    const extra = { ...(issues ? { issues } : {}), ...(current ? { current } : {}) }
+    const extra = { ...(issues ? { issues } : {}), ...(current ? { current } : {}), ...(requestId ? { requestId } : {}) }
     if (typeof body?.msg !== 'string' || !body.msg) return { status, code, ...extra }
     const info = parseServerError(body.msg)
     return { status, code, message: info.message || undefined, kind: info.kind, ...extra }
   }
   catch {
-    return { status }
+    return known
   }
 }
 

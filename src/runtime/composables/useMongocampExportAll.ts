@@ -3,6 +3,8 @@ import { downloadBlob } from '../utils/exportRows'
 import { EXPORT_MIME_TYPES, exportFilename } from '../utils/exportDocuments'
 import type { ExportFormat } from '../utils/exportDocuments'
 import { readExportTrailer } from '../utils/exportTrailer'
+import { createJsonArrayCounter } from '../utils/jsonArrayCounter'
+import type { JsonArrayCounter } from '../utils/jsonArrayCounter'
 
 export interface ExportCollectionOptions {
   collection: string
@@ -20,6 +22,11 @@ export interface ExportCollectionOptions {
   maxRows?: number
   /** Server 2.3, a soft-delete collection: export the deleted documents too (needs the administrate grant). */
   withDeleted?: boolean
+  /**
+   * Server 2.4: declared references to expand (the referenced documents in place of their ids) — JSON and NDJSON only;
+   * ignored for CSV, which the server cannot expand. An expanded file is for reading, not for a re-import.
+   */
+  expand?: string[]
   /**
    * JSON/NDJSON only: `relaxed` (default) is readable and keeps ids, dates, big integers, decimals and date-like text, but a
    * re-import stores every whole number as Int64; `canonical` wraps every number too, so a re-import keeps Int32/Int64/Double
@@ -59,14 +66,21 @@ export interface ExportResult {
    * removed from the file). Tell the user.
    */
   incomplete: boolean
+  /**
+   * Server 2.5 `EXPORT_MAX_DOCUMENTS`: the file is complete but holds fewer documents than `expected` (and than `maxRows`) —
+   * the server stopped at its limit (it marks nothing; documents deleted meanwhile look the same). Never set without
+   * `expected`.
+   */
+  capped: boolean
 }
 
 // Counts bytes and line breaks while the stream passes; nothing is held here (the Blob behind `new Response(stream)` is the
 // browser's own storage, which can live on disk).
-function countingStream(onProgress: ((progress: ExportProgress) => void) | undefined) {
+function countingStream(onProgress: ((progress: ExportProgress) => void) | undefined, elements?: JsonArrayCounter) {
   const state = { bytes: 0, newlines: 0, last: 0 }
   const stream = new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
+      elements?.push(chunk)
       state.bytes += chunk.length
       for (const byte of chunk) if (byte === 10) state.newlines++
       if (chunk.length > 0) state.last = chunk[chunk.length - 1]!
@@ -93,7 +107,13 @@ export function useMongocampExportAll() {
     const filter = options.filter?.trim() ? options.filter : undefined
     const response = await documentApi.exportDocumentsByBodyRaw({
       collectionName: collection,
-      exportRequest: { filter, sort: options.sort?.length ? options.sort : undefined, projection, limit: options.maxRows },
+      exportRequest: {
+        filter,
+        sort: options.sort?.length ? options.sort : undefined,
+        projection,
+        limit: options.maxRows,
+        ...(format !== 'csv' && options.expand?.length ? { expand: [...options.expand] } : {}),
+      },
       format,
       filterCaseInsensitive: filter ? options.filterCaseInsensitive : undefined,
       ...(options.withDeleted ? { withDeleted: true } : {}),
@@ -104,7 +124,9 @@ export function useMongocampExportAll() {
     }, options.signal ? { signal: options.signal } : undefined)
 
     const mimeType = EXPORT_MIME_TYPES[format]
-    const { stream } = countingStream(options.onProgress)
+    // JSON has no end marker: its documents are counted while the stream passes
+    const elements = format === 'json' ? createJsonArrayCounter() : undefined
+    const { stream } = countingStream(options.onProgress, elements)
     const body = response.raw.body
     const received = body
       ? await new Response(body.pipeThrough(stream), { headers: { 'content-type': mimeType } }).blob()
@@ -115,7 +137,7 @@ export function useMongocampExportAll() {
     let documents: number | undefined
     if (format === 'json') {
       incomplete = !(await blob.slice(Math.max(0, blob.size - 8)).text()).trimEnd().endsWith(']')
-      if (!incomplete) documents = options.expected === undefined ? undefined : Math.min(options.expected, options.maxRows ?? Infinity)
+      if (!incomplete) documents = body ? elements!.count : (options.expected === undefined ? undefined : Math.min(options.expected, options.maxRows ?? Infinity))
     }
     else {
       // the marker line never reaches the user's file: a re-import would read it as a document (NDJSON) or a row (CSV)
@@ -125,10 +147,12 @@ export function useMongocampExportAll() {
       documents = trailer.count
     }
     const bytes = blob.size
+    const wanted = options.expected === undefined ? undefined : Math.min(options.expected, options.maxRows ?? Infinity)
+    const capped = !incomplete && wanted !== undefined && documents !== undefined && documents < wanted
 
     const filename = options.filename ?? exportFilename(collection, format)
     if (download) downloadBlob(filename, blob)
-    return { blob, filename, mimeType, format, bytes, documents, incomplete }
+    return { blob, filename, mimeType, format, bytes, documents, incomplete, capped }
   }
 
   return { exportCollection }

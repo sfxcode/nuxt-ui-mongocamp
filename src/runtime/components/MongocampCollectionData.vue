@@ -19,7 +19,7 @@ import { isObjectIdHex } from '../utils/objectId'
 import { createSelectColumn } from '../utils/createSelectColumn'
 import { operatorsFor, toFilterFieldType } from '../utils/filterBuilder'
 import type { FilterFieldType } from '../utils/filterBuilder'
-import { emptyGroup, emptyQueryState, parseSortEntry, usableProjection } from '../utils/queryState'
+import { emptyGroup, emptyQueryState, parseSortEntry, usableExpand, usableProjection } from '../utils/queryState'
 import type { QueryState } from '../utils/queryState'
 import useMongocampDocument from '../composables/useMongocampDocument'
 import { useMongocampQuery } from '../composables/useMongocampQuery'
@@ -47,6 +47,8 @@ import { ignoringNotFound, isNotFound, readServerError, VERSION_CONFLICT_CODE } 
 import { applyChanges, rebaseChanges } from '../utils/versionConflict'
 import type { RebaseResult } from '../utils/versionConflict'
 import { cursorFor, emptyCursorMemory, rememberNext, stableSort } from '../utils/cursorPaging'
+import { effectiveRowsPerPage, sizesUnderCap } from '../utils/pagingHeaders'
+import { collapseRefs, refLabel, refState } from '../utils/references'
 import { sensitiveFieldsOf, withoutSensitiveFields } from '../utils/sensitiveFields'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
@@ -192,7 +194,8 @@ function openInsert() {
   editDocId.value = undefined
   editError.value = ''
   originalRow.value = undefined
-  editSamples.value = documents.value.map(row => omitId(unwrapExtendedJson(row) as Record<string, unknown>))
+  // the form's fields come from the page rows: expanded references (server 2.4) are ids again, not nested documents
+  editSamples.value = documents.value.map(row => omitId(unwrapExtendedJson(collapseRefs(row, expandedFields.value)) as Record<string, unknown>))
   if (editSamples.value.length > 0) {
     editFormData.value = {}
   }
@@ -234,7 +237,7 @@ async function openEdit(row: Row) {
   originalRow.value = source
   editSamples.value = projected
     ? [omitId(unwrapExtendedJson(source) as Record<string, unknown>)]
-    : documents.value.map(r => omitId(unwrapExtendedJson(r) as Record<string, unknown>))
+    : documents.value.map(r => omitId(unwrapExtendedJson(collapseRefs(r, expandedFields.value)) as Record<string, unknown>))
   if (editSamples.value.length > 0) {
     editFormData.value = omitId(unwrapExtendedJson(source) as Record<string, unknown>)
   }
@@ -601,6 +604,42 @@ const canShowDeleted = computed(() => softDeletes.value && canAdminister(props.c
 const showDeleted = ref(false)
 const listsDeleted = computed(() => showDeleted.value && canShowDeleted.value)
 const isDeletedRow = (row: Row) => softDeletes.value && deletedMarkOf(row, declaration.value) !== undefined
+// Server 2.4: the declared references; the query bar turns `expand` on per field, the page read sends it (display only —
+// edits, bulk actions, counts and charts read the documents without it)
+const refFields = computed(() => (declaration.value?.refs ?? []).map(ref => ref.field))
+// the references expanded in the rows on screen (what the last page read sent)
+const expandedFields = ref<string[]>([])
+const REF_CELL_ITEMS = 3
+
+function openReferenced(field: string, document: Record<string, unknown>) {
+  const target = declaration.value?.refs.find(ref => ref.field === field)?.collection ?? field
+  viewTitle.value = t('nuxtUiMongocamp.collectionData.referencedTitle', { collection: target })
+  viewDoc.value = document as Row
+  viewOpen.value = true
+}
+
+// An expanded reference shows the referenced document's name, opening it in the view drawer (no request: it is in the
+// row); an array shows the first few; `null` is a reference that is missing or not readable for this user.
+function referenceCell(field: string, value: unknown): ReturnType<typeof h> | undefined {
+  const button = (document: Record<string, unknown>) => h(UButton, {
+    'label': refLabel(document),
+    ...ui.value.compactButton,
+    'class': 'max-w-48 truncate',
+    'data-test': 'ref-cell',
+    'onClick': () => openReferenced(field, document),
+  })
+  if (refState(value) === 'unreadable') {
+    return h('span', { 'class': 'text-xs text-dimmed', 'title': t('nuxtUiMongocamp.collectionData.refUnreadableHint'), 'data-test': 'ref-unreadable' }, t('nuxtUiMongocamp.collectionData.refUnreadable'))
+  }
+  if (refState(value) === 'expanded') return button(value as Record<string, unknown>)
+  if (Array.isArray(value) && value.some(item => refState(item) === 'expanded')) {
+    const documents = value.filter(item => refState(item) === 'expanded') as Record<string, unknown>[]
+    const shown = documents.slice(0, REF_CELL_ITEMS).map(button)
+    const more = documents.length - REF_CELL_ITEMS
+    return h('div', { class: 'flex flex-wrap items-center gap-1' }, more > 0 ? [...shown, h('span', { class: 'text-xs text-muted' }, `+${more}`)] : shown)
+  }
+  return undefined
+}
 const { restoreDocument } = useMongocampSoftDelete()
 // Server 2.3 audit: who changed a document, when and what — a drawer per row (also read-only and deleted rows)
 const audited = computed(() => Boolean(declaration.value?.audit))
@@ -646,9 +685,11 @@ const filterFields = computed(() => {
 const sorting = ref<SortEntry[]>([])
 const columnVisibility = ref<Record<string, boolean>>({})
 // A host may offer its own sizes; a bad list falls back to the built-in one rather than an empty select
+// Server 2.5 `PAGING_MAX_ROWS`: the most rows per page the server reads, once a page came back smaller than asked for
+const serverRowCap = ref<number | null>(null)
 const pageSizeOptions = computed(() => {
   const sizes = [...new Set(props.pageSizes.filter(size => Number.isInteger(size) && size > 0))].sort((a, b) => a - b)
-  return sizes.length > 0 ? sizes : [10, 20, 50, 100]
+  return sizesUnderCap(sizes.length > 0 ? sizes : [10, 20, 50, 100], serverRowCap.value)
 })
 const startPageSize = computed(() => pageSizeOptions.value.includes(props.defaultPageSize)
   ? props.defaultPageSize
@@ -668,13 +709,39 @@ const compareRows = computed<Row[]>(() => {
 
 const viewDoc = ref<Row | null>(null)
 const viewOpen = ref(false)
+const viewTitle = ref('')
 const viewMode = ref<'table' | 'json'>('table')
 const detailContent = ref('')
 let filterTimer: ReturnType<typeof setTimeout> | undefined
 
 // The row is shown at once; a moment later it is replaced by the typed read of the same document, so the viewer shows real
 // types (an id, a date, int/long/double/decimal, text that merely looks like a date) instead of what plain JSON allows.
+// Server 2.4: the viewed document with its references expanded (display only; one read with `expand`). Off: the typed read.
+const viewWithReferences = ref(false)
+let viewRow: Row | null = null
+
+async function showWithReferences(row: Row) {
+  const id = getDocId(row)
+  if (!id) return
+  try {
+    const res = await documentApi.getDocumentRaw({ collectionName: props.collectionName, documentId: id, extendedJson: 'relaxed', expand: refFields.value.slice(0, 5) })
+    const expanded = withoutSensitiveFields(await readJsonKeepingLongs<Row>(res), props.collectionName)
+    if (viewRow === row && viewWithReferences.value) viewDoc.value = expanded
+  }
+  catch {
+    // the document stays as it was shown
+  }
+}
+
+watch(viewWithReferences, (on) => {
+  if (!viewRow || !viewOpen.value) return
+  void (on ? showWithReferences(viewRow) : showTyped(viewRow))
+})
+
 function openView(row: Row) {
+  viewTitle.value = ''
+  viewRow = row
+  viewWithReferences.value = false
   viewDoc.value = row
   viewOpen.value = true
   void showTyped(row)
@@ -683,7 +750,7 @@ function openView(row: Row) {
 async function showTyped(row: Row) {
   try {
     const typed = await loadTypedRow(row)
-    if (typed && viewDoc.value === row) viewDoc.value = typed
+    if (typed && viewRow === row && !viewWithReferences.value) viewDoc.value = typed
   }
   catch {
     // the row from the table stays: untyped, but never wrong
@@ -781,6 +848,10 @@ function truncateText(value: string, maxLength = CELL_TEXT_MAX_LENGTH): string {
 function makeCell(key: string, type: string) {
   return ({ row }: { row: { original: Row } }) => {
     const raw = row.original[key]
+    if (expandedFields.value.includes(key)) {
+      const reference = referenceCell(key, raw)
+      if (reference) return reference
+    }
     if (type === 'date-time' && raw) {
       return h('span', toDateDisplay(raw))
     }
@@ -1054,7 +1125,8 @@ async function fetchDocuments() {
   const insensitive = insensitiveFor(filter)
   const page = pagination.value.pageIndex
   const withDeleted = listsDeleted.value
-  const listKey = JSON.stringify([props.collectionName, filter, sort, projection, pagination.value.pageSize, insensitive, withDeleted])
+  const expand = usableExpand(query.value.expand, refFields.value, projection ?? [])
+  const listKey = JSON.stringify([props.collectionName, filter, sort, projection, pagination.value.pageSize, insensitive, withDeleted, expand])
   const after = cursorFor(cursorMemory, listKey, page)
   try {
     // POST, so a long filter is no URL (a proxy in front of the server may limit the URL). Relaxed Extended JSON — the server's
@@ -1067,9 +1139,16 @@ async function fetchDocuments() {
       rowsPerPage: pagination.value.pageSize,
       // `after` and `page` together are a 400
       ...(after !== undefined ? { after } : { page }),
-      searchRequest: { filter, sort, projection },
+      searchRequest: { filter, sort, projection, ...(expand.length > 0 ? { expand } : {}) },
     })
     cursorMemory = rememberNext(cursorMemory, listKey, page, res.raw.headers.get('x-pagination-next') || undefined)
+    expandedFields.value = expand
+    // the server read fewer rows than asked (PAGING_MAX_ROWS): page with its size from now on, so pages and counts agree
+    const served = effectiveRowsPerPage(res.raw.headers, pagination.value.pageSize)
+    if (served < pagination.value.pageSize) {
+      serverRowCap.value = served
+      pagination.value.pageSize = served
+    }
     total.value = +(res.raw.headers.get('x-pagination-count-rows') ?? 0)
     // read from the response text: the generated client's JSON.parse would round integers beyond 2^53
     const rows = (await readJsonKeepingLongs<Row[]>(res)).map(row => withoutSensitiveFields(row, props.collectionName))
@@ -1167,15 +1246,16 @@ const columnMenuItems = computed(() =>
 
 // Exports the rows on the current page (not the whole collection) so no extra requests are made;
 // CSV honours the column-visibility toggles, JSON always carries the full documents.
-function exportPage(format: 'json' | 'csv') {
+function exportPage(format: 'json' | 'csv', options: { escapeFormulas?: boolean } = {}) {
   // an integer beyond 2^53 keeps every digit (a bare number in JSON), see utils/exportDocuments.ts
-  const rows = documents.value.map(row => toExportRow(row) as Row)
+  // expanded references go out as their ids: a page export is the collection's own data, fit for a re-import
+  const rows = documents.value.map(row => toExportRow(collapseRefs(row, expandedFields.value)) as Row)
   if (format === 'json') {
     downloadTextFile(`${props.collectionName}.json`, formatDocuments(rows, 'json', { pretty: true }), 'application/json')
     return
   }
   const keys = dataColumnKeys.value.filter(key => effectiveVisibility.value[key] !== false)
-  downloadTextFile(`${props.collectionName}.csv`, rowsToCsv(rows, keys), 'text/csv')
+  downloadTextFile(`${props.collectionName}.csv`, rowsToCsv(rows, keys, options), 'text/csv')
 }
 
 // "Chart this filter": the distribution of one field over the documents the table currently shows (the server applies the Lucene
@@ -1197,6 +1277,8 @@ const exportAllOpen = ref(false)
 const exportMenuItems = computed(() => [
   { label: t('nuxtUiMongocamp.collectionData.exportJson'), icon: 'i-lucide-file-json', onSelect: () => exportPage('json') },
   { label: t('nuxtUiMongocamp.collectionData.exportCsv'), icon: 'i-lucide-file-spreadsheet', onSelect: () => exportPage('csv') },
+  // text that starts like a formula (=, +, -, @) is shown by a spreadsheet instead of run
+  { label: t('nuxtUiMongocamp.collectionData.exportCsvSafe'), icon: 'i-lucide-shield-check', onSelect: () => exportPage('csv', { escapeFormulas: true }) },
   // the server's export file would contain the hidden fields
   ...(hidesSensitiveFields.value ? [] : [{ label: t('nuxtUiMongocamp.exportAll.menuItem'), icon: 'i-lucide-download-cloud', onSelect: () => (exportAllOpen.value = true) }]),
 ])
@@ -1412,6 +1494,13 @@ defineExpose({ refresh: init })
         />
       </div>
     </div>
+    <p
+      v-if="serverRowCap !== null"
+      class="text-xs text-muted"
+      data-test="row-cap-note"
+    >
+      {{ t('nuxtUiMongocamp.collectionData.serverRowCap', { count: serverRowCap }) }}
+    </p>
     <MongocampQueryBar
       ref="queryBar"
       v-model="query"
@@ -1419,6 +1508,7 @@ defineExpose({ refresh: init })
       :columns="dataColumnKeys"
       :collection="collectionName"
       :load-distinct="loadDistinctSuggestions"
+      :refs="refFields"
       @apply="onQueryApply"
     />
 
@@ -1522,6 +1612,7 @@ defineExpose({ refresh: init })
       :projection="activeProjection"
       :total="total"
       :with-deleted="listsDeleted"
+      :expand="expandedFields"
     />
 
     <UModal
@@ -1590,10 +1681,18 @@ defineExpose({ refresh: init })
 
     <USlideover
       v-model:open="viewOpen"
-      :title="t('nuxtUiMongocamp.collectionData.viewDocumentTitle')"
+      :title="viewTitle || t('nuxtUiMongocamp.collectionData.viewDocumentTitle')"
       :ui="{ content: ui.modal.md }"
     >
       <template #body>
+        <USwitch
+          v-if="!viewTitle && refFields.length > 0"
+          v-model="viewWithReferences"
+          class="mb-3"
+          :label="t('nuxtUiMongocamp.collectionData.showReferences')"
+          :size="ui.controlSize"
+          data-test="view-references"
+        />
         <MongocampDocumentView :document="viewDoc" />
       </template>
     </USlideover>
