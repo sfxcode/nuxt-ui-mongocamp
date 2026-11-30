@@ -16,16 +16,16 @@ importers:
         version: 3.12.4
       '@nuxt/ui':
         specifier: ^4.13.1
-        version: 4.13.1(147daeca4d5091be0be1d07004a44201)
+        version: 4.13.1(f2fab3635889f6dade286fbca164095a)
       '@nuxtjs/i18n':
         specifier: ^10.7.0
         version: 10.7.0(@nuxt/schema@4.7.1)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(jiti@2.7.0)(rolldown@1.3.4)(rollup@4.69.1)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.4.0)(vue@3.5.46(typescript@6.0.3))(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
       '@sfxcode/nuxt-mongocamp-server':
-        specifier: ^2.5.0
-        version: 2.5.0(@nuxt/schema@4.7.1)(confbox@0.3.2)(crossws@0.4.17(srvx@1.0.8))(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(nitro@3.0.261103-rc)(nuxt@4.7.1(858d3ed7fa8f50c115a9afea914ca5ed))(ocache@0.3.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))
+        specifier: ^2.6.0
+        version: 2.6.0(@nuxt/schema@4.7.1)(confbox@0.3.2)(crossws@0.4.17(srvx@1.0.8))(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(nitro@3.0.261103-rc)(nuxt@4.7.1(858d3ed7fa8f50c115a9afea914ca5ed))(ocache@0.3.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))
       '@sfxcode/nuxt-ui-formkit':
-        specifier: ^1.5.0
-        version: 1.5.0(883ad64b26d0e12f4e7626f66a655440)
+        specifier: ^1.6.0
+        version: 1.6.0(1c586114002c58ea09fa247572a401b8)
       '@tanstack/charts':
         specifier: ^1.5.0
         version: 1.5.0(vue@3.5.46(typescript@6.0.3))
@@ -39,11 +39,11 @@ importers:
         specifier: ^6.1.7
         version: 6.1.7
       minimatch:
-        specifier: ^11.0.9
-        version: 11.0.9
+        specifier: ^11.0.10
+        version: 11.0.10
       unocss-nuxt-ui:
         specifier: ^1.3.0
-        version: 1.3.0(b64304b7aa5fec7fad2b3ce4d31094a1)
+        version: 1.3.0(06b9a8ce37be7ab3cfee929c660d5d54)
     devDependencies:
       '@iconify-json/lucide':
         specifier: ^1.2.162
@@ -59,7 +59,7 @@ importers:
         version: 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))
       '@nuxt/module-builder':
         specifier: ^1.0.4
-        version: 1.0.4(@nuxt/cli@4.1.1(@nuxt/schema@4.7.1)(jiti@2.7.0)(oxc-parser@0.160.0)(rolldown@1.3.4)(vite@8.4.0))(@volar/typescript@2.4.30(typescript@6.0.3))(@vue/compiler-core@3.5.46)(@vue/language-core@3.3.14)(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(typescript@6.0.3)(vite@8.4.0)(vue-tsc@3.3.14(typescript@6.0.3))(vue@3.5.46(typescript@6.0.3))(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
+        version: 1.0.4(@babel/parser@7.29.15)(@nuxt/cli@4.1.1(@nuxt/schema@4.7.1)(jiti@2.7.0)(oxc-parser@0.160.0)(rolldown@1.3.4)(vite@8.4.0))(@volar/typescript@2.4.30(typescript@6.0.3))(@vue/compiler-core@3.5.46)(@vue/language-core@3.3.14)(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(typescript@6.0.3)(vite@8.4.0)(vue-tsc@3.3.14(typescript@6.0.3))(vue@3.5.46(typescript@6.0.3))(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
       '@nuxt/schema':
         specifier: ^4.7.1
         version: 4.7.1
@@ -1238,36 +1238,6 @@ packages:
   '@nuxt/icon@2.6.4':
     resolution: {integrity: sha512-9zB7DV0oYSCbs+IW9LIMg5ICBcgMWaw7iQctjHv51OtXsvzfGVTYsoVkbfZhM/+MUZf6lES8KV3YWPw8ABa5RQ==}
 
-  '@nuxt/kit@4.7.0':
-    resolution: {integrity: sha512-78NsjcazI8PQPE0H8+mx+0c4Wm1GlvM5Oxj60sCHil0TUjTMjqRVMoORgJLPyPulMhD2Ih1rEZh5TEvXkytdLA==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    peerDependencies:
-      '@nuxt/schema': ^3.0.0 || ^4.0.0 || ^5.0.0-0
-      confbox: '>=0.1.0'
-      dotenv: '*'
-      giget: '>=3.1.0'
-      jiti: ^2.0.0
-      mlly: ^1.2.0
-      oxc-parser: '>=0.56.0'
-      rolldown: '>=1.0.0'
-    peerDependenciesMeta:
-      '@nuxt/schema':
-        optional: true
-      confbox:
-        optional: true
-      dotenv:
-        optional: true
-      giget:
-        optional: true
-      jiti:
-        optional: true
-      mlly:
-        optional: true
-      oxc-parser:
-        optional: true
-      rolldown:
-        optional: true
-
   '@nuxt/kit@4.7.1':
     resolution: {integrity: sha512-Eiph7XezuOxO9aCPAkD0sSYqgRI66EKWcXXmeDg2+fni5xc5lVK6WMtVo1FbVnvzp60hyTwcYBkahqoecTpy6Q==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -2194,19 +2164,9 @@ packages:
       rollup:
         optional: true
 
-  '@rollup/rollup-android-arm-eabi@4.68.9':
-    resolution: {integrity: sha512-Z1hkXtnYKf3sHDD8F2Ll7g9ZGwgAdVNThyz3KiTGSWkjKgYPz/a3TEPoR7ZXE9YlLvbpaO8g+3zisGbU40WQsg==}
-    cpu: [arm]
-    os: [android]
-
   '@rollup/rollup-android-arm-eabi@4.69.1':
     resolution: {integrity: sha512-sCxEAuzIiiqKvOqniRjG7hA5XdxnjGI75fizhb8WoycNP+HIKtO/BQGtVCxtlWZD8+xI+WvtHYXKDiwlf8skDg==}
     cpu: [arm]
-    os: [android]
-
-  '@rollup/rollup-android-arm64@4.68.9':
-    resolution: {integrity: sha512-9FG3WZfMVLlbYB8Vyy2w2t50IMbGQ1dWfiCvkacTtXAmXxkHDkxCdomxW6869YEMD1gTsgDF5i9RXASw/8iaZw==}
-    cpu: [arm64]
     os: [android]
 
   '@rollup/rollup-android-arm64@4.69.1':
@@ -2214,29 +2174,14 @@ packages:
     cpu: [arm64]
     os: [android]
 
-  '@rollup/rollup-android-x64@4.68.9':
-    resolution: {integrity: sha512-nsxur8e5bfr8YdUwupKED/XJD6X02FVIQkv2zDVJQkesfI0/Lt4vMDFjlWNqWgHbZ38nt8xhk/gbJWdzVtWCfA==}
-    cpu: [x64]
-    os: [android]
-
   '@rollup/rollup-android-x64@4.69.1':
     resolution: {integrity: sha512-OsNys8AqzoeyfCCHxB8yyOGOlg2IsCqB6jZG3V7lP1k42n96+D/5weBUxAfDr4F9VgvDaT1KQZCpCokw4n6+pw==}
     cpu: [x64]
     os: [android]
 
-  '@rollup/rollup-darwin-arm64@4.68.9':
-    resolution: {integrity: sha512-tkqdvGDK6pmcd419n4zHSFkJcnEIuluYKZArnzWq+O02RYe5jymtAF/c92VP6/JR9nawrV6+LC23GhSPeNZUmA==}
-    cpu: [arm64]
-    os: [darwin]
-
   '@rollup/rollup-darwin-arm64@4.69.1':
     resolution: {integrity: sha512-lMId5BFhUyDt/PsbeNkuU5mRz8pT8z3uH7UEVNEognzAcCeURGE6wPHCYDGJxk26DEs+hMLgHorbcAVKGctCNg==}
     cpu: [arm64]
-    os: [darwin]
-
-  '@rollup/rollup-darwin-x64@4.68.9':
-    resolution: {integrity: sha512-1vWrRYmFBNs1UKMogcvl5Vg9mdOA3yQgGQGJrQaxHgnR2Qj57L5QiAJBKk1Ednwanxa6dzxGvBaw4I+Evuxz6g==}
-    cpu: [x64]
     os: [darwin]
 
   '@rollup/rollup-darwin-x64@4.69.1':
@@ -2244,19 +2189,9 @@ packages:
     cpu: [x64]
     os: [darwin]
 
-  '@rollup/rollup-freebsd-arm64@4.68.9':
-    resolution: {integrity: sha512-4YhNOyTvFKzrL0/abahYjSG1mIEFqFR+xtVom2T8prSk96z8aNgN3f8GUGCtkkC2eYbZvN9tUAGvgMgVq5FfXg==}
-    cpu: [arm64]
-    os: [freebsd]
-
   '@rollup/rollup-freebsd-arm64@4.69.1':
     resolution: {integrity: sha512-1TqVjgaRHdf9Lt8VDUrGGp0jnRcDPz+bQzXinLec8b45HdE+xhMWQCfL69aLhGZcPGXLQ/d5GW0Hubl/7CSSzQ==}
     cpu: [arm64]
-    os: [freebsd]
-
-  '@rollup/rollup-freebsd-x64@4.68.9':
-    resolution: {integrity: sha512-Ng7i+xFFd6I21dpTyA/1VKOuKVUCw5+s9kjeffTmg0OkP3Ldnf2F+XcmNfFAqIirK4Nadi505MVG6delN4XqMw==}
-    cpu: [x64]
     os: [freebsd]
 
   '@rollup/rollup-freebsd-x64@4.69.1':
@@ -2264,23 +2199,11 @@ packages:
     cpu: [x64]
     os: [freebsd]
 
-  '@rollup/rollup-linux-arm-gnueabihf@4.68.9':
-    resolution: {integrity: sha512-J9JGwMHb6B2Pi6ewp6kVMhzKHSblqC5QS5gV5u8NKw7semdTzETwwZeJLLUfV3YQqAAQxXNz5FGZDGukcwgO4A==}
-    cpu: [arm]
-    os: [linux]
-    libc: [glibc]
-
   '@rollup/rollup-linux-arm-gnueabihf@4.69.1':
     resolution: {integrity: sha512-/JYdUwNaWv+qFZEtxBUrbM5eiJx1DplFtTqN0Buc9gdOJBw7aKX5vqpCk4823BoLP0s4A9DYg2qEhOZDwsw/Lg==}
     cpu: [arm]
     os: [linux]
     libc: [glibc]
-
-  '@rollup/rollup-linux-arm-musleabihf@4.68.9':
-    resolution: {integrity: sha512-cD3CbynGfXBU0BKX6AJ2TCqyd14ChhDQsH2P6BMAKSQaDXGzY1DUPZoQWcNXeJnsTqmoEWo59VlKgnZ9iAAd1w==}
-    cpu: [arm]
-    os: [linux]
-    libc: [musl]
 
   '@rollup/rollup-linux-arm-musleabihf@4.69.1':
     resolution: {integrity: sha512-7AATkTU0K8z8sIguTsUKO2i7OL8Q/r//1FfWxtwE5c6CzoIp03k0LP9JAAjXl7L520jbWt7TcnJ897e1XBumYw==}
@@ -2288,23 +2211,11 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@rollup/rollup-linux-arm64-gnu@4.68.9':
-    resolution: {integrity: sha512-pEMURtf2ARso1VzpDp66G7FGdvpHcOKAT1+9TEqbbkWZ2ek91/KUGSP7RUSH1io8JpZiBkvoNhwELdgHH9b38g==}
-    cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
-
   '@rollup/rollup-linux-arm64-gnu@4.69.1':
     resolution: {integrity: sha512-fgcL+1NuR6sc1W48xMoDe0wyAWGrbMazJr0XWkr2HmFf4RX/D5nI7H6qx63juiJd3h72qfxIXaLHcTszMq1XxQ==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
-
-  '@rollup/rollup-linux-arm64-musl@4.68.9':
-    resolution: {integrity: sha512-x3Ei7a0FYjMe2FMonmgjtRqVlCmrek2NgWC57b4mUbpwtHI9mZV58F0aEdTeA90U0liRks/NRXGQSVETsGP1kg==}
-    cpu: [arm64]
-    os: [linux]
-    libc: [musl]
 
   '@rollup/rollup-linux-arm64-musl@4.69.1':
     resolution: {integrity: sha512-QEQcLTo84tZ1Z9s8vwuCT9KsQmxy+WGBssFTZU8BODHR4f9uywy0R7veeAipnY9JPAI+V45ZDJ89ceoYLLX4SA==}
@@ -2312,23 +2223,11 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@rollup/rollup-linux-loong64-gnu@4.68.9':
-    resolution: {integrity: sha512-teiOZq8Eka0Yb3IJypBc4dq2U3u5l6P1vZ4sVjOPWJhOFBeOc3bjUnxv2RHn88jsL2qwX4tXuPc0MoqTO+8gww==}
-    cpu: [loong64]
-    os: [linux]
-    libc: [glibc]
-
   '@rollup/rollup-linux-loong64-gnu@4.69.1':
     resolution: {integrity: sha512-102cDq5JJvbxdtUDb5LwzOEjq0yStgKHda9SEg3d33oZGC5xkNIdLKUDqYGtR1SJN1vGV3QtQiBxUZdNopC1Hw==}
     cpu: [loong64]
     os: [linux]
     libc: [glibc]
-
-  '@rollup/rollup-linux-loong64-musl@4.68.9':
-    resolution: {integrity: sha512-51rITRfuF6LN+kZgAdYwk7qkQFlO87Tm1L/nO34kWEIuu8tJmMn1EBdBNdCOM68f93dILWY64QZECKcW2j2i7Q==}
-    cpu: [loong64]
-    os: [linux]
-    libc: [musl]
 
   '@rollup/rollup-linux-loong64-musl@4.69.1':
     resolution: {integrity: sha512-u3Stzh5CjPKmLnrdCoxk6EALdkAlxic6TSvgl/+VWMUgdOw12iq1FtTlmbDkxsZKmyKz/c/MxW5Qjqbf8oz+nw==}
@@ -2336,23 +2235,11 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@rollup/rollup-linux-ppc64-gnu@4.68.9':
-    resolution: {integrity: sha512-nA1dtgROg2B4FPJbp3cpldu1dfbAs/uGFGsy+ZgZyIojvrGldgdeasnsKHNRuDI6gF47mb63rge6GKZHCiItuA==}
-    cpu: [ppc64]
-    os: [linux]
-    libc: [glibc]
-
   '@rollup/rollup-linux-ppc64-gnu@4.69.1':
     resolution: {integrity: sha512-swxB3KVxsUisFEIltDUi9TzdfeJcDfK+UPAtSwYMxL2Vb66GenjayIMkwZ/63E6c/YXXLlD5XWrAlvQwzwVopg==}
     cpu: [ppc64]
     os: [linux]
     libc: [glibc]
-
-  '@rollup/rollup-linux-ppc64-musl@4.68.9':
-    resolution: {integrity: sha512-BG9NS84ehLVomSi35jSFDeMCRL+Mkz0PsBrjuAkgGHT/k+ZZIQ6rlQBmrAa11q/voQsiH8UeaUzi4FZFQn3syw==}
-    cpu: [ppc64]
-    os: [linux]
-    libc: [musl]
 
   '@rollup/rollup-linux-ppc64-musl@4.69.1':
     resolution: {integrity: sha512-PjZLbzl5r+nzSwxqY01lTxB3BjfsuExdBmBGKR1ZVZkXGaYSovLtfMmWzmUid6wmfJB8kXAkBruNxZ3TsSNQ9w==}
@@ -2360,23 +2247,11 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@rollup/rollup-linux-riscv64-gnu@4.68.9':
-    resolution: {integrity: sha512-771hNPYszO5g7FeqxR4LO8Qmi2xpjRcXjXfMYsgXLFz+5bNkCR4OPllgyz65v9wlTX4ZoVmbh8pCZhpm2LsykA==}
-    cpu: [riscv64]
-    os: [linux]
-    libc: [glibc]
-
   '@rollup/rollup-linux-riscv64-gnu@4.69.1':
     resolution: {integrity: sha512-jfxumKunDjw0loeYY8UROvqlHj387mi+uTX17GNoJW6tNVR27Bsdo5tFT+DuK3gwVSTqRbLiI8WdeQ9ToBo/rQ==}
     cpu: [riscv64]
     os: [linux]
     libc: [glibc]
-
-  '@rollup/rollup-linux-riscv64-musl@4.68.9':
-    resolution: {integrity: sha512-zLCA6Rw0J04hsqogzzsUxEUr5jaInUgqkKnw3WsSHuCSQPbXWexrgphDDRJZGMeSCn2GQP7gJtzq/I5NwzVc3w==}
-    cpu: [riscv64]
-    os: [linux]
-    libc: [musl]
 
   '@rollup/rollup-linux-riscv64-musl@4.69.1':
     resolution: {integrity: sha512-mAq8rMA5WzZR3SssDWsYuytH+N81PN8QajlkX9fMz6HVJk8V3oYTchtsM9XLLCmg8h3/ApKo+X64+HQbOjWxyA==}
@@ -2384,21 +2259,9 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@rollup/rollup-linux-s390x-gnu@4.68.9':
-    resolution: {integrity: sha512-TDl99JOOD8/uz6I3ECtboFOTZzodZ4VzJqfVjHqCo12fF+F/3bcf4dC5UC3lsGXQCGBMCxGZqrjj3h7fQijf1Q==}
-    cpu: [s390x]
-    os: [linux]
-    libc: [glibc]
-
   '@rollup/rollup-linux-s390x-gnu@4.69.1':
     resolution: {integrity: sha512-pRZh+DrTUS83CYGLDkAFX9QigC9C2AwCQ93jxcZfq17W6F99LuUqwFHA9AhgZcpV9mg+2L1DiSlpX4vh/jU2jg==}
     cpu: [s390x]
-    os: [linux]
-    libc: [glibc]
-
-  '@rollup/rollup-linux-x64-gnu@4.68.9':
-    resolution: {integrity: sha512-oagkVYyesngXT4SmFKcGigT1rOZm/uYYowzg7JPP2k9wngF8cw8Kaunzn+HjejJl+Ec2ZD1F68hiXw2FB4cHYA==}
-    cpu: [x64]
     os: [linux]
     libc: [glibc]
 
@@ -2408,51 +2271,25 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@rollup/rollup-linux-x64-musl@4.68.9':
-    resolution: {integrity: sha512-uDyXfmD1FCL+6WtyjhHDjqBKl4j0Kej11iQybR6+h72o5fFL6xyEmWsQWoMngJph9tOeiCeD45f+X0OccYyRlQ==}
-    cpu: [x64]
-    os: [linux]
-    libc: [musl]
-
   '@rollup/rollup-linux-x64-musl@4.69.1':
     resolution: {integrity: sha512-RNstQiIU1ViUIrrK9irG/jA3TD2w9o9OCgcavyR0GyzM9B6KvqbCc2tnSfwY5q0f6rS2ZWpe74tZX3Q7iAsCpg==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@rollup/rollup-openbsd-x64@4.68.9':
-    resolution: {integrity: sha512-sHr4zSqntivPmVau57RrRBMEoTqW8V/iLLfWghbvWcLMOR9PuswVASI4cGA4rJ3PLt8rynrNGK5tVftrH2g+dw==}
-    cpu: [x64]
-    os: [openbsd]
-
   '@rollup/rollup-openbsd-x64@4.69.1':
     resolution: {integrity: sha512-tpm4c2fYArjIFYQlhXzchMT8ex9egIZuqa8L68YLIOPsPOA7Q+h+vU6Y6yf/asODtPToSJGDtUYNELPx56YsTg==}
     cpu: [x64]
     os: [openbsd]
-
-  '@rollup/rollup-openharmony-arm64@4.68.9':
-    resolution: {integrity: sha512-WCZET31LREmsAQCWictbgAdkJLejg7Gzm7hYL51wEROMZ7gziQK38WEfLKRp1Rdm2jnwnLxoJu7ttpjHQWr9CQ==}
-    cpu: [arm64]
-    os: [openharmony]
 
   '@rollup/rollup-openharmony-arm64@4.69.1':
     resolution: {integrity: sha512-bTk0Q4MazBUJiAatuiB94cxEsh1R6SdBG8W7lxUQEoYoI+lrZK2173lImxWa1hZ8SGXCnN4TASxQj8Q5iqdGaw==}
     cpu: [arm64]
     os: [openharmony]
 
-  '@rollup/rollup-win32-arm64-msvc@4.68.9':
-    resolution: {integrity: sha512-UwlCeuUlZqWrLpw4LuMgfpp+2e0HOe7cnbkUPoICxCtAFVv3IaB1qKfGaC/iRG3T29hGuzX1Dr20/rqtuVN4bw==}
-    cpu: [arm64]
-    os: [win32]
-
   '@rollup/rollup-win32-arm64-msvc@4.69.1':
     resolution: {integrity: sha512-bUDnKDQTlUWAZ+FME2Tn6MoEW2xmcfROZrqr0BKSTL4lXfepqNI0aXZVFuQb4P1KzUHnOPNesSjjALzY/fZWGg==}
     cpu: [arm64]
-    os: [win32]
-
-  '@rollup/rollup-win32-ia32-msvc@4.68.9':
-    resolution: {integrity: sha512-NgU7PKTSftWBK2wecMH/McGvM3a4nSa/I8zoS8o22sjPSScuGGyAfr1FoDQWEs+iuvFEQ/PKuRcZ3vO5u0Xqjw==}
-    cpu: [ia32]
     os: [win32]
 
   '@rollup/rollup-win32-ia32-msvc@4.69.1':
@@ -2460,18 +2297,8 @@ packages:
     cpu: [ia32]
     os: [win32]
 
-  '@rollup/rollup-win32-x64-gnu@4.68.9':
-    resolution: {integrity: sha512-xbFrHua9IPguaCF7I2bRiebq/OGdIJbHbTUruHMrVD91CcIxhNRpkl2JAiGEPpPaqW7hJLUbroXQ07Kde/ziGg==}
-    cpu: [x64]
-    os: [win32]
-
   '@rollup/rollup-win32-x64-gnu@4.69.1':
     resolution: {integrity: sha512-xdR6tc+o1eH1EhG0dSZECD2NVGmdZE9Xobw0Fbw+K0HiiN4ZIxNbvbcsGRJjtX9cc/wRyudPKFw9n/uuRi/eYw==}
-    cpu: [x64]
-    os: [win32]
-
-  '@rollup/rollup-win32-x64-msvc@4.68.9':
-    resolution: {integrity: sha512-7xXs09Zvhwb0aaVJQ+t+NZYp/G7SMKxt+0BVsoNVP1ckLsTxazNBeqL8b91STBOOPj0o/6NEGLXnFaICm9Yi5Q==}
     cpu: [x64]
     os: [win32]
 
@@ -2480,19 +2307,19 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@sfxcode/mongocamp-server-core@2.5.0':
-    resolution: {integrity: sha512-DN8S0Gov6+WcH1ZbneAy1uAHug0hFdiys0ZIdXQ4JThXzBg1hMisrdWTVuJChlMn5jQRXG9FiFsRuhaR4eU/ng==}
+  '@sfxcode/mongocamp-server-core@2.6.0':
+    resolution: {integrity: sha512-V5EGFfofdI55vfCAnmE1/7AVVJWN8ABiSj11hWdzrJy02fAGMcE+iNUdOpIVScxpUA8AKAe8E/EuPTuwU2K1ZQ==}
     engines: {node: '>=22.22.0'}
 
-  '@sfxcode/nuxt-mongocamp-server@2.5.0':
-    resolution: {integrity: sha512-QIFqIHrYcyUkxkAYMx2Ho1tikXM2Yunc77o7JYODtr7FtbvbQ4wjwKtVkjkwBPqDWqZB8fph+l1BAkUJF/i2Lg==}
+  '@sfxcode/nuxt-mongocamp-server@2.6.0':
+    resolution: {integrity: sha512-Tjf3dkO+HiWSbqQ845p9vhnFoQhEcUFlCauoXMY/cm1TNYof8ZdXwITjKJZoYBOL8p8+AMa/ULQJyMkMkgclqQ==}
     engines: {node: '>=22.22.0'}
     peerDependencies:
       nitro: '>=3.0.261103-rc'
       nuxt: '>=4.7.0'
 
-  '@sfxcode/nuxt-ui-formkit@1.5.0':
-    resolution: {integrity: sha512-hROIxURi/j/W+5CPsQO9zVO/WMBc2kwLjQNVaHsJmNPfyK58NOFYAAPUujaBsMifRbxdv0rfQijaE4LpDNpg8Q==}
+  '@sfxcode/nuxt-ui-formkit@1.6.0':
+    resolution: {integrity: sha512-+ME7EHLRLZgiDtbq8INWDA7DaIsgETKXSB7g5wzJq9l7ELhNg4M1IS58QP6C47AnEjwbNaOGLkf/rQsRwdftsQ==}
 
   '@shikijs/core@4.6.0':
     resolution: {integrity: sha512-bfd4OKgvoyXYiYmMRuleA656P4V7M/Du9lcTl38Ngm6KszMj7bq4J1IGZwSYR4c95Tv5UQALtYNWUwaI9UT3xw==}
@@ -4423,6 +4250,10 @@ packages:
     resolution: {integrity: sha512-Do6BB2xzlcc/odFg+XEYyneAx4T/WfywO71yw9ePS2tVfRsf7JVR4mUeELadIeHzixkzbG5DpluiEFPi2WGfYQ==}
     engines: {node: '>=10.13.0'}
 
+  enhanced-resolve@5.27.1:
+    resolution: {integrity: sha512-QnT3ioXm47iCbUZ4yz+I04XStINU9hslvd0XuifFqp9VjkEP3tOAhmhfbRCn4W5uFlpP76XqzFh4eQ8wRGRWMQ==}
+    engines: {node: '>=10.13.0'}
+
   entities@4.5.0:
     resolution: {integrity: sha512-V0hjH4dGPh9Ao5p0MoRY6BVqtwCjhz6vI5LT8AJ55H+4g9/4vbHx1I54fS0XuclLhDHArPQCiMjDxjaL8fPxhw==}
     engines: {node: '>=0.12'}
@@ -5305,8 +5136,13 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
-  magic-regexp@0.11.2:
-    resolution: {integrity: sha512-s4i7mq2jJnkB5J1HDX67GmdRoWrgo8tE0cL91bKO+HaquxyR5TiqkjVfLhgS2PXretsN/Gv9kSnRBgQxrLO/Qw==}
+  magic-regexp@0.11.3:
+    resolution: {integrity: sha512-TH4TARp4mhXXG54LyDZjxeDQhSD7/j4pyL4ES5GSqpWvr+2MTrqcSg1Io5+LN3uOIyQgZKIGAsgMASbBIrR2SQ==}
+    peerDependencies:
+      '@babel/parser': ^7.28.0
+    peerDependenciesMeta:
+      '@babel/parser':
+        optional: true
 
   magic-string-ast@1.0.3:
     resolution: {integrity: sha512-CvkkH1i81zl7mmb94DsRiFeG9V2fR2JeuK8yDgS8oiZSFa++wWLEgZ5ufEOyLHbvSbD1gTRKv9NdX69Rnvr9JA==}
@@ -5401,6 +5237,10 @@ packages:
   minimatch@10.2.6:
     resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
     engines: {node: 18 || 20 || >=22}
+
+  minimatch@11.0.10:
+    resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
+    engines: {node: 20 || >=22}
 
   minimatch@11.0.9:
     resolution: {integrity: sha512-KCFkfyjqerNlSstjlhIGNXIKZGA/6O4V4RlhZ+Dsr621SPPw0mzlypE9D9ZOoPiVefHID+j7/XuMMlqfD/F60Q==}
@@ -5652,8 +5492,10 @@ packages:
   nth-check@2.1.1:
     resolution: {integrity: sha512-lqjrjmaOoAnWfMmBPL+XNnynZh2+swxiX3WUE0s4yEHI6m+AwrK2UZOimIRl3X/4QctVqS8AiZjFqyOGrMXb/w==}
 
-  nuxt-define@1.0.0:
-    resolution: {integrity: sha512-CYZ2WjU+KCyCDVzjYUM4eEpMF0rkPmkpiFrybTqqQCRpUbPt2h3snswWIpFPXTi+osRCY6Og0W/XLAQgDL4FfQ==}
+  nuxt-define@1.0.1:
+    resolution: {integrity: sha512-Hrp3igc3WIxTdTYhnPhXaDsbQlrhSmbsiCqpl/NQmyuq8QPi2WyDlWn8T3UXfZmS8897Qt2vVN5FnKkF5XE3Pw==}
+    peerDependencies:
+      '@nuxt/kit': ^3.14.0 || ^4.0.0 || ^5.0.0-0
 
   nuxt@4.7.1:
     resolution: {integrity: sha512-VcXdf665AufKXfoNY3wnomAqi764KHL5zMYkTyeBLgrjI6tTW7mKfbiBsDuqg8wIrS51H4jkQnQzddtNzhWuYA==}
@@ -5777,9 +5619,6 @@ packages:
 
   package-manager-detector@1.10.0:
     resolution: {integrity: sha512-FlC7wr4YYRfVyk1E3u3qwi7Vh6qVvPowYkHQSDEoSKCN0o0F7w0TzNfJSBb/1rwEQbU3c96Exx/2vMYiCIx+wQ==}
-
-  package-manager-detector@1.9.0:
-    resolution: {integrity: sha512-zAMfbta9nPA8AKkA4WdmNAT8R8s6Dk0/xwPsqNnRidMFcLo1YkLuPDTgs2f64XdzS8vbLNnoJ+uUIkgbz7oRHA==}
 
   parse-imports-exports@0.2.4:
     resolution: {integrity: sha512-4s6vd6dx1AotCx/RCI2m7t7GCh5bDRUtGNvRfHSP2wbBQdMi67pPe7mtzmgwcaQ8VKK/6IB7Glfyu3qdZJPybQ==}
@@ -6266,11 +6105,6 @@ packages:
       rollup:
         optional: true
 
-  rollup@4.68.9:
-    resolution: {integrity: sha512-cv6sHP984hH1Wo4m1yBwyYOTtOVczamnB4KapDqQHCJZLVsMNDsEEP3/+6mHkt7NIAeVGPoE+fFKXRBL5dIjHg==}
-    engines: {node: '>=18.0.0', npm: '>=8.0.0'}
-    hasBin: true
-
   rollup@4.69.1:
     resolution: {integrity: sha512-vWe2JWir6FmmYA78Af6xZABpkYGvuKcgy6gZuOxa7PXNayPQ/lJqkqUgeiZelX8q2Djgu5XKP0qk77y0WXn2JQ==}
     engines: {node: '>=18.0.0', npm: '>=8.0.0'}
@@ -6383,10 +6217,6 @@ packages:
   smob@1.6.2:
     resolution: {integrity: sha512-RQsvleCbF8cVHEv+xuDGaA4pOizFqJ0GgjtMSRo6oP8pnN7WsigHgVGey6aILRBKv4W2YOMHLqbKdnB6hpB9fw==}
     engines: {node: '>=20.0.0'}
-
-  source-map-js@1.2.4:
-    resolution: {integrity: sha512-J7ZjMvHd9O1fcT/5V09QWaaSl2BbWx3F6O08spde82Namf9UB0GxRVIPiNbVsdKkoizHiSpTodo3vp2bAy91MA==}
-    engines: {node: '>=6.0.0'}
 
   source-map-js@1.3.0:
     resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
@@ -6513,8 +6343,8 @@ packages:
     resolution: {integrity: sha512-yEFYrVhod+hdNyx7g5Bnkkb0G6si8HJurOoOEgC8B/O0uXLHlaey/65KRv6cuWBNhBgHKAROVpc7QyYqE5gFng==}
     engines: {node: '>=20'}
 
-  tailwind-merge@3.7.1:
-    resolution: {integrity: sha512-v7y4BV4FUlO8exj/4M5UXKeoowDiuugVUg3tkMNIyOUCOHy5xp8+5aWQeXCtZ2491sUV1YPsVeM9EveZ6/xuZQ==}
+  tailwind-merge@3.7.2:
+    resolution: {integrity: sha512-iChEpEKqfjoBSXyv5GskXgJ6KaXqRyeOTpnP2U+Kjj2JPEAp2w5VKaHtV2VziHdOvFJXnEpV0rTh/uMsZxBAgg==}
 
   tailwind-variants@3.2.2:
     resolution: {integrity: sha512-Mi4kHeMTLvKlM98XPnK+7HoBPmf4gygdFmqQPaDivc3DpYS6aIY6KiG/PgThrGvii5YZJqRsPz0aPyhoFzmZgg==}
@@ -6531,6 +6361,10 @@ packages:
 
   tapable@2.3.3:
     resolution: {integrity: sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A==}
+    engines: {node: '>=6'}
+
+  tapable@2.3.4:
+    resolution: {integrity: sha512-NHFiWnAbMJxNNpBwiO7jJVGDuqMxT9/oV8v57RR+fgBQShkJil5inGD8/xWy0hjLyHQyX1tu27QANhlz3KBqCg==}
     engines: {node: '>=6'}
 
   tar-stream@3.2.2:
@@ -8020,7 +7854,7 @@ snapshots:
     dependencies:
       '@eslint/object-schema': 3.0.5
       debug: 4.4.3(supports-color@10.2.2)
-      minimatch: 11.0.9
+      minimatch: 11.0.10
     transitivePeerDependencies:
       - supports-color
 
@@ -8391,7 +8225,7 @@ snapshots:
       get-port-please: 3.2.0
       my-bad: 1.3.1(vite@8.4.0)
       obug: 3.0.0
-      package-manager-detector: 1.9.0
+      package-manager-detector: 1.10.0
       pathe: 2.0.3
       perfect-debounce: 2.1.0
       pkg-types: 2.4.0
@@ -8558,7 +8392,7 @@ snapshots:
       - supports-color
       - typescript
 
-  '@nuxt/fonts@1.2.2(@devframes/agentic@1.4.0(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0)(ocache@0.3.2))(@nuxt/schema@4.7.1)(cac@7.1.1)(confbox@0.3.2)(db0@0.3.4)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(lightningcss@1.33.0)(magic-string@1.4.5)(mlly@1.8.2)(ocache@0.3.2)(oxc-parser@0.160.0)(postcss@8.5.34)(rolldown@1.3.4)(rollup@4.69.1)(srvx@1.0.8)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))':
+  '@nuxt/fonts@1.2.2(@babel/parser@7.29.15)(@devframes/agentic@1.4.0(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0)(ocache@0.3.2))(@nuxt/schema@4.7.1)(cac@7.1.1)(confbox@0.3.2)(db0@0.3.4)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(lightningcss@1.33.0)(magic-string@1.4.5)(mlly@1.8.2)(ocache@0.3.2)(oxc-parser@0.160.0)(postcss@8.5.34)(rolldown@1.3.4)(rollup@4.69.1)(srvx@1.0.8)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))':
     dependencies:
       '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))
       defu: 6.1.7
@@ -8566,7 +8400,7 @@ snapshots:
       exsolve: 1.2.0
       fontless: 1.4.0(devframe@1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(ocache@0.3.2)(srvx@1.0.8))(esbuild@0.28.2)(jiti@2.7.0)(lightningcss@1.33.0)(postcss@8.5.34)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
       h3: 1.15.11
-      magic-regexp: 0.11.2(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
+      magic-regexp: 0.11.3(@babel/parser@7.29.15)(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
       nypm: 0.6.12
       ofetch: 1.5.1
       pathe: 2.0.3
@@ -8585,6 +8419,7 @@ snapshots:
       - '@azure/identity'
       - '@azure/keyvault-secrets'
       - '@azure/storage-blob'
+      - '@babel/parser'
       - '@capacitor/preferences'
       - '@deno/kv'
       - '@devframes/agentic'
@@ -8654,40 +8489,6 @@ snapshots:
       - vite
       - vue
 
-  '@nuxt/kit@4.7.0(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))':
-    dependencies:
-      consola: 3.4.2
-      defu: 6.1.7
-      destr: 2.0.5
-      errx: 0.2.2
-      exsolve: 1.2.0
-      ignore: 7.0.17
-      klona: 2.0.6
-      microdiff: 1.6.0
-      nostics: 1.4.0
-      package-manager-detector: 1.9.0
-      pathe: 2.0.3
-      rc9: 3.1.0
-      rou3: 1.0.0
-      scule: 1.3.0
-      std-env: 4.3.0
-      tinyexec: 1.4.0
-      tinyglobby: 0.2.17
-      unctx: 3.0.1(magic-string@1.4.5)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))
-      verkit: 0.5.0
-    optionalDependencies:
-      '@nuxt/schema': 4.7.1
-      confbox: 0.3.2
-      dotenv: 17.4.2
-      giget: 3.3.1
-      jiti: 2.7.0
-      mlly: 1.8.2
-      oxc-parser: 0.160.0
-      rolldown: 1.3.4
-    transitivePeerDependencies:
-      - magic-string
-      - unplugin
-
   '@nuxt/kit@4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))':
     dependencies:
       consola: 3.4.2
@@ -8723,7 +8524,7 @@ snapshots:
       - magic-string
       - unplugin
 
-  '@nuxt/module-builder@1.0.4(@nuxt/cli@4.1.1(@nuxt/schema@4.7.1)(jiti@2.7.0)(oxc-parser@0.160.0)(rolldown@1.3.4)(vite@8.4.0))(@volar/typescript@2.4.30(typescript@6.0.3))(@vue/compiler-core@3.5.46)(@vue/language-core@3.3.14)(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(typescript@6.0.3)(vite@8.4.0)(vue-tsc@3.3.14(typescript@6.0.3))(vue@3.5.46(typescript@6.0.3))(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))':
+  '@nuxt/module-builder@1.0.4(@babel/parser@7.29.15)(@nuxt/cli@4.1.1(@nuxt/schema@4.7.1)(jiti@2.7.0)(oxc-parser@0.160.0)(rolldown@1.3.4)(vite@8.4.0))(@volar/typescript@2.4.30(typescript@6.0.3))(@vue/compiler-core@3.5.46)(@vue/language-core@3.3.14)(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(typescript@6.0.3)(vite@8.4.0)(vue-tsc@3.3.14(typescript@6.0.3))(vue@3.5.46(typescript@6.0.3))(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))':
     dependencies:
       '@nuxt/cli': 4.1.1(@nuxt/schema@4.7.1)(jiti@2.7.0)(oxc-parser@0.160.0)(rolldown@1.3.4)(vite@8.4.0)
       citty: 0.2.2
@@ -8731,7 +8532,7 @@ snapshots:
       defu: 6.1.7
       get-tsconfig: 4.14.3
       jiti: 2.7.0
-      magic-regexp: 0.11.2(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
+      magic-regexp: 0.11.3(@babel/parser@7.29.15)(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
       mkdist: 2.4.1(typescript@6.0.3)(vue-sfc-transformer@0.3.6(@volar/typescript@2.4.30(typescript@6.0.3))(@vue/compiler-core@3.5.46)(@vue/language-core@3.3.14)(esbuild@0.28.2)(rolldown@1.3.4)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(vue-tsc@3.3.14(typescript@6.0.3))(vue@3.5.46(typescript@6.0.3))
       mlly: 1.8.2
       pathe: 2.0.3
@@ -8740,6 +8541,7 @@ snapshots:
       unbuild: 3.6.1(typescript@6.0.3)(vue-sfc-transformer@0.3.6(@volar/typescript@2.4.30(typescript@6.0.3))(@vue/compiler-core@3.5.46)(@vue/language-core@3.3.14)(esbuild@0.28.2)(rolldown@1.3.4)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(vue-tsc@3.3.14(typescript@6.0.3))(vue@3.5.46(typescript@6.0.3))
       vue-sfc-transformer: 0.3.6(@volar/typescript@2.4.30(typescript@6.0.3))(@vue/compiler-core@3.5.46)(@vue/language-core@3.3.14)(esbuild@0.28.2)(rolldown@1.3.4)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))
     transitivePeerDependencies:
+      - '@babel/parser'
       - '@farmfe/core'
       - '@rsbuild/core'
       - '@rspack/core'
@@ -8985,11 +8787,11 @@ snapshots:
       - vite
       - webpack
 
-  '@nuxt/ui@4.13.1(147daeca4d5091be0be1d07004a44201)':
+  '@nuxt/ui@4.13.1(f2fab3635889f6dade286fbca164095a)':
     dependencies:
       '@floating-ui/dom': 1.8.0
       '@iconify/vue': 5.0.5(vue@3.5.46(typescript@6.0.3))
-      '@nuxt/fonts': 1.2.2(@devframes/agentic@1.4.0(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0)(ocache@0.3.2))(@nuxt/schema@4.7.1)(cac@7.1.1)(confbox@0.3.2)(db0@0.3.4)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(lightningcss@1.33.0)(magic-string@1.4.5)(mlly@1.8.2)(ocache@0.3.2)(oxc-parser@0.160.0)(postcss@8.5.34)(rolldown@1.3.4)(rollup@4.69.1)(srvx@1.0.8)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
+      '@nuxt/fonts': 1.2.2(@babel/parser@7.29.15)(@devframes/agentic@1.4.0(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0)(ocache@0.3.2))(@nuxt/schema@4.7.1)(cac@7.1.1)(confbox@0.3.2)(db0@0.3.4)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(lightningcss@1.33.0)(magic-string@1.4.5)(mlly@1.8.2)(ocache@0.3.2)(oxc-parser@0.160.0)(postcss@8.5.34)(rolldown@1.3.4)(rollup@4.69.1)(srvx@1.0.8)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
       '@nuxt/icon': 2.6.4(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(nitro@3.0.261103-rc)(nitropack@2.14.0(@parcel/watcher@2.5.6)(acorn@8.19.0)(bare-buffer@3.7.4)(ioredis@5.11.1(supports-color@10.2.2))(oxc-parser@0.160.0)(rolldown@1.3.4)(srvx@1.0.8)(supports-color@10.2.2)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))(vite@8.4.0)(vue@3.5.46(typescript@6.0.3))
       '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))
       '@nuxt/schema': 4.7.1
@@ -9040,8 +8842,8 @@ snapshots:
       pathe: 2.0.3
       reka-ui: 2.11.0(vue@3.5.46(typescript@6.0.3))
       scule: 1.3.0
-      tailwind-merge: 3.7.1
-      tailwind-variants: 3.2.2(tailwind-merge@3.7.1)(tailwindcss@4.3.5)
+      tailwind-merge: 3.7.2
+      tailwind-variants: 3.2.2(tailwind-merge@3.7.2)(tailwindcss@4.3.5)
       tailwindcss: 4.3.5
       tinyglobby: 0.2.17
       typescript: 6.0.3
@@ -9065,6 +8867,7 @@ snapshots:
       - '@azure/identity'
       - '@azure/keyvault-secrets'
       - '@azure/storage-blob'
+      - '@babel/parser'
       - '@capacitor/preferences'
       - '@deno/kv'
       - '@devframes/agentic'
@@ -9266,7 +9069,7 @@ snapshots:
       knitwork: 1.3.0
       magic-string: 1.4.5
       mlly: 1.8.2
-      nuxt-define: 1.0.0
+      nuxt-define: 1.0.1(@nuxt/kit@4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))))
       oxc-parser: 0.160.0
       oxc-transform: 0.160.0
       oxc-walker: 1.1.1(@oxc-project/types@0.160.0)(oxc-parser@0.160.0)(rolldown@1.3.4)
@@ -9631,9 +9434,9 @@ snapshots:
     optionalDependencies:
       rollup: 4.69.1
 
-  '@rollup/plugin-alias@6.0.1(rollup@4.68.9)':
+  '@rollup/plugin-alias@6.0.1(rollup@4.69.1)':
     optionalDependencies:
-      rollup: 4.68.9
+      rollup: 4.69.1
 
   '@rollup/plugin-commonjs@28.0.9(rollup@4.69.1)':
     dependencies:
@@ -9647,9 +9450,9 @@ snapshots:
     optionalDependencies:
       rollup: 4.69.1
 
-  '@rollup/plugin-commonjs@29.0.3(rollup@4.68.9)':
+  '@rollup/plugin-commonjs@29.0.3(rollup@4.69.1)':
     dependencies:
-      '@rollup/pluginutils': 5.5.1(rollup@4.68.9)
+      '@rollup/pluginutils': 5.5.1(rollup@4.69.1)
       commondir: 1.0.1
       estree-walker: 2.0.2
       fdir: 6.5.0(picomatch@4.0.7)
@@ -9657,37 +9460,21 @@ snapshots:
       magic-string: 0.30.21
       picomatch: 4.0.7
     optionalDependencies:
-      rollup: 4.68.9
+      rollup: 4.69.1
 
-  '@rollup/plugin-inject@5.0.5(rollup@4.68.9)':
+  '@rollup/plugin-inject@5.0.5(rollup@4.69.1)':
     dependencies:
-      '@rollup/pluginutils': 5.5.1(rollup@4.68.9)
+      '@rollup/pluginutils': 5.5.1(rollup@4.69.1)
       estree-walker: 2.0.2
       magic-string: 0.30.21
     optionalDependencies:
-      rollup: 4.68.9
-
-  '@rollup/plugin-json@6.1.0(rollup@4.68.9)':
-    dependencies:
-      '@rollup/pluginutils': 5.5.1(rollup@4.68.9)
-    optionalDependencies:
-      rollup: 4.68.9
+      rollup: 4.69.1
 
   '@rollup/plugin-json@6.1.0(rollup@4.69.1)':
     dependencies:
       '@rollup/pluginutils': 5.5.1(rollup@4.69.1)
     optionalDependencies:
       rollup: 4.69.1
-
-  '@rollup/plugin-node-resolve@16.0.3(rollup@4.68.9)':
-    dependencies:
-      '@rollup/pluginutils': 5.5.1(rollup@4.68.9)
-      '@types/resolve': 1.20.2
-      deepmerge: 4.3.1
-      is-module: 1.0.0
-      resolve: 1.22.13
-    optionalDependencies:
-      rollup: 4.68.9
 
   '@rollup/plugin-node-resolve@16.0.3(rollup@4.69.1)':
     dependencies:
@@ -9699,13 +9486,6 @@ snapshots:
     optionalDependencies:
       rollup: 4.69.1
 
-  '@rollup/plugin-replace@6.0.3(rollup@4.68.9)':
-    dependencies:
-      '@rollup/pluginutils': 5.5.1(rollup@4.68.9)
-      magic-string: 0.30.21
-    optionalDependencies:
-      rollup: 4.68.9
-
   '@rollup/plugin-replace@6.0.3(rollup@4.69.1)':
     dependencies:
       '@rollup/pluginutils': 5.5.1(rollup@4.69.1)
@@ -9713,13 +9493,13 @@ snapshots:
     optionalDependencies:
       rollup: 4.69.1
 
-  '@rollup/plugin-terser@1.0.2(rollup@4.68.9)':
+  '@rollup/plugin-terser@1.0.2(rollup@4.69.1)':
     dependencies:
       serialize-javascript: 7.1.2
       smob: 1.6.2
       terser: 5.51.4
     optionalDependencies:
-      rollup: 4.68.9
+      rollup: 4.69.1
 
   '@rollup/plugin-yaml@4.1.2(rollup@4.69.1)':
     dependencies:
@@ -9729,14 +9509,6 @@ snapshots:
     optionalDependencies:
       rollup: 4.69.1
 
-  '@rollup/pluginutils@5.5.1(rollup@4.68.9)':
-    dependencies:
-      '@types/estree': 1.0.11
-      estree-walker: 2.0.2
-      picomatch: 4.0.7
-    optionalDependencies:
-      rollup: 4.68.9
-
   '@rollup/pluginutils@5.5.1(rollup@4.69.1)':
     dependencies:
       '@types/estree': 1.0.11
@@ -9745,163 +9517,85 @@ snapshots:
     optionalDependencies:
       rollup: 4.69.1
 
-  '@rollup/rollup-android-arm-eabi@4.68.9':
-    optional: true
-
   '@rollup/rollup-android-arm-eabi@4.69.1':
-    optional: true
-
-  '@rollup/rollup-android-arm64@4.68.9':
     optional: true
 
   '@rollup/rollup-android-arm64@4.69.1':
     optional: true
 
-  '@rollup/rollup-android-x64@4.68.9':
-    optional: true
-
   '@rollup/rollup-android-x64@4.69.1':
-    optional: true
-
-  '@rollup/rollup-darwin-arm64@4.68.9':
     optional: true
 
   '@rollup/rollup-darwin-arm64@4.69.1':
     optional: true
 
-  '@rollup/rollup-darwin-x64@4.68.9':
-    optional: true
-
   '@rollup/rollup-darwin-x64@4.69.1':
-    optional: true
-
-  '@rollup/rollup-freebsd-arm64@4.68.9':
     optional: true
 
   '@rollup/rollup-freebsd-arm64@4.69.1':
     optional: true
 
-  '@rollup/rollup-freebsd-x64@4.68.9':
-    optional: true
-
   '@rollup/rollup-freebsd-x64@4.69.1':
-    optional: true
-
-  '@rollup/rollup-linux-arm-gnueabihf@4.68.9':
     optional: true
 
   '@rollup/rollup-linux-arm-gnueabihf@4.69.1':
     optional: true
 
-  '@rollup/rollup-linux-arm-musleabihf@4.68.9':
-    optional: true
-
   '@rollup/rollup-linux-arm-musleabihf@4.69.1':
-    optional: true
-
-  '@rollup/rollup-linux-arm64-gnu@4.68.9':
     optional: true
 
   '@rollup/rollup-linux-arm64-gnu@4.69.1':
     optional: true
 
-  '@rollup/rollup-linux-arm64-musl@4.68.9':
-    optional: true
-
   '@rollup/rollup-linux-arm64-musl@4.69.1':
-    optional: true
-
-  '@rollup/rollup-linux-loong64-gnu@4.68.9':
     optional: true
 
   '@rollup/rollup-linux-loong64-gnu@4.69.1':
     optional: true
 
-  '@rollup/rollup-linux-loong64-musl@4.68.9':
-    optional: true
-
   '@rollup/rollup-linux-loong64-musl@4.69.1':
-    optional: true
-
-  '@rollup/rollup-linux-ppc64-gnu@4.68.9':
     optional: true
 
   '@rollup/rollup-linux-ppc64-gnu@4.69.1':
     optional: true
 
-  '@rollup/rollup-linux-ppc64-musl@4.68.9':
-    optional: true
-
   '@rollup/rollup-linux-ppc64-musl@4.69.1':
-    optional: true
-
-  '@rollup/rollup-linux-riscv64-gnu@4.68.9':
     optional: true
 
   '@rollup/rollup-linux-riscv64-gnu@4.69.1':
     optional: true
 
-  '@rollup/rollup-linux-riscv64-musl@4.68.9':
-    optional: true
-
   '@rollup/rollup-linux-riscv64-musl@4.69.1':
-    optional: true
-
-  '@rollup/rollup-linux-s390x-gnu@4.68.9':
     optional: true
 
   '@rollup/rollup-linux-s390x-gnu@4.69.1':
     optional: true
 
-  '@rollup/rollup-linux-x64-gnu@4.68.9':
-    optional: true
-
   '@rollup/rollup-linux-x64-gnu@4.69.1':
-    optional: true
-
-  '@rollup/rollup-linux-x64-musl@4.68.9':
     optional: true
 
   '@rollup/rollup-linux-x64-musl@4.69.1':
     optional: true
 
-  '@rollup/rollup-openbsd-x64@4.68.9':
-    optional: true
-
   '@rollup/rollup-openbsd-x64@4.69.1':
-    optional: true
-
-  '@rollup/rollup-openharmony-arm64@4.68.9':
     optional: true
 
   '@rollup/rollup-openharmony-arm64@4.69.1':
     optional: true
 
-  '@rollup/rollup-win32-arm64-msvc@4.68.9':
-    optional: true
-
   '@rollup/rollup-win32-arm64-msvc@4.69.1':
-    optional: true
-
-  '@rollup/rollup-win32-ia32-msvc@4.68.9':
     optional: true
 
   '@rollup/rollup-win32-ia32-msvc@4.69.1':
     optional: true
 
-  '@rollup/rollup-win32-x64-gnu@4.68.9':
-    optional: true
-
   '@rollup/rollup-win32-x64-gnu@4.69.1':
-    optional: true
-
-  '@rollup/rollup-win32-x64-msvc@4.68.9':
     optional: true
 
   '@rollup/rollup-win32-x64-msvc@4.69.1':
     optional: true
 
-  '@sfxcode/mongocamp-server-core@2.5.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)':
+  '@sfxcode/mongocamp-server-core@2.6.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)':
     dependencies:
       '@prometheus-io/client': 0.16.1
       '@standard-schema/spec': 1.1.0
@@ -9923,10 +9617,10 @@ snapshots:
       - snappy
       - socks
 
-  '@sfxcode/nuxt-mongocamp-server@2.5.0(@nuxt/schema@4.7.1)(confbox@0.3.2)(crossws@0.4.17(srvx@1.0.8))(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(nitro@3.0.261103-rc)(nuxt@4.7.1(858d3ed7fa8f50c115a9afea914ca5ed))(ocache@0.3.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))':
+  '@sfxcode/nuxt-mongocamp-server@2.6.0(@nuxt/schema@4.7.1)(confbox@0.3.2)(crossws@0.4.17(srvx@1.0.8))(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(nitro@3.0.261103-rc)(nuxt@4.7.1(858d3ed7fa8f50c115a9afea914ca5ed))(ocache@0.3.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))':
     dependencies:
       '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))
-      '@sfxcode/mongocamp-server-core': 2.5.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
+      '@sfxcode/mongocamp-server-core': 2.6.0(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
       bson: 7.3.4
       consola: 3.4.2
       defu: 6.1.7
@@ -9953,12 +9647,12 @@ snapshots:
       - socks
       - unplugin
 
-  '@sfxcode/nuxt-ui-formkit@1.5.0(883ad64b26d0e12f4e7626f66a655440)':
+  '@sfxcode/nuxt-ui-formkit@1.6.0(1c586114002c58ea09fa247572a401b8)':
     dependencies:
       '@formkit/addons': 2.10.0
       '@formkit/auto-animate': 0.10.3
       '@formkit/nuxt': 2.10.0(@nuxt/kit@4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))))(esbuild@0.28.2)(rollup@4.69.1)(vite@8.4.0)(vue@3.5.46(typescript@6.0.3))(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
-      '@nuxt/ui': 4.13.1(147daeca4d5091be0be1d07004a44201)
+      '@nuxt/ui': 4.13.1(f2fab3635889f6dade286fbca164095a)
       '@standard-schema/spec': 1.1.0
       '@vue/compiler-dom': 3.5.46
     transitivePeerDependencies:
@@ -9968,6 +9662,7 @@ snapshots:
       - '@azure/identity'
       - '@azure/keyvault-secrets'
       - '@azure/storage-blob'
+      - '@babel/parser'
       - '@capacitor/preferences'
       - '@deno/kv'
       - '@devframes/agentic'
@@ -10128,7 +9823,7 @@ snapshots:
   '@tailwindcss/node@4.3.5':
     dependencies:
       '@jridgewell/remapping': 2.3.5
-      enhanced-resolve: 5.27.0
+      enhanced-resolve: 5.27.1
       jiti: 2.7.0
       lightningcss: 1.33.0
       magic-string: 1.4.5
@@ -10752,7 +10447,7 @@ snapshots:
 
   '@unocss/nuxt@66.12.0(@devframes/agentic@1.4.0(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0)(ocache@0.3.2))(@nuxt/schema@4.7.1)(@oxc-project/types@0.160.0)(cac@7.1.1)(confbox@0.3.2)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(ocache@0.3.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(rollup@4.69.1)(srvx@1.0.8)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))':
     dependencies:
-      '@nuxt/kit': 4.7.0(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))
+      '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))
       '@unocss/config': 66.12.0
       '@unocss/core': 66.12.0
       '@unocss/preset-attributify': 66.12.0
@@ -11006,10 +10701,10 @@ snapshots:
   '@unrs/resolver-binding-win32-x64-msvc@1.13.0':
     optional: true
 
-  '@vercel/nft@1.11.15(rollup@4.68.9)(supports-color@10.2.2)':
+  '@vercel/nft@1.11.15(rollup@4.69.1)(supports-color@10.2.2)':
     dependencies:
       '@mapbox/node-pre-gyp': 2.0.3(supports-color@10.2.2)
-      '@rollup/pluginutils': 5.5.1(rollup@4.68.9)
+      '@rollup/pluginutils': 5.5.1(rollup@4.69.1)
       acorn: 8.19.0
       acorn-import-attributes: 1.9.5(acorn@8.19.0)
       async-sema: 3.1.1
@@ -11032,7 +10727,7 @@ snapshots:
       devframe: 1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(ocache@0.3.2)(srvx@1.0.8)
       local-pkg: 1.2.1
       nostics: 1.4.0
-      package-manager-detector: 1.9.0
+      package-manager-detector: 1.10.0
       vite: 8.4.0(@types/node@26.6.11)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@devframes/agentic'
@@ -11182,7 +10877,7 @@ snapshots:
       '@vue/shared': 3.5.46
       entities: 7.0.1
       estree-walker: 2.0.2
-      source-map-js: 1.2.4
+      source-map-js: 1.3.0
 
   '@vue/compiler-dom@3.5.46':
     dependencies:
@@ -11199,7 +10894,7 @@ snapshots:
       estree-walker: 2.0.2
       magic-string: 0.30.21
       postcss: 8.5.34
-      source-map-js: 1.2.4
+      source-map-js: 1.3.0
 
   '@vue/compiler-ssr@3.5.46':
     dependencies:
@@ -11815,12 +11510,12 @@ snapshots:
   css-tree@2.2.1:
     dependencies:
       mdn-data: 2.0.28
-      source-map-js: 1.2.4
+      source-map-js: 1.3.0
 
   css-tree@3.2.1:
     dependencies:
       mdn-data: 2.27.1
-      source-map-js: 1.2.4
+      source-map-js: 1.3.0
 
   css-what@7.0.0: {}
 
@@ -12144,6 +11839,11 @@ snapshots:
       graceful-fs: 4.2.12
       tapable: 2.3.3
 
+  enhanced-resolve@5.27.1:
+    dependencies:
+      graceful-fs: 4.2.12
+      tapable: 2.3.4
+
   entities@4.5.0: {}
 
   entities@7.0.1: {}
@@ -12268,7 +11968,7 @@ snapshots:
       eslint: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
       eslint-import-context: 0.1.9(unrs-resolver@1.13.0)
       is-glob: 4.0.3
-      minimatch: 11.0.9
+      minimatch: 11.0.10
       semver: 7.8.6
       stable-hash-x: 0.2.0
       unrs-resolver: 1.13.0
@@ -12398,7 +12098,7 @@ snapshots:
       imurmurhash: 0.1.4
       is-glob: 4.0.3
       json-stable-stringify-without-jsonify: 1.0.1
-      minimatch: 11.0.9
+      minimatch: 11.0.10
       natural-compare: 1.4.0
       optionator: 0.9.4
     optionalDependencies:
@@ -13085,12 +12785,14 @@ snapshots:
     dependencies:
       yallist: 3.1.1
 
-  magic-regexp@0.11.2(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)):
+  magic-regexp@0.11.3(@babel/parser@7.29.15)(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)):
     dependencies:
       magic-string: 1.4.5
       regexp-tree: 0.1.27
       type-level-regexp: 0.1.17
       unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
+    optionalDependencies:
+      '@babel/parser': 7.29.15
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rsbuild/core'
@@ -13119,7 +12821,7 @@ snapshots:
     dependencies:
       '@babel/parser': 7.29.15
       '@babel/types': 7.29.15
-      source-map-js: 1.2.4
+      source-map-js: 1.3.0
 
   make-asynchronous@1.1.0:
     dependencies:
@@ -13195,6 +12897,11 @@ snapshots:
 
   minimatch@10.2.6:
     dependencies:
+      brace-expansion: 5.1.2
+
+  minimatch@11.0.10:
+    dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.1.2
 
   minimatch@11.0.9:
@@ -13328,14 +13035,14 @@ snapshots:
   nitropack@2.14.0(@parcel/watcher@2.5.6)(acorn@8.19.0)(bare-buffer@3.7.4)(ioredis@5.11.1(supports-color@10.2.2))(oxc-parser@0.160.0)(rolldown@1.3.4)(srvx@1.0.8)(supports-color@10.2.2)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)):
     dependencies:
       '@cloudflare/kv-asset-handler': 0.4.2
-      '@rollup/plugin-alias': 6.0.1(rollup@4.68.9)
-      '@rollup/plugin-commonjs': 29.0.3(rollup@4.68.9)
-      '@rollup/plugin-inject': 5.0.5(rollup@4.68.9)
-      '@rollup/plugin-json': 6.1.0(rollup@4.68.9)
-      '@rollup/plugin-node-resolve': 16.0.3(rollup@4.68.9)
-      '@rollup/plugin-replace': 6.0.3(rollup@4.68.9)
-      '@rollup/plugin-terser': 1.0.2(rollup@4.68.9)
-      '@vercel/nft': 1.11.15(rollup@4.68.9)(supports-color@10.2.2)
+      '@rollup/plugin-alias': 6.0.1(rollup@4.69.1)
+      '@rollup/plugin-commonjs': 29.0.3(rollup@4.69.1)
+      '@rollup/plugin-inject': 5.0.5(rollup@4.69.1)
+      '@rollup/plugin-json': 6.1.0(rollup@4.69.1)
+      '@rollup/plugin-node-resolve': 16.0.3(rollup@4.69.1)
+      '@rollup/plugin-replace': 6.0.3(rollup@4.69.1)
+      '@rollup/plugin-terser': 1.0.2(rollup@4.69.1)
+      '@vercel/nft': 1.11.15(rollup@4.69.1)(supports-color@10.2.2)
       archiver: 8.0.0(bare-buffer@3.7.4)
       c12: 3.3.4(magicast@0.5.5)
       chokidar: 5.0.0
@@ -13376,8 +13083,8 @@ snapshots:
       pkg-types: 2.4.0
       pretty-bytes: 7.2.0
       radix3: 1.1.2
-      rollup: 4.68.9
-      rollup-plugin-visualizer: 7.3.0(rolldown@1.3.4)(rollup@4.68.9)
+      rollup: 4.69.1
+      rollup-plugin-visualizer: 7.3.0(rolldown@1.3.4)(rollup@4.69.1)
       scule: 1.3.0
       semver: 7.8.6
       serve-placeholder: 2.0.2
@@ -13389,7 +13096,7 @@ snapshots:
       uncrypto: 0.1.3
       unctx: 2.5.0
       unenv: 2.0.0-rc.24
-      unimport: 7.0.3(acorn@8.19.0)(esbuild@0.28.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(rollup@4.68.9)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
+      unimport: 7.0.3(acorn@8.19.0)(esbuild@0.28.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
       unplugin-utils: 0.3.2
       unstorage: 1.17.6(db0@0.3.4)(ioredis@5.11.1(supports-color@10.2.2))
       untyped: 2.0.0
@@ -13476,7 +13183,9 @@ snapshots:
     dependencies:
       boolbase: 1.0.0
 
-  nuxt-define@1.0.0: {}
+  nuxt-define@1.0.1(@nuxt/kit@4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))):
+    dependencies:
+      '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))
 
   nuxt@4.7.1(858d3ed7fa8f50c115a9afea914ca5ed):
     dependencies:
@@ -13803,8 +13512,6 @@ snapshots:
 
   package-manager-detector@1.10.0: {}
 
-  package-manager-detector@1.9.0: {}
-
   parse-imports-exports@0.2.4:
     dependencies:
       parse-statements: 1.0.11
@@ -14042,7 +13749,7 @@ snapshots:
     dependencies:
       nanoid: 3.3.20
       picocolors: 1.1.1
-      source-map-js: 1.2.4
+      source-map-js: 1.3.0
 
   powershell-utils@0.2.1: {}
 
@@ -14285,16 +13992,6 @@ snapshots:
     optionalDependencies:
       '@babel/code-frame': 8.0.6
 
-  rollup-plugin-visualizer@7.3.0(rolldown@1.3.4)(rollup@4.68.9):
-    dependencies:
-      '@jridgewell/trace-mapping': 0.3.31
-      open: 11.0.4
-      picomatch: 4.0.7
-      yargs: 18.2.0
-    optionalDependencies:
-      rolldown: 1.3.4
-      rollup: 4.68.9
-
   rollup-plugin-visualizer@7.3.0(rolldown@1.3.4)(rollup@4.69.1):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
@@ -14304,39 +14001,6 @@ snapshots:
     optionalDependencies:
       rolldown: 1.3.4
       rollup: 4.69.1
-    optional: true
-
-  rollup@4.68.9:
-    dependencies:
-      '@types/estree': 1.0.11
-    optionalDependencies:
-      '@rollup/rollup-android-arm-eabi': 4.68.9
-      '@rollup/rollup-android-arm64': 4.68.9
-      '@rollup/rollup-android-x64': 4.68.9
-      '@rollup/rollup-darwin-arm64': 4.68.9
-      '@rollup/rollup-darwin-x64': 4.68.9
-      '@rollup/rollup-freebsd-arm64': 4.68.9
-      '@rollup/rollup-freebsd-x64': 4.68.9
-      '@rollup/rollup-linux-arm-gnueabihf': 4.68.9
-      '@rollup/rollup-linux-arm-musleabihf': 4.68.9
-      '@rollup/rollup-linux-arm64-gnu': 4.68.9
-      '@rollup/rollup-linux-arm64-musl': 4.68.9
-      '@rollup/rollup-linux-loong64-gnu': 4.68.9
-      '@rollup/rollup-linux-loong64-musl': 4.68.9
-      '@rollup/rollup-linux-ppc64-gnu': 4.68.9
-      '@rollup/rollup-linux-ppc64-musl': 4.68.9
-      '@rollup/rollup-linux-riscv64-gnu': 4.68.9
-      '@rollup/rollup-linux-riscv64-musl': 4.68.9
-      '@rollup/rollup-linux-s390x-gnu': 4.68.9
-      '@rollup/rollup-linux-x64-gnu': 4.68.9
-      '@rollup/rollup-linux-x64-musl': 4.68.9
-      '@rollup/rollup-openbsd-x64': 4.68.9
-      '@rollup/rollup-openharmony-arm64': 4.68.9
-      '@rollup/rollup-win32-arm64-msvc': 4.68.9
-      '@rollup/rollup-win32-ia32-msvc': 4.68.9
-      '@rollup/rollup-win32-x64-gnu': 4.68.9
-      '@rollup/rollup-win32-x64-msvc': 4.68.9
-      fsevents: 2.3.3
 
   rollup@4.69.1:
     dependencies:
@@ -14478,8 +14142,6 @@ snapshots:
 
   smob@1.6.2: {}
 
-  source-map-js@1.2.4: {}
-
   source-map-js@1.3.0: {}
 
   source-map-support@0.5.21:
@@ -14600,17 +14262,19 @@ snapshots:
 
   tagged-tag@1.0.0: {}
 
-  tailwind-merge@3.7.1: {}
+  tailwind-merge@3.7.2: {}
 
-  tailwind-variants@3.2.2(tailwind-merge@3.7.1)(tailwindcss@4.3.5):
+  tailwind-variants@3.2.2(tailwind-merge@3.7.2)(tailwindcss@4.3.5):
     dependencies:
       tailwindcss: 4.3.5
     optionalDependencies:
-      tailwind-merge: 3.7.1
+      tailwind-merge: 3.7.2
 
   tailwindcss@4.3.5: {}
 
   tapable@2.3.3: {}
+
+  tapable@2.3.4: {}
 
   tar-stream@3.2.2(bare-buffer@3.7.4):
     dependencies:
@@ -14856,36 +14520,6 @@ snapshots:
       - vite
       - webpack
 
-  unimport@7.0.3(acorn@8.19.0)(esbuild@0.28.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(rollup@4.68.9)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)):
-    dependencies:
-      escape-string-regexp: 5.0.0
-      estree-walker: 3.0.3
-      local-pkg: 1.2.1
-      magic-string: 1.4.5
-      mlly: 1.8.2
-      pathe: 2.0.3
-      picomatch: 4.0.7
-      pkg-types: 2.4.0
-      scule: 1.3.0
-      strip-literal: 4.0.0
-      tinyglobby: 0.2.17
-      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.9)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
-      unplugin-utils: 0.3.2
-    optionalDependencies:
-      acorn: 8.19.0
-      oxc-parser: 0.160.0
-      rolldown: 1.3.4
-    transitivePeerDependencies:
-      - '@farmfe/core'
-      - '@rsbuild/core'
-      - '@rspack/core'
-      - bun-types-no-globals
-      - esbuild
-      - rollup
-      - unloader
-      - vite
-      - webpack
-
   unimport@7.0.3(acorn@8.19.0)(esbuild@0.28.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)):
     dependencies:
       escape-string-regexp: 5.0.0
@@ -14939,10 +14573,10 @@ snapshots:
       unist-util-is: 6.0.1
       unist-util-visit-parents: 6.1.0
 
-  unocss-nuxt-ui@1.3.0(b64304b7aa5fec7fad2b3ce4d31094a1):
+  unocss-nuxt-ui@1.3.0(06b9a8ce37be7ab3cfee929c660d5d54):
     dependencies:
       '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))
-      '@nuxt/ui': 4.13.1(147daeca4d5091be0be1d07004a44201)
+      '@nuxt/ui': 4.13.1(f2fab3635889f6dade286fbca164095a)
       '@unocss/core': 66.13.0
       '@unocss/nuxt': 66.12.0(@devframes/agentic@1.4.0(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0)(ocache@0.3.2))(@nuxt/schema@4.7.1)(@oxc-project/types@0.160.0)(cac@7.1.1)(confbox@0.3.2)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(ocache@0.3.2)(oxc-parser@0.160.0)(rolldown@1.3.4)(rollup@4.69.1)(srvx@1.0.8)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)))(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
       '@unocss/preset-wind4': 66.13.0
@@ -15069,19 +14703,6 @@ snapshots:
       acorn: 8.19.0
       picomatch: 4.0.7
       webpack-virtual-modules: 0.6.2
-
-  unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.9)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)):
-    dependencies:
-      '@jridgewell/remapping': 2.3.5
-      '@rolldown/pluginutils': 1.1.1
-      picomatch: 4.0.7
-      webpack-virtual-modules: 0.6.2
-    optionalDependencies:
-      esbuild: 0.28.2
-      rolldown: 1.3.4
-      rollup: 4.68.9
-      vite: 8.4.0(@types/node@26.6.11)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)
-      webpack: 5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)
 
   unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0)(webpack@5.108.4(cssnano@9.9.0(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)):
     dependencies:
