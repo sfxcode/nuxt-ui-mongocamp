@@ -1,4 +1,4 @@
-name: deploy-docs
+name: docs
 
 on:
   push:
@@ -6,7 +6,8 @@ on:
       - main
     paths:
       - docs/**
-      - .github/workflows/deploy-docs.yml
+      - package.json # the version in the docs nav
+      - .github/workflows/docs.yml
   workflow_dispatch:
 
 permissions:
@@ -21,27 +22,21 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v6
-
+        with:
+          fetch-depth: 0 # lastUpdated needs the git history
+      - run: npm i -g --force corepack && corepack enable
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+          cache: "pnpm"
 
-      - run: npm i -g --force corepack@latest && corepack enable
+      - run: pnpm install
+      - run: pnpm docs:build
 
-      - name: Install dependencies
-        run: npx nypm@latest i
-
-      - name: Build docs
-        run: npm run docs:build
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: docs/.vitepress/dist
 
@@ -52,6 +47,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v4

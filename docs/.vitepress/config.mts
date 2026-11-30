@@ -9,8 +9,13 @@ export default defineConfig({
   description: 'A Nuxt module wrapping MongoCamp with ready-made UI components and composables',
   // Served from https://sfxcode.github.io/nuxt-ui-mongocamp/ as a GitHub Pages project site
   base: '/nuxt-ui-mongocamp/',
+  lastUpdated: true,
 
   themeConfig: {
+    editLink: {
+      pattern: 'https://github.com/sfxcode/nuxt-ui-mongocamp/edit/main/docs/:path',
+      text: 'Edit this page on GitHub',
+    },
     nav: [
       { text: 'Guide', link: '/guide/getting-started' },
       { text: 'Components', link: '/components/' },
