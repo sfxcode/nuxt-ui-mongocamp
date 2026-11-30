@@ -1,5 +1,6 @@
 import { useI18n } from '#imports'
-import { notAllowedOperator, OPERATOR_NOT_ALLOWED_CODE, readServerError } from '../utils/serverError'
+import type { ValidationIssue } from '../utils/serverError'
+import { formatIssues, notAllowedOperator, OPERATOR_NOT_ALLOWED_CODE, readServerError, VERSION_CONFLICT_CODE } from '../utils/serverError'
 
 // `notAllowed`: the server refused an operator (code 4031). `invalid`: the server rejected the request body or
 // filter (400) and said why.
@@ -8,6 +9,8 @@ export type MongocampErrorKind = 'network' | 'unauthorized' | 'forbidden' | 'not
 export interface DescribedError {
   kind: MongocampErrorKind
   message: string
+  /** Server 2.3: the refused fields of an invalid document (only from `describeServerError`, kind `invalid`). */
+  issues?: ValidationIssue[]
 }
 
 // Maps whatever a MongoCamp API call threw to something showable. The generated client throws a
@@ -52,6 +55,16 @@ export function useMongocampError() {
       return { kind: 'notAllowed', message: operator ? t('nuxtUiMongocamp.errors.notAllowedOperator', { operator }) : t('nuxtUiMongocamp.errors.notAllowed') }
     }
     if (base.kind === 'forbidden') return base
+    // server 2.3: a declared schema, a before-hook or the collection's validator refused the document — name the fields
+    if (server.issues) {
+      const { text, more } = formatIssues(server.issues)
+      const fields = more > 0 ? t('nuxtUiMongocamp.errors.invalidFieldsMore', { fields: text, more }) : text
+      return { kind: 'invalid', message: t('nuxtUiMongocamp.errors.invalidFields', { fields }), issues: server.issues }
+    }
+    // server 2.3: a versioned declared collection was changed by someone else since the document was read
+    if (server.code === VERSION_CONFLICT_CODE) {
+      return { kind: 'other', message: t('nuxtUiMongocamp.errors.versionConflict') }
+    }
     if (server.message && server.status !== undefined && server.status >= 400) {
       return { kind: server.status === 400 ? 'invalid' : server.status === 404 ? 'notFound' : 'other', message: server.message }
     }

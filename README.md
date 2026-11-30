@@ -19,7 +19,7 @@ MongoCamp server **2.0** (`mongocamp-nitro-server`, with `@sfxcode/nuxt-mongocam
 - **Auth middleware** — global route guard that protects `/secured/**` (login required) and `/admin/**` (admin role required)
 - **Ready-made components** — login form, user/role management tables, collection browser with stats and paginated data table, server version badge
 - **FormKit-powered forms** — schema-driven forms via `@sfxcode/nuxt-ui-formkit` with `nuxtUIInput`, `nuxtUISwitch`, `nuxtUIListbox`, and `nuxtUISelectMenu` inputs
-- **Composables** — `useMongocampAdmin`, `useMongocampCollection`, `useMongocampDocument`, `useMongocampSchema` auto-imported into your app
+- **Composables** — `useMongocampAdmin`, `useMongocampCollectionPaging`, `useMongocampDocument`, `useMongocampSchema` auto-imported into your app
 - **Zero extra config** — peer modules (`@nuxt/ui`, `@formkit/nuxt`, `unocss-nuxt-ui`) are declared as `moduleDependencies` and configured automatically
 
 ## Module Dependencies
@@ -176,9 +176,9 @@ const {
 } = useMongocampAdmin()
 ```
 
-### `useMongocampCollection()`
+### `useMongocampCollectionPaging()`
 
-Reactive state for paginated collection queries.
+Reactive state for paginated collection queries (named `useMongocampCollection` until 2.1 — that name now belongs to the dependency's typed collection composable).
 
 ```ts
 const {
@@ -187,7 +187,7 @@ const {
   projection, // Ref<string[] | undefined>      — field projection
   pagination, // Ref<{ pageIndex: number, pageSize: number }>
   total,      // Ref<number>                    — total document count
-} = useMongocampCollection()
+} = useMongocampCollectionPaging()
 ```
 
 ### `useMongocampDocument()`

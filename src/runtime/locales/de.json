@@ -201,7 +201,11 @@
       "presenceSummary": "Diagramm Feldhäufigkeit",
       "presenceLabel": "Anteil der Dokumente mit dem Feld (%)",
       "presenceDescription": "Die {count} Felder, die in den wenigsten Dokumenten vorkommen",
-      "loadFailedTitle": "{name} konnte nicht geladen werden"
+      "loadFailedTitle": "{name} konnte nicht geladen werden",
+      "suggestValidator": "Validator vorschlagen",
+      "validatorTitle": "Vorgeschlagener Validator für {name}",
+      "validatorFailedTitle": "Der Validator konnte nicht vorgeschlagen werden",
+      "validatorSample": "Aus {sample} von {count} Dokumenten erstellt. Auf dem Server wurde nichts geändert — als Validator der Collection oder einer deklarierten Collection verwendbar."
     },
     "collectionData": {
       "filterPlaceholder": "Zeilen filtern...",
@@ -446,7 +450,10 @@
       "loginAgain": "Erneut anmelden",
       "filterRejectedTitle": "Der Filter konnte nicht angewendet werden",
       "filterRejected": "Der Server hat die aktuelle Suche oder die Filter abgelehnt, obwohl die Collection selbst lädt. Setze sie zurück oder entferne die letzte Bedingung und versuche es erneut.",
-      "clearFilters": "Filter zurücksetzen"
+      "clearFilters": "Filter zurücksetzen",
+      "invalidFields": "Das Dokument ist nicht gültig: {fields}",
+      "invalidFieldsMore": "{fields} und {more} weitere",
+      "versionConflict": "Jemand anderes hat dieses Dokument geändert, seit es geladen wurde. Laden Sie es neu und ändern Sie es noch einmal."
     },
     "empty": {
       "title": "Keine Daten",

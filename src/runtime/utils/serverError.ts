@@ -5,6 +5,17 @@ import { parseServerError } from './aggregationErrors'
 // `4011` unauthorised, `4001` an invalid body, `-1` anything else; server 2.0 answers 404 for a missing collection,
 // document, file, user, role, job or index (brain/project/mongocamp-server-2-0-behavior.md).
 export const OPERATOR_NOT_ALLOWED_CODE = 4031
+/** Server 2.3: a write to a versioned declared collection that was based on an outdated version (409). */
+export const VERSION_CONFLICT_CODE = 4092
+/** How many refused fields a message names before it says "and n more". */
+export const SHOWN_ISSUES = 5
+
+/** Server 2.3: one refused field of an invalid document (a declared schema, a before-hook or the collection's validator). */
+export interface ValidationIssue {
+  /** Dot notation (`items.0.qty`), empty for the whole document, `[3].qty` for the fourth document of a request with several. */
+  path: string
+  message: string
+}
 
 /** The request was answered 404: what it asked for does not exist (any more). */
 export function isNotFound(error: unknown): boolean {
@@ -34,6 +45,24 @@ export interface ServerError {
   message?: string
   /** `mongo` when the message is MongoDB's own text for a failed command. */
   kind?: 'mongo' | 'other'
+  /** Server 2.3: the refused fields of an invalid document (400), at most 100; absent for every other error. */
+  issues?: ValidationIssue[]
+}
+
+/** The well-formed entries of a body's `issues` (server 2.3), or `undefined` when it has none. */
+export function issuesOf(value: unknown): ValidationIssue[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const issues = value
+    .filter((issue): issue is ValidationIssue => typeof issue?.path === 'string' && typeof issue?.message === 'string' && issue.message !== '')
+    .slice(0, 100)
+    .map(issue => ({ path: issue.path, message: issue.message }))
+  return issues.length > 0 ? issues : undefined
+}
+
+/** `name: is required; qty: must be at least 1` for the first `max` issues, plus how many were left out. */
+export function formatIssues(issues: ValidationIssue[], max = SHOWN_ISSUES): { text: string, more: number } {
+  const text = issues.slice(0, max).map(issue => issue.path ? `${issue.path}: ${issue.message}` : issue.message).join('; ')
+  return { text, more: Math.max(0, issues.length - max) }
 }
 
 /**
@@ -46,11 +75,12 @@ export async function readServerError(error: unknown): Promise<ServerError> {
   const status = typeof response?.status === 'number' ? response.status : undefined
   if (!response || typeof response.clone !== 'function') return { status }
   try {
-    const body = await response.clone().json() as { code?: unknown, msg?: unknown } | null
+    const body = await response.clone().json() as { code?: unknown, msg?: unknown, issues?: unknown } | null
     const code = typeof body?.code === 'number' ? body.code : undefined
-    if (typeof body?.msg !== 'string' || !body.msg) return { status, code }
+    const issues = issuesOf(body?.issues)
+    if (typeof body?.msg !== 'string' || !body.msg) return issues ? { status, code, issues } : { status, code }
     const info = parseServerError(body.msg)
-    return { status, code, message: info.message || undefined, kind: info.kind }
+    return { status, code, message: info.message || undefined, kind: info.kind, ...(issues ? { issues } : {}) }
   }
   catch {
     return { status }

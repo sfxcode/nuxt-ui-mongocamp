@@ -1,19 +1,19 @@
 import { describe, it, expect } from 'vitest'
-import useMongocampCollection from '../src/runtime/composables/useMongocampCollection'
+import useMongocampCollectionPaging from '../src/runtime/composables/useMongocampCollectionPaging'
 
 describe('default state', () => {
   it('defaults pagination to pageIndex 1 and pageSize 20', () => {
-    const { pagination } = useMongocampCollection()
+    const { pagination } = useMongocampCollectionPaging()
     expect(pagination.value).toEqual({ pageIndex: 1, pageSize: 20 })
   })
 
   it('defaults total to 0', () => {
-    const { total } = useMongocampCollection()
+    const { total } = useMongocampCollectionPaging()
     expect(total.value).toBe(0)
   })
 
   it('defaults filter, sort, and projection to undefined', () => {
-    const { filter, sort, projection } = useMongocampCollection()
+    const { filter, sort, projection } = useMongocampCollectionPaging()
     expect(filter.value).toBeUndefined()
     expect(sort.value).toBeUndefined()
     expect(projection.value).toBeUndefined()
@@ -22,8 +22,8 @@ describe('default state', () => {
 
 describe('instance independence', () => {
   it('each call returns its own refs, not shared module-level state', () => {
-    const a = useMongocampCollection()
-    const b = useMongocampCollection()
+    const a = useMongocampCollectionPaging()
+    const b = useMongocampCollectionPaging()
 
     a.pagination.value.pageIndex = 5
     a.total.value = 100

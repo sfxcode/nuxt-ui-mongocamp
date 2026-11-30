@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ignoringNotFound, isNotFound, notAllowedOperator, OPERATOR_NOT_ALLOWED_CODE, readServerError } from '../src/runtime/utils/serverError'
+import { formatIssues, ignoringNotFound, isNotFound, issuesOf, notAllowedOperator, OPERATOR_NOT_ALLOWED_CODE, readServerError } from '../src/runtime/utils/serverError'
 
 const responseError = (status: number, body: unknown) => Object.assign(new Error('Response returned an error code'), {
   name: 'ResponseError',
@@ -51,6 +51,25 @@ describe('readServerError', () => {
     expect(await readServerError(new Error('boom'))).toEqual({ status: undefined })
     expect(await readServerError(Object.assign(new Error('x'), { name: 'FetchError' }))).toEqual({ status: undefined })
     expect(await readServerError({ response: { status: 401 } })).toEqual({ status: 401 }) // a response without clone()
+  })
+})
+
+describe('validation issues (server 2.3)', () => {
+  it('reads the issues of an invalid document', async () => {
+    const result = await readServerError(responseError(400, { code: 4010, msg: 'the document is not valid', issues: [{ path: 'qty', message: 'must be at least 1' }] }))
+    expect(result).toEqual({ status: 400, code: 4010, message: 'the document is not valid', kind: 'other', issues: [{ path: 'qty', message: 'must be at least 1' }] })
+  })
+
+  it('keeps only well-formed issues and leaves them out when none are', () => {
+    expect(issuesOf([{ path: 'a', message: 'x' }, { path: 1, message: 'y' }, null, { path: 'b', message: '' }])).toEqual([{ path: 'a', message: 'x' }])
+    expect(issuesOf([])).toBeUndefined()
+    expect(issuesOf('nope')).toBeUndefined()
+  })
+
+  it('formats the first issues and counts the rest', () => {
+    const issues = Array.from({ length: 7 }, (_, i) => ({ path: i === 0 ? '' : `f${i}`, message: 'bad' }))
+    expect(formatIssues(issues)).toEqual({ text: 'bad; f1: bad; f2: bad; f3: bad; f4: bad', more: 2 })
+    expect(formatIssues(issues.slice(1, 2))).toEqual({ text: 'f1: bad', more: 0 })
   })
 })
 

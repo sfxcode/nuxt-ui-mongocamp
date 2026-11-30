@@ -29,11 +29,13 @@ The server sends CORS headers on every error, so the response body `{ code, msg 
 | `kind` | When | Message |
 |---|---|---|
 | `notAllowed` | code `4031` — the server refuses an operator (`$function`, `$out`, `$merge`, `$accumulator`, `$where`, `$currentOp`) | "The server does not allow the operator $function." — *not* a missing permission, although the status is 403 |
+| `invalid` | HTTP 400 with `issues` (server 2.3: a declared schema, a before-hook or the collection's validator refused the document) | "The document is not valid: name: is required; qty: must be at least 1" — the first five fields, then "and n more"; `issues` (`{ path, message }[]`) is on the result |
 | `invalid` | HTTP 400 with a message (a filter or body the server rejects) | the server's message |
 | `notFound` | HTTP 404 with a message ("could not find document", "the collection … does not exist") | the server's message |
+| `other` | code `4092` (409, server 2.3: a versioned declared collection was changed since the document was read) | "Someone else changed this document since it was loaded. …" |
 | `other` | any other status ≥ 400 with a message (a 500, a 409) | the server's message |
 | `network`, `unauthorized`, `forbidden` | unchanged | the fixed messages above (a plain 403 stays "no permission") |
 
 Anything it cannot read — no response, a non-JSON body (a proxy's 503), no `msg` — falls back to `describeError`. The message never contains the database server's address: MongoDB's own text is extracted from a failed command (`parseServerError`) and every host:port is removed. The reading itself is `readServerError` in `utils/serverError.ts`.
 
-Messages come from the `nuxtUiMongocamp.errors.*` locale keys (English and German). `MongocampErrorAlert`, the aggregation builder, the import wizard and the delete/clone/save dialogs of the users, roles, jobs and grants components use `describeServerError`.
+Messages come from the `nuxtUiMongocamp.errors.*` locale keys (English and German). `MongocampErrorAlert`, the aggregation builder, the import wizard, the document save/delete dialogs of `MongocampCollectionData` and the delete/clone/save dialogs of the users, roles, jobs and grants components use `describeServerError`.

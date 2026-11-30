@@ -30,6 +30,7 @@ const mockIndexStats = vi.fn()
 const isIndexStatsCall = (request: { mongoAggregateRequest?: { pipeline?: Array<{ stage?: string }> } }) =>
   request.mongoAggregateRequest?.pipeline?.[0]?.stage === '$indexStats'
 const mockGetJsonSchema = vi.fn()
+const mockGetSuggestedValidator = vi.fn()
 const mockGetSchemaAnalysis = vi.fn()
 const mockDownload = vi.hoisted(() => vi.fn())
 
@@ -40,7 +41,7 @@ vi.mock('../../src/runtime/utils/exportRows', async importOriginal => ({
 
 mockNuxtImport('useMongocampApi', () => {
   return () => ({
-    collectionApi: { getCollectionInformation: mockGetCollectionInformation, aggregateRaw: (request: Parameters<typeof isIndexStatsCall>[0], init?: unknown) => (isIndexStatsCall(request) ? mockIndexStats(request, init) : mockAggregateRaw(request, init)), getJsonSchema: mockGetJsonSchema, getSchemaAnalysis: mockGetSchemaAnalysis },
+    collectionApi: { getCollectionInformation: mockGetCollectionInformation, aggregateRaw: (request: Parameters<typeof isIndexStatsCall>[0], init?: unknown) => (isIndexStatsCall(request) ? mockIndexStats(request, init) : mockAggregateRaw(request, init)), getJsonSchema: mockGetJsonSchema, getSchemaAnalysis: mockGetSchemaAnalysis, getSuggestedValidator: mockGetSuggestedValidator },
     documentApi: { listDocuments: mockListDocuments },
     indexApi: { indexDetails: mockListIndices },
   })
@@ -57,6 +58,7 @@ beforeEach(() => {
   mockListIndices.mockResolvedValue([])
   mockAggregateRaw.mockResolvedValue(rawResponse([]))
   mockIndexStats.mockResolvedValue(rawResponse([]))
+  mockGetSuggestedValidator.mockResolvedValue({ validator: { $jsonSchema: { bsonType: 'object', required: ['name'], properties: { name: { bsonType: 'string' } } } }, count: 1000, sample: 1000, warnings: ['age has several types'] })
   mockGetJsonSchema.mockResolvedValue({ $schema: 'http://json-schema.org/draft-07/schema#', $ref: '#/definitions/people', definitions: { people: { type: 'object' } } })
 })
 
@@ -454,5 +456,38 @@ describe('MongocampCollectionInfos — JSON schema viewer', () => {
 
     expect(mockGetJsonSchema).toHaveBeenCalledTimes(2)
     expect(body().find('pre').exists()).toBe(true)
+  })
+})
+
+describe('MongocampCollectionInfos — suggested validator (server 2.3)', () => {
+  const validatorButton = (component: Mounted) => component.find('[data-test="suggest-validator"]')
+
+  it('asks the server for nothing until opened, then shows the validator with its sample and warnings', async () => {
+    const component = await mountInfos()
+    expect(mockGetSuggestedValidator).not.toHaveBeenCalled()
+
+    await validatorButton(component).trigger('click')
+    await flushPromises()
+    await wait()
+
+    expect(mockGetSuggestedValidator).toHaveBeenCalledWith({ collectionName: 'people' }, { signal: expect.any(AbortSignal) })
+    expect(mockGetJsonSchema).not.toHaveBeenCalled()
+    expect(body().find('pre').text()).toBe(JSON.stringify((await mockGetSuggestedValidator.mock.results[0]!.value).validator, null, 2))
+    expect(body().find('[data-test="validator-info"]').text()).toContain('Made of 1000 of 1000 documents')
+    expect(body().text()).toContain('age has several types')
+
+    await footerButton('Download').trigger('click')
+    expect(mockDownload).toHaveBeenCalledWith('people.validator.json', body().find('pre').text(), 'application/json')
+  })
+
+  it('names a failed suggestion', async () => {
+    mockGetSuggestedValidator.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'FetchError' }))
+    const component = await mountInfos()
+
+    await validatorButton(component).trigger('click')
+    await flushPromises()
+    await wait()
+
+    expect(body().text()).toContain('The validator could not be suggested')
   })
 })

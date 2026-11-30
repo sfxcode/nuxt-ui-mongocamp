@@ -68,6 +68,17 @@ describe('useMongocampError', () => {
       expect((await describeServerError(undefined, 'nuxtUiMongocamp.databases.errorLoad')).message).toBe('nuxtUiMongocamp.databases.errorLoad')
     })
 
+    it('names the refused fields of an invalid document (server 2.3 issues)', async () => {
+      const result = await describeServerError(responseError(400, { code: 4010, msg: 'the document is not valid', issues: [{ path: 'name', message: 'is required' }, { path: '', message: 'bad' }] }))
+      expect(result.kind).toBe('invalid')
+      expect(result.issues).toEqual([{ path: 'name', message: 'is required' }, { path: '', message: 'bad' }])
+      expect(result.message).toBe('nuxtUiMongocamp.errors.invalidFields')
+    })
+
+    it('says a versioned document was changed by someone else (409, code 4092)', async () => {
+      expect(await describeServerError(responseError(409, { code: 4092, msg: 'version conflict' }))).toEqual({ kind: 'other', message: 'nuxtUiMongocamp.errors.versionConflict' })
+    })
+
     it('never shows a database address', async () => {
       const result = await describeServerError(responseError(500, { code: -1, msg: 'Timed out on server 10.0.0.5:27017. Giving up' }))
 

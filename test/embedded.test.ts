@@ -173,6 +173,38 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
     })
   })
 
+  // Server 2.3: declared collections (server/mongocamp/*.ts of the fixture), validation issues and the suggested validator.
+  describe('server 2.3 contract', () => {
+    const declared = `${base}/mongodb/collections/e2e_declared`
+
+    it('names the refused fields of an invalid document in issues', async () => {
+      const refused = await fetch(`${declared}/documents`, { method: 'PUT', headers: { ...auth(), 'content-type': 'application/json' }, body: JSON.stringify({ qty: 0 }) })
+      expect(refused.status).toBe(400)
+      const body = await refused.json() as { code: number, msg: string, issues: Array<{ path: string, message: string }> }
+      expect(body.issues.map(issue => issue.path).sort()).toEqual(['name', 'qty'])
+      expect(body.issues.every(issue => typeof issue.message === 'string' && issue.message.length > 0)).toBe(true)
+    })
+
+    it('describes a declared collection and answers 404 for any other', async () => {
+      const declaration = await $fetch<Record<string, unknown>>(`${declared}/declaration`, { headers: auth() })
+      expect(declaration).toBeTypeOf('object')
+      const missing = await fetch(`${base}/mongodb/collections/${collection}/declaration`, { headers: auth() })
+      expect(missing.status).toBe(404)
+    })
+
+    it('suggests a $jsonSchema validator from the documents', async () => {
+      const suggested = await $fetch<{ validator: { $jsonSchema: { bsonType: string, properties: Record<string, unknown> } }, count: number, sample: number, warnings: string[] }>(
+        `${base}/mongodb/collections/${collection}/schema/validator`, { headers: auth() })
+      expect(suggested.validator.$jsonSchema.bsonType).toBe('object')
+      expect(Object.keys(suggested.validator.$jsonSchema.properties)).toContain('name')
+      expect(suggested.count).toBeGreaterThan(0)
+      expect(suggested.sample).toBeGreaterThan(0)
+      expect(Array.isArray(suggested.warnings)).toBe(true)
+      const missing = await fetch(`${base}/mongodb/collections/e2e_missing_${Date.now()}/schema/validator`, { headers: auth() })
+      expect(missing.status).toBe(404)
+    })
+  })
+
   // a test, not afterAll: setup() stops the server in its own afterAll, which runs first
   it('drops the test collection', async () => {
     await $fetch(`${base}/mongodb/collections/${collection}`, { method: 'DELETE', headers: auth() })

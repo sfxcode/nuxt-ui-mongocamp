@@ -1,5 +1,5 @@
 import { useMongocampClientApi } from '#imports'
-import type { Grant, JsonSchema, JsonValueBoolean, Role, SchemaAnalysis, UserProfile } from '@sfxcode/nuxt-mongocamp-server'
+import type { Grant, JsonSchema, JsonValueBoolean, Role, SchemaAnalysis, SuggestedValidator, UserProfile } from '@sfxcode/nuxt-mongocamp-server'
 import { analysisSampleSize, analysisTimeoutMs } from '../utils/schemaAnalysis'
 import { ignoringNotFound } from '../utils/serverError'
 
@@ -90,6 +90,12 @@ export default () => {
     return collectionApi.getSchemaAnalysis({ collectionName, sampleSize, depth }, { signal: AbortSignal.timeout(analysisTimeoutMs(sampleSize)) })
   }
 
+  // Server 2.3: a MongoDB `$jsonSchema` validator suggested from a sample of the documents (default 1 000 on the server);
+  // 404 for a collection that does not exist. Nothing is changed on the server.
+  async function getSuggestedValidator(collectionName: string, sampleSize?: number): Promise<SuggestedValidator> {
+    return collectionApi.getSuggestedValidator({ collectionName, ...(sampleSize === undefined ? {} : { sampleSize }) }, withTimeout())
+  }
+
   async function getUser(userId: string): Promise<UserProfile> {
     return adminApi.getUser({ userId }, withTimeout())
   }
@@ -106,5 +112,5 @@ export default () => {
     return result.value
   }
 
-  return { listUsers, addUser, deleteUser, updateUserRoles, updateUserPassword, listRoles, addRole, updateRole, deleteRole, listCollections, clearCollection, deleteCollection, getJsonSchema, getSchemaAnalysis, getUser, getRole, regenerateUserApiKey }
+  return { listUsers, addUser, deleteUser, updateUserRoles, updateUserPassword, listRoles, addRole, updateRole, deleteRole, listCollections, clearCollection, deleteCollection, getJsonSchema, getSchemaAnalysis, getSuggestedValidator, getUser, getRole, regenerateUserApiKey }
 }

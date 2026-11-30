@@ -3,7 +3,7 @@ import { computed, h, ref, resolveComponent, watch } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import type { Column } from '@tanstack/vue-table'
 import { useI18n, useMongocampClientApi, useMongocampError, useMongocampPermissions, useMongocampRoles, useMongocampSchema, useToast, useMongocampPaths } from '#imports'
-import useMongocampCollection from '../composables/useMongocampCollection'
+import useMongocampCollectionPaging from '../composables/useMongocampCollectionPaging'
 import { useMongocampBucket } from '../composables/useMongocampBucket'
 import { useMongocampIndex } from '../composables/useMongocampIndex'
 import { unwrapExtendedJson, wrapExtendedJson } from '../composables/useMongocampExtendedJson'
@@ -81,7 +81,7 @@ const { t } = useI18n()
 const ui = useMongocampUi()
 const paths = useMongocampPaths()
 const { documentApi } = useMongocampClientApi()
-const { pagination, total } = useMongocampCollection()
+const { pagination, total } = useMongocampCollectionPaging()
 const { state: persisted } = useMongocampPersistedState(
   () => `collectionData:${props.collectionName}${props.stateKey ? `:${props.stateKey}` : ''}`,
   // pageSize 0 = nothing remembered yet, so the collection opens with `defaultPageSize`
@@ -291,9 +291,10 @@ async function handleSave() {
     emit('changed')
   }
   catch (e) {
+    // server 2.3: an invalid document (declared schema, before-hook, validator) is a 400 that names the fields
     editError.value = isNotFound(e)
       ? t('nuxtUiMongocamp.collectionData.documentGone')
-      : e instanceof Error ? e.message : t('nuxtUiMongocamp.collectionData.errorSave')
+      : (await describeServerError(e, 'nuxtUiMongocamp.collectionData.errorSave')).message
   }
 }
 
@@ -309,7 +310,8 @@ async function handleDelete() {
     emit('changed')
   }
   catch (e) {
-    deleteError.value = e instanceof Error ? e.message : t('nuxtUiMongocamp.collectionData.errorDelete')
+    // a before-delete hook of the server (2.3) can refuse with its own reason
+    deleteError.value = (await describeServerError(e, 'nuxtUiMongocamp.collectionData.errorDelete')).message
   }
 }
 

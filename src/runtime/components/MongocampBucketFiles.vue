@@ -4,7 +4,7 @@ import type { TableColumn } from '@nuxt/ui'
 import type { Column } from '@tanstack/vue-table'
 import type { FileInformation } from '@sfxcode/nuxt-mongocamp-server'
 import { useI18n } from '#imports'
-import useMongocampCollection from '../composables/useMongocampCollection'
+import useMongocampCollectionPaging from '../composables/useMongocampCollectionPaging'
 import { useMongocampBucket } from '../composables/useMongocampBucket'
 import { useMongocampFieldTypes } from '../composables/useMongocampFieldTypes'
 import { useMongocampPermissions } from '../composables/useMongocampPermissions'
@@ -26,7 +26,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const ui = useMongocampUi()
-const { pagination, total } = useMongocampCollection()
+const { pagination, total } = useMongocampCollectionPaging()
 const {
   listFiles,
   deleteFile,

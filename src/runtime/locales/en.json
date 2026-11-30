@@ -201,7 +201,11 @@
       "presenceSummary": "Field presence chart",
       "presenceLabel": "Share of documents that have the field (%)",
       "presenceDescription": "The {count} fields found in the fewest documents",
-      "loadFailedTitle": "Could not load {name}"
+      "loadFailedTitle": "Could not load {name}",
+      "suggestValidator": "Suggest validator",
+      "validatorTitle": "Suggested validator for {name}",
+      "validatorFailedTitle": "The validator could not be suggested",
+      "validatorSample": "Made of {sample} of {count} documents. Nothing was changed on the server — use it as the validator of the collection or of a declared collection."
     },
     "collectionData": {
       "filterPlaceholder": "Filter rows...",
@@ -446,7 +450,10 @@
       "loginAgain": "Log in again",
       "filterRejectedTitle": "The filter could not be applied",
       "filterRejected": "The server rejected the current search or filters, although the collection itself loads. Clear them, or remove the last condition, and try again.",
-      "clearFilters": "Clear filters"
+      "clearFilters": "Clear filters",
+      "invalidFields": "The document is not valid: {fields}",
+      "invalidFieldsMore": "{fields} and {more} more",
+      "versionConflict": "Someone else changed this document since it was loaded. Reload it and make the change again."
     },
     "empty": {
       "title": "No data",

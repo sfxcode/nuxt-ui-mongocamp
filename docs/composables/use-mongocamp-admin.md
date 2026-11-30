@@ -18,6 +18,7 @@ const {
   deleteCollection,   // (collectionName) => Promise<JsonValueBoolean>  — drops the collection
   getJsonSchema,      // (collectionName) => Promise<JsonSchema>
   getSchemaAnalysis,  // (collectionName, documents, depth = 3) => Promise<SchemaAnalysis>  — the server's field analysis
+  getSuggestedValidator, // (collectionName, sampleSize?) => Promise<SuggestedValidator>  — server 2.3, { validator: { $jsonSchema }, count, sample, warnings }
   getUser,            // (userId) => Promise<UserProfile>
   getRole,            // (roleName) => Promise<Role>
   regenerateUserApiKey, // (userId) => Promise<string>  — the new key, plain

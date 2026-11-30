@@ -137,7 +137,7 @@ This logic is provided by [`useMongocampBucket`](/composables/use-mongocamp-buck
 
 ## Related composables
 
-- [`useMongocampCollection`](/composables/use-mongocamp-collection)
+- [`useMongocampCollectionPaging`](/composables/use-mongocamp-collection-paging)
 - [`useMongocampBucket`](/composables/use-mongocamp-bucket)
 - [`useMongocampQuery`](/composables/use-mongocamp-query) / [`useMongocampQueryBuilder`](/composables/use-mongocamp-query-builder) — for building custom Lucene filters
 - [`useMongocampExtendedJson`](/composables/use-mongocamp-extended-json) — extended-JSON unwrap/rewrap that feeds `FUAutoForm`'s Add/Edit modal

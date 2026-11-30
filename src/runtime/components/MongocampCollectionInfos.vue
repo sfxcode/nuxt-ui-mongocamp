@@ -27,7 +27,7 @@ const ui = useMongocampUi()
 const { collectionApi, documentApi } = useMongocampClientApi()
 const { schemaFromSamples, schemaToTsInterface } = useMongocampSchema()
 const { sampleDocuments, describeAggregationError } = useMongocampAggregation()
-const { getJsonSchema, getSchemaAnalysis } = useMongocampAdmin()
+const { getJsonSchema, getSchemaAnalysis, getSuggestedValidator } = useMongocampAdmin()
 
 const UBadge = resolveComponent('UBadge')
 const UIcon = resolveComponent('UIcon')
@@ -104,22 +104,36 @@ async function copySchemaAsTs() {
   toast.add({ title: t('nuxtUiMongocamp.collectionInfos.copiedTitle'), description: t('nuxtUiMongocamp.collectionInfos.copiedDescription'), color: 'success' })
 }
 
-// The server's inferred JSON schema, fetched only when the viewer is opened. It is shown verbatim —
-// nothing here reads into its structure.
+// Two server views of the collection's shape, each fetched only when its viewer is first opened and shown verbatim:
+// the inferred JSON schema, and (server 2.3) a suggested MongoDB `$jsonSchema` validator made of a sample of the
+// documents — usable as the validator of the collection or of a declared collection.
+type SchemaView = 'schema' | 'validator'
 const isSchemaOpen = ref(false)
-const schemaJson = ref('')
+const schemaView = ref<SchemaView>('schema')
+const schemaTexts = ref<Record<SchemaView, string>>({ schema: '', validator: '' })
+const validatorInfo = ref<{ count: number, sample: number, warnings: string[] } | null>(null)
 const schemaLoading = ref(false)
 const schemaError = ref<unknown>(null)
 let schemaRun = 0
+const schemaJson = computed(() => schemaTexts.value[schemaView.value])
 
 async function loadJsonSchema() {
   const run = ++schemaRun
+  const view = schemaView.value
   schemaLoading.value = true
   schemaError.value = null
   try {
-    const schema: unknown = await getJsonSchema(props.collectionName)
-    if (run !== schemaRun) return
-    schemaJson.value = JSON.stringify(schema, null, 2)
+    if (view === 'validator') {
+      const suggested = await getSuggestedValidator(props.collectionName)
+      if (run !== schemaRun) return
+      validatorInfo.value = { count: suggested.count, sample: suggested.sample, warnings: suggested.warnings ?? [] }
+      schemaTexts.value = { ...schemaTexts.value, validator: JSON.stringify(suggested.validator, null, 2) }
+    }
+    else {
+      const schema: unknown = await getJsonSchema(props.collectionName)
+      if (run !== schemaRun) return
+      schemaTexts.value = { ...schemaTexts.value, schema: JSON.stringify(schema, null, 2) }
+    }
   }
   catch (e: unknown) {
     if (run !== schemaRun) return
@@ -130,9 +144,15 @@ async function loadJsonSchema() {
   }
 }
 
-function openJsonSchema() {
+function openSchemaView(view: SchemaView) {
+  schemaView.value = view
+  schemaError.value = null
   isSchemaOpen.value = true
-  if (!schemaJson.value) loadJsonSchema()
+  if (!schemaTexts.value[view]) loadJsonSchema()
+}
+
+function openJsonSchema() {
+  openSchemaView('schema')
 }
 
 async function copyJsonSchema() {
@@ -141,13 +161,15 @@ async function copyJsonSchema() {
 }
 
 function downloadJsonSchema() {
-  downloadTextFile(`${props.collectionName}.schema.json`, schemaJson.value, 'application/json')
+  const suffix = schemaView.value === 'validator' ? 'validator' : 'schema'
+  downloadTextFile(`${props.collectionName}.${suffix}.json`, schemaJson.value, 'application/json')
 }
 
-// the schema belongs to one collection
+// the schema and the validator belong to one collection
 watch(() => props.collectionName, () => {
   schemaRun++
-  schemaJson.value = ''
+  schemaTexts.value = { schema: '', validator: '' }
+  validatorInfo.value = null
   schemaError.value = null
   schemaLoading.value = false
   isSchemaOpen.value = false
@@ -418,6 +440,13 @@ defineExpose({ refresh: fetchInfo })
               @click="openJsonSchema"
             />
             <UButton
+              icon="i-lucide-shield-check"
+              :label="t('nuxtUiMongocamp.collectionInfos.suggestValidator')"
+              v-bind="ui.iconButton"
+              data-test="suggest-validator"
+              @click="openSchemaView('validator')"
+            />
+            <UButton
               icon="i-lucide-copy"
               :label="t('nuxtUiMongocamp.collectionInfos.copyAsTs')"
               v-bind="ui.iconButton"
@@ -577,15 +606,33 @@ defineExpose({ refresh: fetchInfo })
 
     <UModal
       v-model:open="isSchemaOpen"
-      :title="t('nuxtUiMongocamp.collectionInfos.jsonSchemaTitle', { name: collectionName })"
+      :title="schemaView === 'validator' ? t('nuxtUiMongocamp.collectionInfos.validatorTitle', { name: collectionName }) : t('nuxtUiMongocamp.collectionInfos.jsonSchemaTitle', { name: collectionName })"
       :ui="{ content: ui.modal.lg, footer: ui.modal.footer }"
     >
       <template #body>
         <MongocampErrorAlert
           :error="schemaError"
-          :title="t('nuxtUiMongocamp.collectionInfos.jsonSchemaFailedTitle')"
+          :title="schemaView === 'validator' ? t('nuxtUiMongocamp.collectionInfos.validatorFailedTitle') : t('nuxtUiMongocamp.collectionInfos.jsonSchemaFailedTitle')"
           @retry="loadJsonSchema"
         />
+        <div
+          v-if="schemaView === 'validator' && validatorInfo && !schemaLoading && schemaJson"
+          class="mb-3 space-y-2 text-sm text-muted"
+          data-test="validator-info"
+        >
+          <p>{{ t('nuxtUiMongocamp.collectionInfos.validatorSample', { sample: validatorInfo.sample, count: validatorInfo.count }) }}</p>
+          <ul
+            v-if="validatorInfo.warnings.length > 0"
+            class="list-disc ps-5"
+          >
+            <li
+              v-for="warning in validatorInfo.warnings"
+              :key="warning"
+            >
+              {{ warning }}
+            </li>
+          </ul>
+        </div>
         <div
           v-if="schemaLoading"
           class="flex justify-center py-8"
@@ -599,7 +646,7 @@ defineExpose({ refresh: fetchInfo })
           v-else-if="schemaJson"
           class="max-h-[60vh] overflow-auto rounded-md bg-elevated p-3 text-xs"
           tabindex="0"
-          :aria-label="t('nuxtUiMongocamp.collectionInfos.jsonSchema')"
+          :aria-label="schemaView === 'validator' ? t('nuxtUiMongocamp.collectionInfos.suggestValidator') : t('nuxtUiMongocamp.collectionInfos.jsonSchema')"
         >{{ schemaJson }}</pre>
       </template>
       <template #footer>

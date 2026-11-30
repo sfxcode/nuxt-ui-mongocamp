@@ -93,7 +93,7 @@ export default defineConfig({
           items: [
             { text: 'Overview', link: '/composables/' },
             { text: 'useMongocampAdmin', link: '/composables/use-mongocamp-admin' },
-            { text: 'useMongocampCollection', link: '/composables/use-mongocamp-collection' },
+            { text: 'useMongocampCollectionPaging', link: '/composables/use-mongocamp-collection-paging' },
             { text: 'useMongocampDocument', link: '/composables/use-mongocamp-document' },
             { text: 'useMongocampSchema', link: '/composables/use-mongocamp-schema' },
             { text: 'useMongocampBucket', link: '/composables/use-mongocamp-bucket' },

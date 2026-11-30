@@ -1,6 +1,6 @@
 # Server 2.0
 
-The module needs **MongoCamp server 2.2** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^2.2.0). It runs
+The module needs **MongoCamp server 2.3** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^2.3.0). It runs
 **embedded** in your Nuxt app (`mongocamp.server.enabled`) or as the **standalone** image of the same package. The Scala
 `mongocamp-server` and the 1.x line are no longer supported, and there is no compatibility code for them.
 
@@ -68,6 +68,9 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 | filters in the request body (2.2) | count (`POST …/documents/count`), export (`POST …/documents/export`) and aggregation (`filter` in the body) take filters of any length |
 | export end marker `trailer=true` (2.2) | NDJSON and CSV exports end with the server's end or error marker; the module removes it from the file and reports a file without an end marker as incomplete |
 | `_id` by hex text (2.2) | the filter builder offers *starts with* / *ends with* / *contains* on `_id` (hex characters, any case) |
+| validation `issues` (2.3) | a document refused by a declared schema, a before-hook or the collection's validator: the save, delete, import and bulk-edit dialogs name the fields (`describeServerError`, kind `invalid`, `issues`) |
+| version conflict `409` / `4092` (2.3) | a versioned declared collection changed since the document was read: "Someone else changed this document …" |
+| suggested validator `GET …/schema/validator` (2.3) | **Suggest validator** in [`MongocampCollectionInfos`](/components/mongocamp-collection-infos#suggested-validator) (`useMongocampAdmin().getSuggestedValidator`) |
 
 ## Server settings worth knowing
 
@@ -79,6 +82,17 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
   retire both.
 - **`FILTER_TIME_ZONE`**: the zone of dates without one in a filter (default UTC). The module always writes UTC (`Z`).
 - **`IMPORT_MAX_BYTES`**: the size limit of an NDJSON import (`413` above it).
+
+## Updating from 2.2 to 2.3
+
+- **`useMongocampCollection` is renamed to `useMongocampCollectionPaging`.** The dependency now auto-imports its own
+  [typed collection composable](https://mongocamp.github.io/nuxt-mongocamp-server/server/declared-collections)
+  `useMongocampCollection(name)` (`find`, `insert`, `update`, `remove`, `restore`, `history`, …), which wins the auto-import —
+  a call of the old `useMongocampCollection()` without a name now reaches the dependency's composable. Replace it with
+  `useMongocampCollectionPaging()`; the returned refs are unchanged.
+- Everything else is additive: declared collections (`server/mongocamp/*.ts`), their behaviours (timestamps, owner, soft delete,
+  versioned writes, audit), live updates (`useMongocampLive`) and before-hooks only apply to collections you declare. The
+  module's components keep working on any collection; on a declared one an invalid write now says which fields were refused.
 
 ## Updating from 2.0 to 2.2
 
