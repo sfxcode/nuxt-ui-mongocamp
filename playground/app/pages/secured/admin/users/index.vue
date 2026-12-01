@@ -3,6 +3,6 @@
 
 <template>
   <div class="flex flex-col gap-8 p-4">
-    <MongocampUsers />
+    <MongocampUsers user-id-type="text" />
   </div>
 </template>

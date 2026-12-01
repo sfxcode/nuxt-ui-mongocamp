@@ -14,6 +14,7 @@ Full CRUD table for managing users — create, edit (roles via a transfer listbo
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
+| `userIdType` | `'email' \| 'text'` | `'email'` | The new user's id in **Add User**: `'email'` labels it *Email* and checks the address, `'text'` labels it *User* and takes any MongoCamp user id. Like [`MongocampLogin`](/components/mongocamp-login)'s prop of the same name. |
 | `hideHeading` | `boolean` | `false` | Hide the component's own heading, e.g. when the page around it already shows a title. The toolbar stays. |
 | `hideRefresh` | `boolean` | `false` | Hide the component's own reload button, e.g. when the page calls the exposed `refresh()` from its own header. |
 

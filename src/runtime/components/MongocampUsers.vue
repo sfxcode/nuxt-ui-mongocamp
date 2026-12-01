@@ -16,9 +16,11 @@ interface RoleItem {
   label: string
 }
 
-defineProps<{
+const props = defineProps<{
   // hide the component's own heading, e.g. when the page around it already shows a title
   hideHeading?: boolean
+  // 'email' (default) checks a new user id as an email address; 'text' takes any MongoCamp user id (e.g. `reporting`)
+  userIdType?: 'email' | 'text'
   // hide the component's own reload button, e.g. when the page calls the exposed `refresh()` from its own header
   hideRefresh?: boolean
 }>()
@@ -61,8 +63,8 @@ const addUserSchema = reactive([
   {
     $formkit: 'nuxtUIInput',
     name: 'userId',
-    label: t('nuxtUiMongocamp.users.email'),
-    validation: 'required|email',
+    label: props.userIdType === 'text' ? t('nuxtUiMongocamp.users.columnUser') : t('nuxtUiMongocamp.users.email'),
+    validation: props.userIdType === 'text' ? 'required' : 'required|email',
   },
   {
     $formkit: 'nuxtUIInput',

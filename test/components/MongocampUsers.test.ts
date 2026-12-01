@@ -406,6 +406,21 @@ describe('MongocampUsers', () => {
     expect(mockListUsers).toHaveBeenCalledTimes(2)
   })
 
+  it('userIdType text: a user id that is not an email address can be added, the field is labelled User', async () => {
+    mockListRoles.mockResolvedValueOnce([{ name: 'support', isAdmin: false }])
+    const component = await mountSuspended(defineComponent({ setup: () => () => h(UApp, () => h(MongocampUsers, { userIdType: 'text' })) }), { route: '/' })
+
+    await component.findAll('button').find(b => b.text() === 'Add User')?.trigger('click')
+    await wait()
+    await findInputByLabel(modal(), 'User').setValue('reporting')
+    await findInputByLabel(modal(), 'Password').setValue('secret')
+    await wait(200) // FormKit debounces validation before the form is submittable
+    await modal().find('button[type="submit"]').trigger('click')
+    await flushPromises()
+
+    expect(mockAddUser.mock.calls).toEqual([['reporting', 'secret', '', []]])
+  })
+
   it('edits a user: opening edit pre-fills roles, submitting updates roles (and password only if provided)', async () => {
     mockListUsers.mockResolvedValueOnce([{ user: 'bob@example.com', isAdmin: false, roles: ['support'] }])
     mockListRoles.mockResolvedValueOnce([{ name: 'admin', isAdmin: true }, { name: 'support', isAdmin: false }])
