@@ -1,5 +1,20 @@
 import type { Page } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
 import { url } from '@nuxt/test-utils/e2e'
+
+/**
+ * `setup()` options of every e2e-auth suite: the auth fixture app, driven by the **installed Chrome** — a Playwright upgrade
+ * then needs no browser download, and its language is pinned to English. `E2E_BUNDLED_CHROMIUM=true` uses Playwright's own Chromium instead
+ * (`pnpm exec playwright install chromium` first).
+ */
+export const authFixtureSetup = {
+  rootDir: fileURLToPath(new URL('.', import.meta.url)),
+  browserOptions: {
+    type: 'chromium' as const,
+    // English like the bundled Chromium: a German system Chrome would be sent from `/` to `/de` by @nuxtjs/i18n
+    launch: { args: ['--lang=en-US', '--accept-lang=en-US'], ...(process.env.E2E_BUNDLED_CHROMIUM === 'true' ? {} : { channel: 'chrome' }) },
+  },
+}
 
 export interface FakeSession {
   token: string

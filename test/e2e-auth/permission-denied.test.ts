@@ -1,8 +1,7 @@
-import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
 import { setup, createPage, url } from '@nuxt/test-utils/e2e'
 import type { Page } from '@playwright/test'
-import { fakeJwt, hasSessionToken, seedSession } from '../fixtures/auth/e2e-helpers'
+import { fakeJwt, hasSessionToken, seedSession, authFixtureSetup } from '../fixtures/auth/e2e-helpers'
 
 // The server answers a missing grant with HTTP 401 (code 4011, "user not authorized for …"); the dependency clears the
 // stored session on any 401. The module turns that one 401 into a 403 before the dependency sees it, so a non-admin user
@@ -31,9 +30,7 @@ async function requestAndRead(page: Page): Promise<string> {
 }
 
 describe('a missing grant is not a dead session', async () => {
-  await setup({
-    rootDir: fileURLToPath(new URL('../fixtures/auth', import.meta.url)),
-  })
+  await setup(authFixtureSetup)
 
   it('a 401 "not authorized for collection" reaches the app as a 403 and the user stays logged in', async () => {
     const page = await createPage()

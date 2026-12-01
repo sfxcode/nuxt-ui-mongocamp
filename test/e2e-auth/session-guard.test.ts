@@ -1,14 +1,11 @@
-import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
 import { setup, createPage, url } from '@nuxt/test-utils/e2e'
-import { fakeJwt, hasSessionToken, seedSession } from '../fixtures/auth/e2e-helpers'
+import { fakeJwt, hasSessionToken, seedSession, authFixtureSetup } from '../fixtures/auth/e2e-helpers'
 
 const profile = { user: 'carol', isAdmin: false, roles: [] }
 
 describe('session guard (sessionGuard: true, loginPath: /login)', async () => {
-  await setup({
-    rootDir: fileURLToPath(new URL('../fixtures/auth', import.meta.url)),
-  })
+  await setup(authFixtureSetup)
 
   it('an expired token on a secured route: the session is cleared and the visit lands on loginPath', async () => {
     const page = await createPage()

@@ -1,14 +1,11 @@
-import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
 import { setup, createPage, url } from '@nuxt/test-utils/e2e'
-import { seedSession } from '../fixtures/auth/e2e-helpers'
+import { seedSession, authFixtureSetup } from '../fixtures/auth/e2e-helpers'
 
 // Proves the seeding mechanism itself works before any middleware-behavior test depends on
 // it — a passing middleware test built on top of a broken seed would be a false positive.
 describe('session seeding', async () => {
-  await setup({
-    rootDir: fileURLToPath(new URL('../fixtures/auth', import.meta.url)),
-  })
+  await setup(authFixtureSetup)
 
   it('a seeded admin profile with roles is reflected by useMongocampAuth/useMongocampStorage after hydration', async () => {
     const page = await createPage()
