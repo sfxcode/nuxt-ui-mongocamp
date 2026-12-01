@@ -64,7 +64,7 @@ const list = useTemplateRef<{ refresh: () => void }>('list')
 
 ## Filtering, sorting, pagination
 
-The filter input searches `filename` (debounced, case-insensitive): the file list takes a MongoDB query, not Lucene, so the term is sent as `{"filename":{"$regex":…,"$options":"i"}}` with the typed text escaped as a literal (`.`, `*`, `(` match themselves). Sorting and pagination both refetch through [`useMongocampBucket`](/composables/use-mongocamp-bucket)'s `listFiles`, which reads the total row count from the `x-pagination-count-rows` response header. A search term that would make the URL too long for the server (over 6 000 characters once URL-encoded) is refused with a clear error instead of an opaque network failure.
+The filter input searches `filename` (debounced, case-insensitive): server 2.6 searches files with Lucene in the body of `POST …/files/search`, so the term is sent as `filename:*term*` (Lucene characters escaped) with `filterCaseInsensitive` — no URL length limit. Sorting and pagination both refetch through [`useMongocampBucket`](/composables/use-mongocamp-bucket)'s `listFiles`, which reads the total row count from the `x-pagination-count-rows` response header. Under `PAGING_MAX_ROWS` (2.6 caps file lists too) the list pages with the size the server used and says so (`data-test="row-cap-note"`). An upload larger than the server's `GRIDFS_UPLOAD_MAX_BYTES` ([`useMongocampLimits`](/composables/use-mongocamp-limits)) is listed as failed without being sent.
 
 ## Actions
 

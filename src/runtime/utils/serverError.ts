@@ -10,6 +10,10 @@ export const OPERATOR_NOT_ALLOWED_CODE = 4031
 export const VERSION_CONFLICT_CODE = 4092
 /** Server 2.3: a replace or partial update of a versioned declared collection (`required`) that did not send the version (428). */
 export const VERSION_REQUIRED_CODE = 4281
+/** Server 2.6: the `413` codes — request body over `BODY_MAX_BYTES`, upload over `GRIDFS_UPLOAD_MAX_BYTES`, import over `IMPORT_MAX_BYTES`. */
+export const BODY_TOO_LARGE_CODE = 4131
+export const UPLOAD_TOO_LARGE_CODE = 4132
+export const IMPORT_TOO_LARGE_CODE = 4133
 /** Server 2.5: the message of an unexpected error (500); the server's log has the details under the answer's `x-request-id`. */
 export const INTERNAL_ERROR_MESSAGE = 'internal server error, the log of the server has the details (x-request-id)'
 /** How many refused fields a message names before it says "and n more". */

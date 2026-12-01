@@ -15,7 +15,7 @@ vi.mock('../src/runtime/utils/exportRows', async importOriginal => ({
 const { useMongocampExportAll } = await import('../src/runtime/composables/useMongocampExportAll')
 
 // the server streams: the body arrives in chunks
-function serve(text: string, chunkSize = 7) {
+function serve(text: string, chunkSize = 7, headers: Record<string, string> = {}) {
   const bytes = new TextEncoder().encode(text)
   mockExportDocumentsByBodyRaw.mockImplementation(async () => ({
     raw: new Response(new ReadableStream({
@@ -23,7 +23,7 @@ function serve(text: string, chunkSize = 7) {
         for (let i = 0; i < bytes.length; i += chunkSize) controller.enqueue(bytes.slice(i, i + chunkSize))
         controller.close()
       },
-    })),
+    }), { headers }),
   }))
 }
 
@@ -148,13 +148,32 @@ describe('exportCollection', () => {
   })
 
   describe('a file the server cut short (it ends a failing stream with a normal 200)', () => {
-    it('counts the documents of a JSON file while it streams, and reports a capped export (server 2.5 EXPORT_MAX_DOCUMENTS)', async () => {
-      serve('[{"a":1},{"a":"],{"}]\n', 3)
+    it('counts the documents of a JSON file while it streams; capped from x-export-max-documents (server 2.6)', async () => {
+      serve('[{"a":1},{"a":"],{"}]\n', 3, { 'x-export-max-documents': '2' })
       expect(await useMongocampExportAll().exportCollection({ collection: 'c', format: 'json', expected: 5, download: false }))
         .toMatchObject({ incomplete: false, documents: 2, capped: true })
-      serve('{"a":1}\n{"$end":true,"count":1}\n')
-      expect(await useMongocampExportAll().exportCollection({ collection: 'c', format: 'ndjson', expected: 3, download: false }))
+      // the limit is on but the file holds what matched
+      serve('[{"a":1},{"a":2}]', 3, { 'x-export-max-documents': '2' })
+      expect((await useMongocampExportAll().exportCollection({ collection: 'c', format: 'json', expected: 2, download: false })).capped).toBe(false)
+      // fewer than expected without the header: deleted meanwhile, not the server's limit
+      serve('[{"a":1}]', 3)
+      expect((await useMongocampExportAll().exportCollection({ collection: 'c', format: 'json', expected: 5, download: false })).capped).toBe(false)
+      // at the limit without a count to compare: it may be cut
+      serve('[{"a":1},{"a":2}]', 3, { 'x-export-max-documents': '2' })
+      expect((await useMongocampExportAll().exportCollection({ collection: 'c', format: 'json', download: false })).capped).toBe(true)
+    })
+
+    it('NDJSON and CSV: capped exactly when the end marker says so (server 2.6), the marker never in the file', async () => {
+      serve('{"a":1}\n{"$end":true,"count":1,"capped":true}\n')
+      const ndjson = await useMongocampExportAll().exportCollection({ collection: 'c', format: 'ndjson', download: false })
+      expect(ndjson).toMatchObject({ documents: 1, capped: true, incomplete: false })
+      expect(await ndjson.blob.text()).toBe('{"a":1}\n')
+      serve('a\n1\n# end 1 capped\n')
+      expect(await useMongocampExportAll().exportCollection({ collection: 'c', format: 'csv', expected: 3, download: false }))
         .toMatchObject({ documents: 1, capped: true })
+      // fewer than expected without the flag is not the server's limit
+      serve('{"a":1}\n{"$end":true,"count":1}\n')
+      expect((await useMongocampExportAll().exportCollection({ collection: 'c', format: 'ndjson', expected: 3, download: false })).capped).toBe(false)
     })
 
     it('is not capped when the file holds what was asked for: everything, the own limit, or nothing expected', async () => {

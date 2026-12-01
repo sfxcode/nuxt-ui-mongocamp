@@ -48,6 +48,7 @@ describe('normalizeDeclaration', () => {
       versioned: { mode: 'counter', field: '_v', required: true },
       indexes: [],
       refs: [],
+      referencedBy: [],
     })
     expect(normalizeDeclaration(SOFT)).toMatchObject({ softDelete: { field: 'deletedAt' }, audit: { retentionDays: 365 } })
     expect(normalizeDeclaration(STAMPED)).toMatchObject({ validation: 'error', versioned: { mode: 'timestamp', field: 'metaData.updated', required: true } })
@@ -57,7 +58,7 @@ describe('normalizeDeclaration', () => {
 
   it('turns a garbled behaviour off instead of failing, and refuses what is no declaration', () => {
     const odd = normalizeDeclaration({ name: 'x', systemFields: ['a', 3, ''], versioned: { mode: 'counter' }, owner: { field: 'o', read: 'weird' }, timestamps: 'yes', audit: {} })
-    expect(odd).toEqual({ name: 'x', database: '', validation: 'warn', systemFields: ['a'], protectedFields: [], indexes: [], refs: [], owner: { field: 'o', read: 'custom' }, audit: { retentionDays: 365 } })
+    expect(odd).toEqual({ name: 'x', database: '', validation: 'warn', systemFields: ['a'], protectedFields: [], indexes: [], refs: [], referencedBy: [], owner: { field: 'o', read: 'custom' }, audit: { retentionDays: 365 } })
     expect(normalizeDeclaration(null)).toBeNull()
     expect(normalizeDeclaration([])).toBeNull()
     expect(normalizeDeclaration({ systemFields: [] })).toBeNull()
@@ -144,10 +145,10 @@ describe('declared indexes and references (server 2.4)', () => {
 
   it('reads the indexes in key order and drops garbled ones', () => {
     expect(ORDERS?.indexes).toEqual([
-      { name: 'mongocamp_idx_status_1', keys: [{ field: 'status', direction: 1 }], unique: false },
-      { name: 'mongocamp_idx_customerId_1_number_-1', keys: [{ field: 'customerId', direction: 1 }, { field: 'number', direction: -1 }], unique: false },
-      { name: 'mongocamp_idx_number_1', keys: [{ field: 'number', direction: 1 }], unique: true },
-      { name: 'mongocamp_idx_name_text_notes_text', keys: [{ field: 'name', direction: 'text' }, { field: 'notes', direction: 'text' }], unique: false },
+      { name: 'mongocamp_idx_status_1', keys: [{ field: 'status', direction: 1 }], unique: false, sparse: false, origin: 'declaration' },
+      { name: 'mongocamp_idx_customerId_1_number_-1', keys: [{ field: 'customerId', direction: 1 }, { field: 'number', direction: -1 }], unique: false, sparse: false, origin: 'declaration' },
+      { name: 'mongocamp_idx_number_1', keys: [{ field: 'number', direction: 1 }], unique: true, sparse: false, origin: 'declaration' },
+      { name: 'mongocamp_idx_name_text_notes_text', keys: [{ field: 'name', direction: 'text' }, { field: 'notes', direction: 'text' }], unique: false, sparse: false, origin: 'declaration' },
     ])
     expect(declaredIndexNamed(ORDERS, 'mongocamp_idx_number_1')?.unique).toBe(true)
     expect(declaredIndexNamed(ORDERS, 'mongocamp_idx_gone_1')).toBeUndefined()
@@ -155,12 +156,39 @@ describe('declared indexes and references (server 2.4)', () => {
 
   it('reads the references, a target in another database included', () => {
     expect(ORDERS?.refs).toEqual([
-      { field: 'customerId', collection: 'e2e_customers' },
-      { field: 'tagIds', collection: 'shop:tags', database: 'shop' },
+      { field: 'customerId', collection: 'e2e_customers', many: false },
+      { field: 'tagIds', collection: 'shop:tags', database: 'shop', many: true },
     ])
     expect(refOf(ORDERS, 'tagIds')?.database).toBe('shop')
     expect(refOf(ORDERS, 'name')).toBeUndefined()
     expect(refOf(null, 'customerId')).toBeUndefined()
+  })
+
+  it('server 2.6: reads origin, sparse, partial filter and expiry of an index, and referencedBy', () => {
+    // recorded from server 2.6.0 (2026-12-01, playground orders/customers)
+    const orders = normalizeDeclaration({
+      name: 'orders',
+      indexes: [
+        { name: 'mongocamp_idx_number_1', key: { number: 1 }, unique: true, sparse: false, origin: 'declaration', partialFilterExpression: { deletedAt: null }, partialFilterFrom: 'softDelete' },
+        { name: 'mongocamp_idx_createdBy_1', key: { createdBy: 1 }, unique: false, sparse: false, origin: 'owner' },
+        { name: 'mongocamp_idx_seen_1', key: { seen: 1 }, unique: false, sparse: true, origin: 'declaration', expireAfterSeconds: 3600, partialFilterExpression: 'garbled' },
+      ],
+      refs: [{ field: 'customerId', collection: 'customers', many: false }],
+      referencedBy: [],
+    })
+    expect(orders?.indexes).toEqual([
+      { name: 'mongocamp_idx_number_1', keys: [{ field: 'number', direction: 1 }], unique: true, sparse: false, origin: 'declaration', partialFilterExpression: { deletedAt: null }, partialFilterFrom: 'softDelete' },
+      { name: 'mongocamp_idx_createdBy_1', keys: [{ field: 'createdBy', direction: 1 }], unique: false, sparse: false, origin: 'owner' },
+      { name: 'mongocamp_idx_seen_1', keys: [{ field: 'seen', direction: 1 }], unique: false, sparse: true, origin: 'declaration', expireAfterSeconds: 3600 },
+    ])
+    const customers = normalizeDeclaration({
+      name: 'customers',
+      referencedBy: [{ collection: 'orders', database: 'nuxt-ui-mongocamp-playground', field: 'customerId', many: false }, { collection: 'tags', field: 'x', many: true }, { field: 'y' }],
+    })
+    expect(customers?.referencedBy).toEqual([
+      { collection: 'orders', database: 'nuxt-ui-mongocamp-playground', field: 'customerId', many: false },
+      { collection: 'tags', field: 'x', many: true },
+    ])
   })
 
   it('tells the indexes the server manages by their name', () => {

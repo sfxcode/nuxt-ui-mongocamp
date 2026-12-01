@@ -8,8 +8,9 @@ import useMongocampCollectionPaging from '../composables/useMongocampCollectionP
 import { useMongocampBucket } from '../composables/useMongocampBucket'
 import { useMongocampFieldTypes } from '../composables/useMongocampFieldTypes'
 import { useMongocampPermissions } from '../composables/useMongocampPermissions'
+import { useMongocampLimits } from '../composables/useMongocampLimits'
 import MongocampCollectionCharts from './MongocampCollectionCharts.vue'
-import { filenameFilter } from '../utils/fileFilter'
+import { useMongocampQuery } from '../composables/useMongocampQuery'
 import { parseMetadataJson } from '../utils/filePreview'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
@@ -81,12 +82,17 @@ const uploadResult = ref<{ uploaded: number, failed: { name: string, message: st
 const dragging = ref(false)
 let dragDepth = 0
 
+// server 2.6: the upload limit is known before sending (GRIDFS_UPLOAD_MAX_BYTES); unknown ⇒ the server decides
+const { limits, load: loadLimits } = useMongocampLimits()
+
 async function handleFiles(list: File[]) {
   if (!list.length || uploading.value) return
   uploadResult.value = null
   uploadProgress.value = { done: 0, total: list.length }
   try {
+    await loadLimits()
     const result = await uploadFiles(props.bucketName, list, {
+      maxBytes: limits.value.gridfsUploadMaxBytes,
       onProgress: (done, total, current) => {
         uploadProgress.value = { done, total, current }
       },
@@ -341,10 +347,14 @@ const sorting = ref<SortEntry[]>([])
 const isInitializing = ref(false)
 let filterTimer: ReturnType<typeof setTimeout> | undefined
 
-// the file list takes a MongoDB query, not Lucene: the name contains the typed text, case-insensitive
-function buildFileFilter(term: string): string | undefined {
-  return filenameFilter(term)
+// server 2.6: the file list is searched with Lucene in the body — the name contains the typed text, case-insensitive
+const { like } = useMongocampQuery()
+function buildFileFilter(term: string): string {
+  const trimmed = term.trim()
+  return trimmed ? like('filename', trimmed) : ''
 }
+// server 2.6 `PAGING_MAX_ROWS` caps file lists too: page with the size the server used
+const serverRowCap = ref<number | null>(null)
 
 function onFilterInput() {
   clearTimeout(filterTimer)
@@ -370,8 +380,13 @@ async function fetchFiles() {
       rowsPerPage: pagination.value.pageSize,
       page: pagination.value.pageIndex,
       sort: sorting.value.length ? sortingToMongoSort(sorting.value).join(',') : undefined,
-      filter: buildFileFilter(filterText.value),
+      lucene: buildFileFilter(filterText.value),
+      filterCaseInsensitive: true,
     })
+    if (result.rowsPerPage !== undefined && result.rowsPerPage < pagination.value.pageSize) {
+      serverRowCap.value = result.rowsPerPage
+      pagination.value.pageSize = result.rowsPerPage
+    }
     total.value = result.total
     files.value = result.files
   }
@@ -468,6 +483,13 @@ defineExpose({ refresh: init })
         />
       </div>
     </div>
+    <p
+      v-if="serverRowCap !== null"
+      class="text-xs text-muted"
+      data-test="row-cap-note"
+    >
+      {{ t('nuxtUiMongocamp.bucket.serverRowCap', { count: serverRowCap }) }}
+    </p>
     <UAlert
       v-if="uploadProgress"
       color="neutral"

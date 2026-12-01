@@ -67,6 +67,7 @@ const mockInsertFile = vi.fn()
 const mockCreateIndexForField = vi.fn()
 // server 2.3: the declaration of a collection; by default none is declared (404)
 const mockGetDeclarationRaw = vi.fn()
+const mockCapabilities = vi.fn()
 const notDeclared = () => Promise.reject(Object.assign(new Error('not declared'), { response: new Response('{}', { status: 404 }) }))
 function declare(declaration: Record<string, unknown>) {
   mockGetDeclarationRaw.mockImplementation(async () => ({ raw: new Response(JSON.stringify({ name: 'customers', database: 'db', validation: 'warn', protectedFields: [], indexes: [], refs: [], ...declaration })) }))
@@ -127,6 +128,7 @@ mockNuxtImport('useMongocampApi', () => {
     collectionApi: { distinctRaw: mockDistinctRaw, getFieldDetails: mockGetFieldDetails, getCollectionDeclarationRaw: mockGetDeclarationRaw },
     indexApi: { createIndexForField: mockCreateIndexForField },
     authApi: { userPermissions: mockUserPermissions },
+    systemApi: { systemCapabilities: mockCapabilities },
   })
 })
 
@@ -143,6 +145,8 @@ beforeEach(() => {
   session.grants = undefined
   clearNuxtState('mongocamp-permissions') // answers of one test must not answer the next
   clearNuxtState('mongocamp-declarations')
+  clearNuxtState('mongocamp-limits')
+  mockCapabilities.mockResolvedValue({ serverVersion: '2.6.0', limits: { importMaxBytes: 1073741824, bodyMaxBytes: 67108864, pagingMaxRows: 0, exportMaxDocuments: 0, gridfsUploadMaxBytes: 0, grantDeniedStatus: 403 } })
   mockGetDeclarationRaw.mockReset()
   mockGetDeclarationRaw.mockImplementation(notDeclared)
   mockListDocumentsRaw.mockResolvedValue(mockRawResponse([], '0'))
@@ -1227,6 +1231,28 @@ describe('MongocampCollectionData', () => {
       expect(requestBody['metaData.updated']).toBeDefined()
       expect(requestBody).not.toHaveProperty('metaData')
       expect(requestBody).not.toHaveProperty('metaData.createdBy')
+    })
+
+    // playground test_cart (2026-12-01): another row has an address, so the form makes `shippingAddress` a group — FormKit
+    // refused `null` for it and the dialog did not open; its fields were required. nuxt-ui-formkit 1.6 handles both.
+    it('edits a document whose group field is null while another row has an object there, and keeps it null', async () => {
+      await openEdit([
+        { _id: { $oid: 'doc-1' }, status: 'active', shippingAddress: null },
+        { _id: { $oid: 'doc-2' }, status: 'paid', shippingAddress: { line1: 'Main St 1', city: 'Berlin' } },
+      ])
+      const line1 = findInputByLabel(modal(), 'Line1').element as HTMLInputElement
+      expect(line1.value).toBe('')
+      expect(line1.required).toBe(false)
+
+      await findInputByLabel(modal(), 'Status').setValue('paid')
+      await wait()
+      await submit()
+
+      expect(modal().text()).not.toContain('is required')
+      const { requestBody } = mockUpdatePartial.mock.calls[0]![0]
+      expect(requestBody.status).toBe('paid')
+      expect(requestBody).not.toHaveProperty('shippingAddress')
+      expect(Object.keys(requestBody).some(key => key.startsWith('shippingAddress'))).toBe(false)
     })
 
     it('writes an edited int back as an int, and leaves date-looking text and untouched typed fields alone', async () => {
@@ -2646,6 +2672,24 @@ describe('MongocampCollectionData', () => {
       expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).toMatchObject({ rowsPerPage: 5 })
     })
 
+    it('server 2.6: knows the cap from the limits before a page came back smaller', async () => {
+      mockCapabilities.mockResolvedValue({ serverVersion: '2.6.0', limits: { pagingMaxRows: 30 } })
+      mockListDocumentsRaw.mockResolvedValue(cappedResponse([{ _id: { $oid: 'a'.repeat(24) }, name: 'x' }], 1, 20))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+      expect(component.find('[data-test="row-cap-note"]').text()).toBe('The server reads at most 30 documents per page.')
+      expect((component.findComponent(USelect).props() as { items?: unknown }).items).toEqual([10, 20, 30])
+    })
+
+    it('a cap above every size on offer changes nothing', async () => {
+      mockCapabilities.mockResolvedValue({ serverVersion: '2.6.0', limits: { pagingMaxRows: 1000 } })
+      mockListDocumentsRaw.mockResolvedValue(cappedResponse([{ _id: { $oid: 'a'.repeat(24) }, name: 'x' }], 1, 20))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+      expect(component.find('[data-test="row-cap-note"]').exists()).toBe(false)
+      expect((component.findComponent(USelect).props() as { items?: unknown }).items).toEqual([10, 20, 50, 100])
+    })
+
     it('shows no note while the server reads what was asked for', async () => {
       mockListDocumentsRaw.mockResolvedValue(cappedResponse([{ _id: { $oid: 'a'.repeat(24) }, name: 'x' }], 1, 20))
       const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
@@ -2718,6 +2762,14 @@ describe('MongocampCollectionData', () => {
       await wait()
       expect((findInputByLabel(modal(), 'Customer Id').element as HTMLInputElement).value).toBe('c'.repeat(24))
       expect(modal().text()).not.toContain('ada@example.com')
+    })
+
+    it('keeps the input of a reference that is unreadable (null) in every page row, from the edited document', async () => {
+      const component = await mountExpanded([{ ...ORDER, customerId: null }])
+      serveTyped(ORDER)
+      await component.find('[aria-label="Edit document"]').trigger('click')
+      await wait()
+      expect((findInputByLabel(modal(), 'Customer Id').element as HTMLInputElement).value).toBe('c'.repeat(24))
     })
 
     it('exports the page with references as ids again', async () => {

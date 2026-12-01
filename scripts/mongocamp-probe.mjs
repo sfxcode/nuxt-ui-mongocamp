@@ -59,7 +59,7 @@ if (path !== '/version' && env.MONGOCAMP_ADMIN_USER) {
 
 const response = await fetch(`${base}${path}`, { method, headers, body })
 const text = await response.text()
-const shown = ['content-type', 'content-length', 'transfer-encoding', 'content-disposition', 'x-pagination-count-rows', 'access-control-allow-origin']
+const shown = ['content-type', 'content-length', 'transfer-encoding', 'content-disposition', 'x-pagination-count-rows', 'x-pagination-rows-per-page', 'x-export-max-documents', 'access-control-allow-origin']
   .flatMap(name => (response.headers.get(name) === null ? [] : [`${name}: ${response.headers.get(name)}`]))
 console.log(`${response.status} ${response.statusText}`)
 for (const line of shown) console.log(line)

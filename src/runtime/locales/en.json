@@ -409,7 +409,7 @@
       "restartNeeded": "needs restart",
       "empty": "No settings found",
       "grantHintTitle": "A missing grant is answered with 401",
-      "grantHint": "AUTH_GRANT_DENIED_STATUS is 401 (the default). The generated client treats a 401 as a dead session, so this module turns that answer into a 403 itself and nobody is logged out. Set AUTH_GRANT_DENIED_STATUS to 403 on the server to make 403 the server's own answer.",
+      "grantHint": "AUTH_GRANT_DENIED_STATUS is set to 401. The generated client treats a 401 as a dead session, so this module turns that answer into a 403 itself and nobody is logged out. Set AUTH_GRANT_DENIED_STATUS to 403 (the default) on the server to make 403 the server's own answer.",
       "configurationsLabel": "Server configuration"
     },
     "databases": {
@@ -445,6 +445,11 @@
       "features": "Features",
       "limits": "Limits",
       "importMaxBytes": "Largest import",
+      "bodyMaxBytes": "Largest request",
+      "gridfsUploadMaxBytes": "Largest upload",
+      "pagingMaxRows": "Most rows per page",
+      "exportMaxDocuments": "Most documents per export",
+      "limitOff": "no limit",
       "grantDeniedStatus": "Status for a missing grant",
       "deniedStages": "Refused aggregation operators",
       "partFailed": "{part} could not be loaded.",
@@ -469,6 +474,7 @@
       "uploadedDescription": "\"{fileName}\" was uploaded.",
       "uploadFailedTitle": "Upload failed",
       "uploadFailedFallback": "Could not upload the file.",
+      "fileOverLimit": "Larger than the server accepts for uploads ({max}).",
       "deletedTitle": "File deleted",
       "deletedDescription": "The file was deleted.",
       "deleteFailedTitle": "Delete failed",
@@ -483,7 +489,8 @@
       "clearFailedFallback": "Could not clear bucket \"{bucketName}\".",
       "bucketDeletedTitle": "Bucket deleted",
       "bucketDeletedDescription": "Bucket \"{bucketName}\" was deleted.",
-      "deleteFailedBucketFallback": "Could not delete bucket \"{bucketName}\"."
+      "deleteFailedBucketFallback": "Could not delete bucket \"{bucketName}\".",
+      "serverRowCap": "The server lists at most {count} files per page."
     },
     "errors": {
       "loadFailedTitle": "Failed to load data",
@@ -507,7 +514,10 @@
       "internal": "The server failed unexpectedly. An administrator can find the details in the server's log.",
       "requestId": "Request id:",
       "copyRequestId": "Copy the request id",
-      "tooLargeDetail": "The request is larger than the server accepts ({message}). Send less at once, or ask an administrator about the server's limits."
+      "tooLargeDetail": "The request is larger than the server accepts ({message}). Send less at once, or ask an administrator about the server's limits.",
+      "tooLargeBody": "The request is larger than the server accepts (BODY_MAX_BYTES). Send fewer documents at once.",
+      "tooLargeUpload": "The file is larger than the server accepts for uploads (GRIDFS_UPLOAD_MAX_BYTES).",
+      "tooLargeImport": "The import file is larger than the server accepts (IMPORT_MAX_BYTES). Split it into smaller files."
     },
     "empty": {
       "title": "No data",
@@ -894,6 +904,8 @@
       "problemSparsePartial": "Sparse and a partial filter cannot be combined",
       "declared": "declared",
       "declaredHint": "Part of the collection's declaration: the server keeps it in sync at every start.",
+      "byBehaviour": "for {behaviour}",
+      "byBehaviourHint": "The {behaviour} behaviour of the declaration needs this index: the server keeps it in sync at every start.",
       "orphan": "removed at next start",
       "orphanHint": "An index of the server that the declaration no longer lists: the next start drops it.",
       "dropDeclared": "It is part of the collection's declaration, so the next start of the server creates it again — change the declaration to remove it for good.",
@@ -961,7 +973,9 @@
       "incomplete": "The server stopped before the end, so {file} is incomplete. Try again.",
       "doneSize": "Exported {file} ({size}).",
       "capped": "{file} holds {count} of {total} matching documents.",
+      "cappedAtLimit": "{file} holds {count} documents — the most the server exports at once.",
       "cappedHint": "The server exports at most a set number of documents at once (EXPORT_MAX_DOCUMENTS), or documents were deleted meanwhile. Narrow the filter and export in parts.",
+      "limitNote": "The server exports at most {max} documents at once (EXPORT_MAX_DOCUMENTS) — narrow the filter to export the rest in parts.",
       "expand": "Expand the references: {fields}",
       "expandHint": "The referenced documents in place of their ids — for reading; a re-import would store them as they are.",
       "expandCsv": "CSV cannot expand references: they are exported as ids."

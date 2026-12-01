@@ -109,7 +109,11 @@ interface Row {
   since: string | null | undefined
   /** `declared`: the declaration owns it; `orphan`: an own index the declaration no longer lists (dropped at the next start). */
   managed: 'declared' | 'orphan' | undefined
+  /** Server 2.6: the behaviour that asked for a declared index (`owner`, …); undefined for the declaration's own indexes. */
+  behaviour: string | undefined
 }
+
+const behaviourOf = (origin: string | undefined) => (origin && origin !== 'declaration' ? origin : undefined)
 
 const rows = computed<Row[]>(() =>
   indexes.value.map(idx => ({
@@ -131,6 +135,7 @@ const rows = computed<Row[]>(() =>
     managed: declaredIndexNamed(declaration.value, idx.name)
       ? 'declared' as const
       : declared.value && isManagedIndexName(idx.name) ? 'orphan' as const : undefined,
+    behaviour: behaviourOf(declaredIndexNamed(declaration.value, idx.name)?.origin),
   })),
 )
 
@@ -165,7 +170,12 @@ const columns = computed<TableColumn<Row>[]>(() => [
     header: t('nuxtUiMongocamp.collectionInfos.columnType'),
     cell: ({ row }) => {
       const flags: Array<{ label: string, color: 'warning' | 'info' | 'secondary' | 'primary', title?: string }> = []
-      if (row.original.managed === 'declared') flags.push({ label: t('nuxtUiMongocamp.indexes.declared'), color: 'primary', title: t('nuxtUiMongocamp.indexes.declaredHint') })
+      if (row.original.managed === 'declared') {
+        const behaviour = row.original.behaviour
+        flags.push(behaviour
+          ? { label: t('nuxtUiMongocamp.indexes.byBehaviour', { behaviour }), color: 'primary', title: t('nuxtUiMongocamp.indexes.byBehaviourHint', { behaviour }) }
+          : { label: t('nuxtUiMongocamp.indexes.declared'), color: 'primary', title: t('nuxtUiMongocamp.indexes.declaredHint') })
+      }
       if (row.original.managed === 'orphan') flags.push({ label: t('nuxtUiMongocamp.indexes.orphan'), color: 'warning', title: t('nuxtUiMongocamp.indexes.orphanHint') })
       if (row.original.unique) flags.push({ label: 'unique', color: 'warning' })
       if (row.original.text) flags.push({ label: 'text', color: 'info' })

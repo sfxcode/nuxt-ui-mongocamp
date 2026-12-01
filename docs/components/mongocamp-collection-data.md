@@ -197,8 +197,9 @@ The export menu has **Export all matching…** next to the page exports: it open
 On a collection declared on the server (2.3, see [Declared collections](/guide/declared-collections)) the table reads
 the declaration once ([`useMongocampDeclaration`](/composables/use-mongocamp-declaration)) and then:
 
-- **system and protected fields** are read-only in the edit form (with a note naming them), left out of an insert and of
-  bulk edit, and never sent as a change; with `timestamps` the module's own `metaData` stamp is not added;
+- **system and protected fields** are read-only in the edit form (with a note naming them; nuxt-ui-formkit's `readonly`
+  overrides, only for fields the document has), left out of an insert and of bulk edit, and never sent as a change; with
+  `timestamps` the module's own `metaData` stamp is not added;
 - **versioned**: an edit sends the version it was based on; a 409 opens
   [`MongocampVersionConflict`](/components/mongocamp-version-conflict) (apply my changes on top / discard / keep editing),
   a 428 says to reload;
@@ -213,10 +214,20 @@ the declaration once ([`useMongocampDeclaration`](/composables/use-mongocamp-dec
 
 An undeclared collection behaves exactly as before.
 
-## Server limits (2.5)
+## Irregular documents in the edit form
 
-- **`PAGING_MAX_ROWS`**: when a page comes back with fewer rows per page than asked (`x-pagination-rows-per-page`), the
-  table pages with that size from then on, offers no larger size, and says *The server reads at most n documents per page*.
+The form is inferred from the page rows **and the edited document** (nuxt-ui-formkit 1.6), so a field that is `null` in
+every row on the page (an unreadable reference, say) still gets its input. A field that is `null` in the edited document
+but an object in another row (an address) opens as an empty group with optional fields and is saved as `null` again when
+left empty.
+
+## Server limits (2.5, 2.6)
+
+- **`PAGING_MAX_ROWS`**: server 2.6 tells the cap up front ([`useMongocampLimits`](/composables/use-mongocamp-limits)), so
+  no page size above it is offered (a cap above every size changes nothing); and when a page comes back with fewer rows
+  than asked (`x-pagination-rows-per-page`) the table pages with that size from then on. Either way it says *The server
+  reads at most n documents per page*.
 - **Export page as CSV for spreadsheets** writes a text cell that starts with `=`, `+`, `-`, `@`, tab or CR with a
   leading `'` (like the server's `EXPORT_CSV_ESCAPE_FORMULAS`), so a spreadsheet shows it instead of running it.
-- **Export all matching** reports a file that holds fewer documents than matched (`EXPORT_MAX_DOCUMENTS`).
+- **Export all matching** says before the export when `EXPORT_MAX_DOCUMENTS` cuts it, and reports a file the server
+  stopped at that limit (its end marker / `x-export-max-documents`, server 2.6).

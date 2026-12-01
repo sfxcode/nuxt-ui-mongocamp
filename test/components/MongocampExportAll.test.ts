@@ -11,10 +11,14 @@ const wait = (ms = 50) => new Promise(resolve => setTimeout(resolve, ms))
 const modal = () => new DOMWrapper(document.body)
 
 const mockExport = vi.hoisted(() => vi.fn())
+const mockLimits = vi.hoisted(() => ({ value: {} as Record<string, number> }))
 
 // the composable has its own tests (useMongocampExportAll); here only what the dialog does with its result
 vi.mock('../../src/runtime/composables/useMongocampExportAll', () => ({
   useMongocampExportAll: () => ({ exportCollection: mockExport }),
+}))
+vi.mock('../../src/runtime/composables/useMongocampLimits', () => ({
+  useMongocampLimits: () => ({ limits: mockLimits, load: async () => {} }),
 }))
 
 const result = (patch: Record<string, unknown> = {}) => ({ blob: new Blob(['[]']), filename: 'orders-20261104-1000.json', mimeType: 'application/json', format: 'json', bytes: 2048, documents: 3, incomplete: false, ...patch })
@@ -22,6 +26,7 @@ const result = (patch: Record<string, unknown> = {}) => ({ blob: new Blob(['[]']
 beforeEach(() => {
   vi.resetAllMocks()
   mockExport.mockResolvedValue(result())
+  mockLimits.value = {}
 })
 
 async function mountExport(props: Record<string, unknown> = {}) {
@@ -41,6 +46,18 @@ describe('MongocampExportAll', () => {
     await mountExport({ total: 1200 })
     expect(modal().find('[data-test="export-scope"]').text()).toContain('All documents of orders')
     expect(modal().find('[data-test="export-scope"]').text()).toContain('1200 documents')
+  })
+
+  it('server 2.6: names EXPORT_MAX_DOCUMENTS before the export when it cuts what matches', async () => {
+    mockLimits.value = { exportMaxDocuments: 1000 }
+    await mountExport({ total: 1200 })
+    expect(modal().find('[data-test="export-limit"]').text()).toContain('at most 1000 documents')
+  })
+
+  it('says nothing about the limit when everything that matches fits', async () => {
+    mockLimits.value = { exportMaxDocuments: 1000 }
+    await mountExport({ total: 900 })
+    expect(modal().find('[data-test="export-limit"]').exists()).toBe(false)
   })
 
   it('names the filter case and works without a count', async () => {

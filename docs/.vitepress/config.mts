@@ -114,6 +114,7 @@ export default defineConfig({
             { text: 'useMongocampAdminGate', link: '/composables/use-mongocamp-admin-gate' },
             { text: 'useMongocampFieldTypes', link: '/composables/use-mongocamp-field-types' },
             { text: 'useMongocampDeclaration', link: '/composables/use-mongocamp-declaration' },
+            { text: 'useMongocampLimits', link: '/composables/use-mongocamp-limits' },
             { text: 'useMongocampHistory', link: '/composables/use-mongocamp-history' },
             { text: 'useMongocampSoftDelete', link: '/composables/use-mongocamp-soft-delete' },
             { text: 'useMongocampBulkByFilter', link: '/composables/use-mongocamp-bulk-by-filter' },

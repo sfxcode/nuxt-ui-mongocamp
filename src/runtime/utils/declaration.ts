@@ -46,6 +46,19 @@ export interface DeclaredIndex {
   /** The keys in index order; direction `1`, `-1` or `text`. */
   keys: Array<{ field: string, direction: 1 | -1 | 'text' }>
   unique: boolean
+  /** Server 2.6: the index leaves out documents without the field. */
+  sparse: boolean
+  /**
+   * Server 2.6: who asked for it — `'declaration'` (the `indexes` of the declaration) or a behaviour that needs it (`'owner'`
+   * for the owner field, …). Older answers: `'declaration'`.
+   */
+  origin: string
+  /** Server 2.6: the partial filter (`{ deletedAt: null }` for a unique index of a soft-delete collection) … */
+  partialFilterExpression?: Record<string, unknown>
+  /** … and the behaviour that added it (`'softDelete'`). */
+  partialFilterFrom?: string
+  /** Server 2.6: an expiring index removes documents this many seconds after the date in its field. */
+  expireAfterSeconds?: number
 }
 
 export interface DeclaredRef {
@@ -55,6 +68,19 @@ export interface DeclaredRef {
   collection: string
   /** The target's database when it is not the server's default one. */
   database?: string
+  /** Server 2.6: the field holds an array of ids (`false` when the declaration does not say so). */
+  many: boolean
+}
+
+/** Server 2.6: a declared collection whose reference points at this one (`referencedBy` of the declaration). */
+export interface ReferencingField {
+  /** The referencing collection as the routes name it. */
+  collection: string
+  /** Its database when the answer names one. */
+  database?: string
+  /** The field there that holds this collection's ids. */
+  field: string
+  many: boolean
 }
 
 export interface Declaration {
@@ -74,6 +100,8 @@ export interface Declaration {
   indexes: DeclaredIndex[]
   /** Server 2.4: references to other collections, for `expand` on reads. */
   refs: DeclaredRef[]
+  /** Server 2.6: the references of other declared collections that point here. */
+  referencedBy: ReferencingField[]
 }
 
 export interface BehaviourFlags {
@@ -144,7 +172,13 @@ function indexesOf(value: unknown): DeclaredIndex[] {
       if (direction === '1' || direction === '-1') return [{ field, direction: direction === '1' ? 1 : -1 }]
       return []
     })
-    return keys.length > 0 ? [{ name: entry.name as string, keys, unique: entry.unique === true }] : []
+    if (keys.length === 0) return []
+    const index: DeclaredIndex = { name: entry.name as string, keys, unique: entry.unique === true, sparse: entry.sparse === true, origin: text(entry.origin) ?? 'declaration' }
+    if (isRecord(entry.partialFilterExpression)) index.partialFilterExpression = entry.partialFilterExpression
+    if (text(entry.partialFilterFrom)) index.partialFilterFrom = text(entry.partialFilterFrom)
+    const expire = entry.expireAfterSeconds
+    if (typeof expire === 'number' && Number.isFinite(expire) && expire >= 0) index.expireAfterSeconds = expire
+    return [index]
   })
 }
 
@@ -156,7 +190,20 @@ function refsOf(value: unknown): DeclaredRef[] {
     const collection = text(entry.collection)
     if (!field || !collection) return []
     const separator = collection.indexOf(':')
-    return [separator > 0 ? { field, collection, database: collection.slice(0, separator) } : { field, collection }]
+    const many = entry.many === true
+    return [separator > 0 ? { field, collection, database: collection.slice(0, separator), many } : { field, collection, many }]
+  })
+}
+
+function referencedByOf(value: unknown): ReferencingField[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((entry) => {
+    if (!isRecord(entry)) return []
+    const collection = text(entry.collection)
+    const field = text(entry.field)
+    if (!collection || !field) return []
+    const database = text(entry.database)
+    return [{ collection, ...(database ? { database } : {}), field, many: entry.many === true }]
   })
 }
 
@@ -179,6 +226,7 @@ export function normalizeDeclaration(raw: unknown): Declaration | null {
     protectedFields: texts(raw.protectedFields),
     indexes: indexesOf(raw.indexes),
     refs: refsOf(raw.refs),
+    referencedBy: referencedByOf(raw.referencedBy),
   }
   const timestamps = timestampsOf(raw.timestamps)
   const owner = ownerOf(raw.owner)

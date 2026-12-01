@@ -16,6 +16,7 @@ import type { FieldStatistic, SampleAnalysis, ValueKind } from '../utils/analyze
 import { FULL_ANALYSIS_MAX_DOCUMENTS, statisticsFromSchemaAnalysis } from '../utils/schemaAnalysis'
 import { useMongocampUi } from '../composables/useMongocampUi'
 import { useMongocampDeclaration } from '../composables/useMongocampDeclaration'
+import type { DeclaredIndex } from '../utils/declaration'
 
 const props = withDefaults(defineProps<{
   collectionName: string
@@ -85,6 +86,16 @@ const VALIDATION_COLORS = { off: 'neutral', warn: 'warning', error: 'error' } as
 const paths = useMongocampPaths()
 
 // server 2.4: the declared indexes as `field ↑, other ↓` (text fields marked), for the card
+// keys, then unique / sparse / the behaviour that asked for it (server 2.6: `origin`, `partialFilterFrom`)
+function declaredIndexLabel(index: DeclaredIndex): string {
+  const parts = [indexKeysText(index.keys)]
+  if (index.unique) parts.push('unique')
+  if (index.sparse) parts.push('sparse')
+  if (index.origin !== 'declaration') parts.push(index.origin)
+  if (index.partialFilterFrom) parts.push(`partial: ${index.partialFilterFrom}`)
+  return parts.join(' · ')
+}
+
 function indexKeysText(keys: Array<{ field: string, direction: 1 | -1 | 'text' }>): string {
   return keys.map(key => `${key.field} ${key.direction === 'text' ? 'text' : key.direction === 1 ? '↑' : '↓'}`).join(', ')
 }
@@ -517,7 +528,7 @@ defineExpose({ refresh: fetchInfo })
         <UBadge
           v-for="index in declaration.indexes"
           :key="index.name"
-          :label="index.unique ? `${indexKeysText(index.keys)} · unique` : indexKeysText(index.keys)"
+          :label="declaredIndexLabel(index)"
           :title="index.name"
           :variant="ui.badge.variant"
           color="neutral"

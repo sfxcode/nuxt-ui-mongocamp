@@ -42,8 +42,9 @@ Messages come from the `nuxtUiMongocamp.errors.*` locale keys (English and Germa
 
 ## Server 2.5
 
-- **`tooLarge`**: a `413` (`BODY_MAX_BYTES`, `GRIDFS_UPLOAD_MAX_BYTES`, `IMPORT_MAX_BYTES`); `describeServerError` adds the
-  server's text, which names the limit.
+- **`tooLarge`**: a `413` (`BODY_MAX_BYTES`, `GRIDFS_UPLOAD_MAX_BYTES`, `IMPORT_MAX_BYTES`). Server 2.6 codes get their own
+  message in `describeServerError`: `4131` body (`errors.tooLargeBody`), `4132` upload (`tooLargeUpload`), `4133` import
+  (`tooLargeImport`); another 413 keeps the server's text, which names the limit (`tooLargeDetail`).
 - **`requestId`**: a 5xx description carries the answer's `x-request-id`. The generic text of an unexpected error
   (`INTERNAL_ERROR_MESSAGE`) becomes `errors.internal`; a database error keeps its message.
 - A refused filter operator (`$where`, `$function`, `$accumulator` in a filter or update, 403/4031) is `notAllowed` with

@@ -23,7 +23,7 @@ const capabilities = {
   serverVersion: '1.9.0',
   mongoDbMajor: 9,
   features: ['permissions', 'export'],
-  limits: { importMaxBytes: 1073741824, grantDeniedStatus: 401 },
+  limits: { importMaxBytes: 1073741824, bodyMaxBytes: 67108864, pagingMaxRows: 50, exportMaxDocuments: 0, gridfsUploadMaxBytes: 0, grantDeniedStatus: 401 },
   aggregationStagesDenied: ['$out', '$function'],
 }
 
@@ -57,6 +57,11 @@ describe('MongocampServerInfo', () => {
     expect(c.find('[data-testid="features"]').text()).toContain('permissions')
     expect(c.find('[data-testid="import-max"]').text()).toBe('1.0 GB')
     expect(c.find('[data-testid="grant-denied"]').text()).toBe('401')
+    // server 2.6: the other limits, 0 is "no limit"
+    expect(c.find('[data-testid="limit-bodyMaxBytes"]').text()).toBe('64 MB')
+    expect(c.find('[data-testid="limit-pagingMaxRows"]').text()).toBe('50')
+    expect(c.find('[data-testid="limit-exportMaxDocuments"]').text()).toBe('no limit')
+    expect(c.find('[data-testid="limit-gridfsUploadMaxBytes"]').text()).toBe('no limit')
     expect(c.find('[data-testid="denied-stages"]').text()).toContain('$function')
   })
 

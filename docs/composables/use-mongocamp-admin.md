@@ -41,7 +41,7 @@ Single-entry reads (15 s timeout). They return the same object the list call alr
 
 ## `regenerateUserApiKey`
 
-Generates a new API key for a user and returns it as a plain string. The old key **stops working immediately**, and the new one is only available in this return value — show it once and discard it; don't store or log it. The generated client names its method `gnerateNewApiKeyForUser` (sic); that typo is confined to this wrapper. Regenerating the *signed-in* user's key through this path is not what [`MongocampUsers`](/components/mongocamp-users) offers — that is [`useMongocampAccount().regenerateApiKey`](/composables/use-mongocamp-account), because the session profile carries the key.
+Generates a new API key for a user and returns it as a plain string. The old key **stops working immediately**, and the new one is only available in this return value — show it once and discard it; don't store or log it. It calls `adminApi.generateNewApiKeyForUser` (server 2.6). Regenerating the *signed-in* user's key through this path is not what [`MongocampUsers`](/components/mongocamp-users) offers — that is [`useMongocampAccount().regenerateApiKey`](/composables/use-mongocamp-account), because the session profile carries the key.
 
 ## `updateRole` replaces the whole grants array
 

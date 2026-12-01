@@ -87,7 +87,8 @@ export function buildConfigRows(configurations: unknown): ConfigRow[] {
 export const GRANT_STATUS_KEY = 'AUTH_GRANT_DENIED_STATUS'
 
 /**
- * Whether the server answers a missing grant with `401` (the default of server 2.0, `AUTH_GRANT_DENIED_STATUS`): a generated
+ * Whether the server answers a missing grant with `401` (`AUTH_GRANT_DENIED_STATUS` set on purpose — 403 is the default since 2.1,
+ * and server 2.6 upgrades a 401 an older first start stored): a generated
  * client clears the session on a 401, which this module works around by turning that 401 into a 403 itself. `false` when the
  * setting is `403`, absent or unreadable.
  */

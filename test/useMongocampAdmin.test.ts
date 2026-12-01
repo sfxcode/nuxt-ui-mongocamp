@@ -12,7 +12,7 @@ const mockAdminApi = {
   deleteRole: vi.fn(),
   getUser: vi.fn(),
   getRole: vi.fn(),
-  gnerateNewApiKeyForUser: vi.fn(),
+  generateNewApiKeyForUser: vi.fn(),
 }
 
 const mockCollectionApi = {
@@ -261,18 +261,18 @@ describe('getUser / getRole / regenerateUserApiKey', () => {
   })
 
   it('regenerateUserApiKey calls the misspelled client method exactly once and returns the plain key', async () => {
-    mockAdminApi.gnerateNewApiKeyForUser.mockResolvedValueOnce({ value: 'new-key' })
+    mockAdminApi.generateNewApiKeyForUser.mockResolvedValueOnce({ value: 'new-key' })
 
     const result = await useMongocampAdmin().regenerateUserApiKey('alice')
 
-    expect(mockAdminApi.gnerateNewApiKeyForUser).toHaveBeenCalledTimes(1)
-    expect(mockAdminApi.gnerateNewApiKeyForUser).toHaveBeenCalledWith({ userId: 'alice' }, { signal: expect.any(AbortSignal) })
+    expect(mockAdminApi.generateNewApiKeyForUser).toHaveBeenCalledTimes(1)
+    expect(mockAdminApi.generateNewApiKeyForUser).toHaveBeenCalledWith({ userId: 'alice' }, { signal: expect.any(AbortSignal) })
     expect(result).toBe('new-key')
   })
 
   it('lets a rejected regeneration reach the caller (the old key may still be valid)', async () => {
     const error = Object.assign(new Error('forbidden'), { response: { status: 403 } })
-    mockAdminApi.gnerateNewApiKeyForUser.mockRejectedValueOnce(error)
+    mockAdminApi.generateNewApiKeyForUser.mockRejectedValueOnce(error)
 
     await expect(useMongocampAdmin().regenerateUserApiKey('alice')).rejects.toBe(error)
   })

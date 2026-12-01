@@ -4,12 +4,21 @@ import type { BucketInformation, FileInformation } from '@sfxcode/nuxt-mongocamp
 import { BUCKET_COLLECTION_SUFFIX } from '../utils/collectionProtection'
 import { isFilterTooLong, MAX_ENCODED_FILTER_LENGTH } from '../utils/requestLimits'
 import { ignoringNotFound } from '../utils/serverError'
+import { formatBytes } from '../utils/formatBytes'
+import { effectiveRowsPerPage } from '../utils/pagingHeaders'
 import { useMongocampError } from './useMongocampError'
 
 export interface ListFilesOptions {
   /**
-   * A MongoDB query as JSON text (`{"filename":{"$regex":"png","$options":"i"}}`, see `filenameFilter`) — **not Lucene**: the
-   * file list ignores a Lucene string and returns every file.
+   * Server 2.6: a **Lucene** filter (`filename:*report*`, `metadata.contentType:image*`), sent in the body of
+   * `POST …/files/search` — no length limit. Takes precedence over `filter`.
+   */
+  lucene?: string
+  /** With `lucene`: wildcards match regardless of case (server 2.0 wildcards are case-sensitive). */
+  filterCaseInsensitive?: boolean
+  /**
+   * A MongoDB query as JSON text (`{"filename":{"$regex":"png","$options":"i"}}`) in the query string of `GET …/files` —
+   * **not Lucene**, capped at 6 000 encoded characters. Prefer `lucene`.
    */
   filter?: string
   sort?: string
@@ -21,6 +30,8 @@ export interface ListFilesOptions {
 export interface ListFilesResult {
   files: FileInformation[]
   total: number
+  /** The rows per page the server used (`x-pagination-rows-per-page`): fewer than asked under `PAGING_MAX_ROWS` (2.6). */
+  rowsPerPage?: number
 }
 
 export interface UpdateFileInformationOptions {
@@ -116,7 +127,9 @@ export function useMongocampBucket() {
   async function uploadFiles(
     bucketName: string,
     files: File[],
-    options: { signal?: AbortSignal, onProgress?: (done: number, total: number, current?: string) => void } = {},
+    // `maxBytes`: the server's upload limit (2.6 `gridfsUploadMaxBytes`, `useMongocampLimits`) — a larger file is refused
+    // here without sending it
+    options: { signal?: AbortSignal, onProgress?: (done: number, total: number, current?: string) => void, maxBytes?: number } = {},
   ): Promise<{ uploaded: string[], failed: { name: string, message: string }[], aborted: boolean }> {
     const uploaded: string[] = []
     const failed: { name: string, message: string }[] = []
@@ -129,6 +142,10 @@ export function useMongocampBucket() {
           break
         }
         options.onProgress?.(index, files.length, file.name)
+        if (options.maxBytes !== undefined && file.size > options.maxBytes) {
+          failed.push({ name: file.name, message: t('nuxtUiMongocamp.bucket.fileOverLimit', { max: formatBytes(options.maxBytes) }) })
+          continue
+        }
         try {
           await fileApi.insertFile({ bucketName, file, fileName: file.name, metaData: '{}' })
           uploaded.push(file.name)
@@ -146,6 +163,17 @@ export function useMongocampBucket() {
   }
 
   async function listFiles(bucketName: string, options: ListFilesOptions = {}): Promise<ListFilesResult> {
+    const split = (text: string | undefined) => (text ? text.split(',').map(part => part.trim()).filter(Boolean) : undefined)
+    if (options.lucene !== undefined) {
+      const res = await fileApi.searchFilesRaw({
+        bucketName,
+        searchRequest: { filter: options.lucene || undefined, sort: split(options.sort), projection: split(options.projection) },
+        page: options.page,
+        rowsPerPage: options.rowsPerPage,
+        ...(options.lucene && options.filterCaseInsensitive ? { filterCaseInsensitive: true } : {}),
+      })
+      return { files: await res.value(), ...pageHeaders(res.raw.headers, options.rowsPerPage) }
+    }
     // a too-long query string would only come back as an opaque network failure (the server's 414 has no CORS headers)
     if (isFilterTooLong(options.filter)) {
       throw new Error(t('nuxtUiMongocamp.bucket.filterTooLong', { max: MAX_ENCODED_FILTER_LENGTH }))
@@ -158,9 +186,12 @@ export function useMongocampBucket() {
       page: options.page,
       rowsPerPage: options.rowsPerPage,
     })
-    const total = +(res.raw.headers.get('x-pagination-count-rows') ?? 0)
-    const files = await res.value()
-    return { files, total }
+    return { files: await res.value(), ...pageHeaders(res.raw.headers, options.rowsPerPage) }
+  }
+
+  function pageHeaders(headers: Headers, requested: number | undefined): { total: number, rowsPerPage?: number } {
+    const total = +(headers.get('x-pagination-count-rows') ?? 0)
+    return requested === undefined ? { total } : { total, rowsPerPage: effectiveRowsPerPage(headers, requested) }
   }
 
   async function deleteFile(bucketName: string, fileId: string): Promise<boolean> {

@@ -19,7 +19,8 @@ const session: { isAdmin: boolean } = { isAdmin: true }
 
 mockNuxtImport('useMongocampStorage', () => () => ({ value: { profile: { user: 'carol@example.com', isAdmin: session.isAdmin, roles: [] } } }))
 mockNuxtImport('useMongocampApi', () => () => ({
-  fileApi: { listFilesRaw: mockListFilesRaw },
+  // server 2.6: the list is searched with Lucene (`POST …/files/search`); the mock answers like the GET did
+  fileApi: { listFilesRaw: mockListFilesRaw, searchFilesRaw: mockListFilesRaw },
   bucketApi: {},
   collectionApi: { getFieldDetails: mockGetFieldDetails, aggregateRaw: mockAggregateRaw },
   authApi: { userPermissions: mockUserPermissions },
@@ -72,7 +73,7 @@ describe('metadata cell', () => {
 })
 
 describe('filename search', () => {
-  it('filters with a MongoDB query on the file name (the file list ignores Lucene)', async () => {
+  it('searches the file name with Lucene in the body, case-insensitive (server 2.6)', async () => {
     const component = await mountFiles()
     mockListFilesRaw.mockClear()
     const input = component.find('input[placeholder]')
@@ -80,9 +81,17 @@ describe('filename search', () => {
     await input.trigger('input')
     await wait(400)
 
-    const request = mockListFilesRaw.mock.lastCall![0] as { filter?: string, page?: number }
-    expect(JSON.parse(request.filter!)).toEqual({ filename: { $regex: 'a\\.png', $options: 'i' } })
+    const request = mockListFilesRaw.mock.lastCall![0] as { searchRequest: { filter?: string }, page?: number, filterCaseInsensitive?: boolean }
+    expect(request.searchRequest.filter).toBe('filename:*a.png*')
+    expect(request.filterCaseInsensitive).toBe(true)
     expect(request.page).toBe(1)
+  })
+
+  it('pages with the size the server used under PAGING_MAX_ROWS, and says so', async () => {
+    const headers: Record<string, string> = { 'x-pagination-count-rows': '12', 'x-pagination-rows-per-page': '5' }
+    mockListFilesRaw.mockResolvedValue({ raw: { headers: { get: (name: string) => headers[name] ?? null } }, value: () => Promise.resolve([]) })
+    const component = await mountFiles()
+    expect(component.find('[data-test="row-cap-note"]').text()).toBe('The server lists at most 5 files per page.')
   })
 })
 

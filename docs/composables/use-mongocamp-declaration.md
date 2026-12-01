@@ -28,3 +28,9 @@ file: `behavioursOf`, `isSystemField`, `isProtectedField`, `isServerOwnedField`,
 Server 2.4 adds `indexes` (`DeclaredIndex`: `name`, `keys` in index order with direction `1` / `-1` / `text`, `unique`) and
 `refs` (`DeclaredRef`: `field`, `collection` as the routes name it, `database` for another database). Helpers:
 `isManagedIndexName` (`mongocamp_idx_`), `declaredIndexNamed`, `refOf`, `MAX_EXPAND` (5).
+
+Server 2.6 adds to each index `sparse`, `origin` (`'declaration'`, or the behaviour that asked for it, e.g. `'owner'`),
+`partialFilterExpression` / `partialFilterFrom` (`'softDelete'` for the unique index of a soft-delete collection) and
+`expireAfterSeconds`; to each reference `many` (`false` unless the declaration says "array"); and `referencedBy`
+(`ReferencingField`: `collection`, `database?`, `field`, `many`) — the declared references of other collections that
+point here.

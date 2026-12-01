@@ -4,8 +4,9 @@ import type { Middleware, ResponseContext } from '@sfxcode/nuxt-mongocamp-server
 // a grant, a write with a read-only grant, every admin-only endpoint — with HTTP **401**, code 4011, and a message that says
 // what was missing (`user not authorized for collection`, `… for bucket`, `… for request`; verified on 2.0, 2026-11-29,
 // brain/project/mongocamp-server-2-0-behavior.md). A token that really is dead gets the same code with the plain message
-// `user not authorized`. The status is the operator's choice (`AUTH_GRANT_DENIED_STATUS`, `401` or `403`, default `401`,
-// reported in `/system/capabilities` as `limits.grantDeniedStatus`): with `403` this middleware simply never fires.
+// `user not authorized`. The status is the operator's choice (`AUTH_GRANT_DENIED_STATUS`, reported in `/system/capabilities`
+// as `limits.grantDeniedStatus`): `403` by default since 2.1, and since 2.6 a `401` an older first start stored is upgraded
+// once — so this middleware only fires for a server set to `401` on purpose (still supported, hence it stays).
 //
 // The dependency's API middleware clears the stored session on *any* 401 ("a 401 means the token itself is invalid"),
 // and leaves a 403 alone ("authenticated but missing a grant"). So one forbidden request logged a non-admin user out

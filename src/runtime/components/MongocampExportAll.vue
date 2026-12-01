@@ -6,6 +6,7 @@ import type { ExportResult } from '../composables/useMongocampExportAll'
 import { formatBytes } from '../utils/formatBytes'
 import type { ExportFormat } from '../utils/exportDocuments'
 import { useMongocampUi } from '../composables/useMongocampUi'
+import { useMongocampLimits } from '../composables/useMongocampLimits'
 import { caseInsensitiveFlag } from '../utils/caseInsensitive'
 
 // Exports every document of a collection — or every one a filter matches — as JSON, NDJSON or CSV, not only the page on
@@ -47,11 +48,19 @@ const cancelled = ref(false)
 const errorText = ref('')
 let controller: AbortController | undefined
 
+// server 2.6: EXPORT_MAX_DOCUMENTS is known before the export — say so when it cuts what matches
+const { limits, load: loadLimits } = useMongocampLimits()
+const exportLimit = computed(() => {
+  const max = limits.value.exportMaxDocuments
+  return max !== undefined && (props.total === undefined || props.total > max) ? max : undefined
+})
+
 watch(isOpen, (open) => {
   if (!open) {
     controller?.abort()
     return
   }
+  void loadLimits()
   step.value = 'form'
   result.value = null
   cancelled.value = false
@@ -131,6 +140,13 @@ function cancel() {
             ({{ t('nuxtUiMongocamp.exportAll.count', { count: total }, total) }})
           </template>
         </p>
+        <p
+          v-if="exportLimit !== undefined"
+          class="text-sm text-warning"
+          data-test="export-limit"
+        >
+          {{ t('nuxtUiMongocamp.exportAll.limitNote', { max: exportLimit }) }}
+        </p>
         <UFormField :label="t('nuxtUiMongocamp.exportAll.formatLabel')">
           <USelect
             v-model="format"
@@ -209,7 +225,7 @@ function cancel() {
             color="warning"
             :variant="ui.alert.variant"
             icon="i-lucide-circle-alert"
-            :title="t('nuxtUiMongocamp.exportAll.capped', { count: result.documents ?? 0, total: total ?? 0, file: result.filename })"
+            :title="total !== undefined ? t('nuxtUiMongocamp.exportAll.capped', { count: result.documents ?? 0, total, file: result.filename }) : t('nuxtUiMongocamp.exportAll.cappedAtLimit', { count: result.documents ?? 0, file: result.filename })"
             :description="t('nuxtUiMongocamp.exportAll.cappedHint')"
             data-test="export-capped"
           />

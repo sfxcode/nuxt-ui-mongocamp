@@ -56,6 +56,13 @@ describe('useMongocampError', () => {
       expect(await describeServerError(responseError(413, 'no body'))).toEqual({ kind: 'tooLarge', message: 'nuxtUiMongocamp.errors.tooLarge' })
     })
 
+    it('server 2.6: each 413 code has its own message (body, upload, import)', async () => {
+      const large = (code: number, msg: string) => describeServerError(responseError(413, { code, msg, additionalInfo: '' }))
+      expect(await large(4131, 'the body of the request is greater than BODY_MAX_BYTES')).toEqual({ kind: 'tooLarge', message: 'nuxtUiMongocamp.errors.tooLargeBody' })
+      expect(await large(4132, 'the file is greater than GRIDFS_UPLOAD_MAX_BYTES')).toEqual({ kind: 'tooLarge', message: 'nuxtUiMongocamp.errors.tooLargeUpload' })
+      expect(await large(4133, 'the import is greater than IMPORT_MAX_BYTES')).toEqual({ kind: 'tooLarge', message: 'nuxtUiMongocamp.errors.tooLargeImport' })
+    })
+
     it('server 2.5: the generic 500 becomes our own text with the request id; a database 500 keeps its message', async () => {
       expect(await describeServerError(withId(500, { code: -1, msg: 'internal server error, the log of the server has the details (x-request-id)', additionalInfo: '' })))
         .toEqual({ kind: 'other', message: 'nuxtUiMongocamp.errors.internal', requestId: 'Kq1VZvteTC' })

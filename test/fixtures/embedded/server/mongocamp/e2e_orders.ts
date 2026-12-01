@@ -13,5 +13,6 @@ export default defineMongocampCollection({
     { fields: { number: 1 }, unique: true },
     { fields: { name: 'text', notes: 'text' } },
   ],
-  refs: { customerId: 'e2e_customers', tagIds: 'e2e_tags' },
+  // the loose schema says nothing about arrays: an array ref is declared with `many` (server 2.6 answers `refs[].many`)
+  refs: { customerId: 'e2e_customers', tagIds: { collection: 'e2e_tags', many: true } },
 })

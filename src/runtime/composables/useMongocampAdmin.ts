@@ -104,11 +104,10 @@ export default () => {
     return adminApi.getRole({ roleName }, withTimeout())
   }
 
-  // Invalidates the user's current key immediately. The generated client misspells the method
-  // (`gnerateNewApiKeyForUser`); that typo stays confined to this wrapper. The new key is returned
-  // once, for the caller to show and discard — it is never stored here.
+  // Invalidates the user's current key immediately (`generateNewApiKeyForUser`, the fixed name since server 2.6). The new
+  // key is returned once, for the caller to show and discard — it is never stored here.
   async function regenerateUserApiKey(userId: string): Promise<string> {
-    const result = await adminApi.gnerateNewApiKeyForUser({ userId }, withTimeout())
+    const result = await adminApi.generateNewApiKeyForUser({ userId }, withTimeout())
     return result.value
   }
 

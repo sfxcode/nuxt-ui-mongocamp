@@ -67,9 +67,9 @@ export interface ExportResult {
    */
   incomplete: boolean
   /**
-   * Server 2.5 `EXPORT_MAX_DOCUMENTS`: the file is complete but holds fewer documents than `expected` (and than `maxRows`) —
-   * the server stopped at its limit (it marks nothing; documents deleted meanwhile look the same). Never set without
-   * `expected`.
+   * `EXPORT_MAX_DOCUMENTS`: the server stopped at its limit. NDJSON/CSV: the end marker says so (server 2.6). JSON has no
+   * marker: the header `x-export-max-documents` is set and the file holds exactly that many documents while more were
+   * expected (without `expected`, a file at the limit counts as capped — it may be).
    */
   capped: boolean
 }
@@ -135,9 +135,13 @@ export function useMongocampExportAll() {
     let blob = received
     let incomplete: boolean
     let documents: number | undefined
+    let capped: boolean
+    const wanted = options.expected === undefined ? undefined : Math.min(options.expected, options.maxRows ?? Infinity)
     if (format === 'json') {
       incomplete = !(await blob.slice(Math.max(0, blob.size - 8)).text()).trimEnd().endsWith(']')
-      if (!incomplete) documents = body ? elements!.count : (options.expected === undefined ? undefined : Math.min(options.expected, options.maxRows ?? Infinity))
+      if (!incomplete) documents = body ? elements!.count : wanted
+      const limit = Number(response.raw.headers.get('x-export-max-documents') ?? Number.NaN)
+      capped = !incomplete && Number.isInteger(limit) && documents === limit && (wanted === undefined || wanted > limit)
     }
     else {
       // the marker line never reaches the user's file: a re-import would read it as a document (NDJSON) or a row (CSV)
@@ -145,10 +149,9 @@ export function useMongocampExportAll() {
       blob = trailer.marker ? received.slice(0, trailer.cut, mimeType) : received
       incomplete = trailer.count === undefined
       documents = trailer.count
+      capped = trailer.capped === true
     }
     const bytes = blob.size
-    const wanted = options.expected === undefined ? undefined : Math.min(options.expected, options.maxRows ?? Infinity)
-    const capped = !incomplete && wanted !== undefined && documents !== undefined && documents < wanted
 
     const filename = options.filename ?? exportFilename(collection, format)
     if (download) downloadBlob(filename, blob)

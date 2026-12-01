@@ -4,6 +4,9 @@ import { unwrapExtendedJson } from '../composables/useMongocampExtendedJson'
 // MongoDB `$set` (+ `$unset`) — verified on server 1.6.3 (brain/project/mongocamp-server-1-6-3-endpoints.md):
 // a nested object sent as a value REPLACES the stored one, a dotted key (`nested.y`) sets just that leaf, arrays
 // are replaced whole and `$unset` removes a field.
+// Not `diffFormValue` of nuxt-ui-formkit 1.6 (checked 2026-12-01, plan 33 phase 3): it compares without unwrapping
+// Extended JSON (`{ $numberLong }` vs a number is a change), descends into wrappers (`$` keys end up "unaddressable"),
+// and unsets only keys that are `undefined` — a field missing from the edited document must become an `$unset` here.
 export interface DocumentChanges {
   /** dotted path → new value (already in the wire shape the caller built, e.g. `{ $date }` wrappers kept) */
   set: Record<string, unknown>

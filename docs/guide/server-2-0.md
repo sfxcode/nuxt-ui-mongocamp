@@ -1,6 +1,6 @@
 # Server 2.0
 
-The module needs **MongoCamp server 2.5** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^2.5.0). It runs
+The module needs **MongoCamp server 2.6** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^2.6.0) and `@sfxcode/nuxt-ui-formkit` ^1.6.0. It runs
 **embedded** in your Nuxt app (`mongocamp.server.enabled`) or as the **standalone** image of the same package. The Scala
 `mongocamp-server` and the 1.x line are no longer supported, and there is no compatibility code for them.
 
@@ -75,28 +75,44 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 | declared indexes (2.4) | [`MongocampIndexes`](/components/mongocamp-indexes#declared-collections) marks them *declared* (an own index the declaration dropped: *removed at next start*) and warns before dropping one |
 | references + `expand` (2.4) | a **References** menu in the data table's query bar; referenced documents shown by name, opened in the view drawer; **Show references** in the view; export-all JSON/NDJSON can expand |
 | denied operators `$where` / `$function` / `$accumulator` (2.5) | a refusal names the operator (`describeServerError`, kind `notAllowed`); the module never sends them |
-| limits (2.5) | a body or file over `BODY_MAX_BYTES` / `GRIDFS_UPLOAD_MAX_BYTES` (`413`) names the limit, an import batch that is too large is split in halves and sent again; `PAGING_MAX_ROWS`: the data table pages with the size the server used and says so; `EXPORT_MAX_DOCUMENTS`: export-all reports a file with fewer documents than matched |
+| limits (2.5) | a body or file over `BODY_MAX_BYTES` / `GRIDFS_UPLOAD_MAX_BYTES` (`413`) names the limit, an import batch that is too large is split in halves and sent again; `PAGING_MAX_ROWS`: the data table pages with the size the server used and says so |
+| limits in the capabilities, `413` codes (2.6) | the module reads `bodyMaxBytes`, `pagingMaxRows`, `exportMaxDocuments`, `gridfsUploadMaxBytes` from `/system/capabilities` ([`useMongocampLimits`](/composables/use-mongocamp-limits)): the data table and the bucket list offer no page size above the cap, export-all says before the export that it is cut, an upload over the limit is refused without sending it; codes `4131` / `4132` / `4133` get their own messages; [`MongocampServerInfo`](/components/mongocamp-server-info) lists all limits |
+| capped exports (2.6) | export-all reads `capped` from the end marker (NDJSON/CSV) and `x-export-max-documents` (JSON) — fewer documents because some were deleted meanwhile is no longer mistaken for the limit |
+| declaration details (2.6) | indexes a behaviour asked for are badged *for owner* (…), the declaration card shows `sparse` and the soft-delete partial filter; `refs[].many` and `referencedBy` are read |
+| bucket file search (2.6) | [`MongocampBucketFiles`](/components/mongocamp-bucket-files) searches with Lucene in the body of `POST …/files/search` (no URL limit); `PAGING_MAX_ROWS` applies to file lists |
 | request id (2.5) | a failed answer (5xx) shows its `x-request-id` in [`MongocampErrorAlert`](/components/mongocamp-error-alert), with a copy button; the generic `500` text becomes a readable message |
 | suggested validator `GET …/schema/validator` (2.3) | **Suggest validator** in [`MongocampCollectionInfos`](/components/mongocamp-collection-infos#suggested-validator) (`useMongocampAdmin().getSuggestedValidator`) |
 
 ## Server settings worth knowing
 
-- **`AUTH_GRANT_DENIED_STATUS`**: the status of a missing grant. The default is `403` since 2.2, but the server stores its
-  settings in `mc_configuration` at the first start — **a database first started on an older server keeps `401`** after the
-  update. On a `401` the dependency would clear the session, so the module still turns that `401` into a `403`
-  ([`useMongocampClientApi`](/composables/use-mongocamp-client-api#a-missing-grant-is-not-a-dead-session)), and
-  [`MongocampSettings`](/components/mongocamp-settings) shows a hint while the stored value is `401`. Set it to `403` to
-  retire both.
+- **`AUTH_GRANT_DENIED_STATUS`**: the status of a missing grant, `403` by default. Server 2.6 upgrades a `401` that an older
+  first start stored; a `401` set on purpose stays. On a `401` the dependency would clear the session, so the module turns
+  that `401` into a `403` ([`useMongocampClientApi`](/composables/use-mongocamp-client-api#a-missing-grant-is-not-a-dead-session)),
+  and [`MongocampSettings`](/components/mongocamp-settings) shows a hint while the setting is `401`.
+- **`USERS_READ_HIDE_API_KEY`** (2.6, default `false`): the document routes leave out `apiKey` of `mc_users`. The module
+  strips `password` and `apiKey` from every `mc_users` row anyway.
 - **`FILTER_TIME_ZONE`**: the zone of dates without one in a filter (default UTC). The module always writes UTC (`Z`).
 - **`IMPORT_MAX_BYTES`**: the size limit of an NDJSON import (`413` above it).
+
+## Updating from 2.5 to 2.6
+
+- Raise `@sfxcode/nuxt-mongocamp-server` to ^2.6.0 and `@sfxcode/nuxt-ui-formkit` to ^1.6.0; nothing else to change.
+- The edit form relies on nuxt-ui-formkit 1.6 for irregular documents: a field that is `null` where other rows hold an
+  object opens as an empty group (its fields optional) and is saved as `null` again; system and protected fields use its
+  `readonly` overrides.
+- `useMongocampBucket().listFiles` has a `lucene` option (`POST …/files/search`); the JSON `filter` option still works.
+  `uploadFiles` takes `maxBytes`. New: [`useMongocampLimits`](/composables/use-mongocamp-limits).
+- Server proxy mode builds its client with `createMongocampApis` of `@sfxcode/nuxt-mongocamp-server/client`;
+  `useMongocampAdmin().regenerateUserApiKey` calls `generateNewApiKeyForUser`.
+- Configurations can be reset: `DELETE /system/configurations/{key}` (the module's Settings page stays read-only).
 
 ## Updating from 2.3 to 2.5
 
 - Nothing to change in your code; the module's baseline is 2.5 (`@sfxcode/nuxt-mongocamp-server` ^2.5.0).
 - New in the UI: declared indexes and references (2.4), the 2.5 limits and the request id — see the table above.
 - **Limits** are runtime settings (`PATCH /system/configurations/{key}`, no restart). `PAGING_MAX_ROWS`,
-  `EXPORT_MAX_DOCUMENTS` and `GRIDFS_UPLOAD_MAX_BYTES` are off by default; a non-administrator cannot read them, so the
-  module learns them from the answers (`x-pagination-rows-per-page`, the export's end marker, a `413`).
+  `EXPORT_MAX_DOCUMENTS` and `GRIDFS_UPLOAD_MAX_BYTES` are off by default. (Since 2.6 every user reads them from
+  `/system/capabilities`.)
 - `EXPORT_CSV_ESCAPE_FORMULAS` protects the server's CSV export; the data table's own page export offers the same as
   **Export page as CSV for spreadsheets**.
 - Live updates (`useMongocampLive`) still need a replica set and have no UI in the module.

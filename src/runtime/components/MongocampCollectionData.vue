@@ -28,10 +28,10 @@ import { useMongocampPersistedState } from '../composables/useMongocampPersisted
 import { useMongocampBulkByFilter } from '../composables/useMongocampBulkByFilter'
 import { useMongocampFieldTypes } from '../composables/useMongocampFieldTypes'
 import { useMongocampDeclaration } from '../composables/useMongocampDeclaration'
+import { useMongocampLimits } from '../composables/useMongocampLimits'
 import { useMongocampSoftDelete } from '../composables/useMongocampSoftDelete'
 import { declaredPartialBody, versionedReplaceBody, withoutServerOwnedChanges, withoutServerOwnedFields } from '../utils/declaredWrite'
 import { deletedMarkOf, isServerOwnedField } from '../utils/declaration'
-import { hasPath } from '../utils/documentPaths'
 import { wireValue } from '../utils/bsonTypes'
 import type { BsonType } from '../utils/bsonTypes'
 import MongocampDocumentView from './MongocampDocumentView.vue'
@@ -49,7 +49,6 @@ import type { RebaseResult } from '../utils/versionConflict'
 import { cursorFor, emptyCursorMemory, rememberNext, stableSort } from '../utils/cursorPaging'
 import { effectiveRowsPerPage, sizesUnderCap } from '../utils/pagingHeaders'
 import { collapseRefs, refLabel, refState } from '../utils/references'
-import { emptyGroupsToNull, fieldsInNullGroups, nullGroupsToObjects } from '../utils/editFormNulls'
 import { sensitiveFieldsOf, withoutSensitiveFields } from '../utils/sensitiveFields'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
@@ -162,22 +161,17 @@ const deleteError = ref('')
 // fall back to the raw-JSON-textarea modal below (editSamples.length === 0).
 const editSamples = ref<Record<string, unknown>[]>([])
 const editFormData = ref<Record<string, unknown>>({})
-// fields that are `null` in the edited document but a group in the form (utils/editFormNulls.ts)
-const editNullGroups = ref<string[][]>([])
 const originalRow = ref<Row | undefined>(undefined)
 
 // Server 2.3: the fields the server writes (system fields of the behaviours) or keeps for server code (protected fields).
 // The form shows them read-only on an edit and leaves them out of an insert; the save never sends them as a change.
 const serverOwnedFields = computed(() => [...(declaration.value?.systemFields ?? []), ...(declaration.value?.protectedFields ?? [])])
-const editOverrides = computed<Record<string, Record<string, unknown> | boolean> | undefined>(() => {
-  // the fields of a group that is `null` in the edited document are optional (utils/editFormNulls.ts)
-  const optional = fieldsInNullGroups(editNullGroups.value, editSamples.value).map(field => [field, { validation: '' }] as const)
-  const entries = serverOwnedFields.value
-    // an override for a path the form does not have would add an empty input of its own
-    .filter(field => editSamples.value.some(sample => hasPath(sample, field)))
-    .map(field => [field, editMode.value === 'insert' ? false : { disabled: true, help: t('nuxtUiMongocamp.collectionData.serverOwnedHelp') }] as const)
-  const all = [...optional, ...entries]
-  return all.length > 0 ? Object.fromEntries(all) : undefined
+// A `readonly` override (nuxt-ui-formkit 1.6) disables the inferred input and never adds one for a path the form does not
+// have; `false` leaves the field out of an insert.
+const editOverrides = computed<Record<string, false | { readonly: true, help: string }> | undefined>(() => {
+  if (serverOwnedFields.value.length === 0) return undefined
+  const readonly = { readonly: true as const, help: t('nuxtUiMongocamp.collectionData.serverOwnedHelp') }
+  return Object.fromEntries(serverOwnedFields.value.map(field => [field, editMode.value === 'insert' ? false : readonly]))
 })
 
 function omitId(row: Record<string, unknown>): Record<string, unknown> {
@@ -203,7 +197,6 @@ function openInsert() {
   editSamples.value = documents.value.map(row => omitId(unwrapExtendedJson(collapseRefs(row, expandedFields.value)) as Record<string, unknown>))
   if (editSamples.value.length > 0) {
     editFormData.value = {}
-    editNullGroups.value = []
   }
   else {
     editJson.value = '{}'
@@ -241,16 +234,14 @@ async function openEdit(row: Row) {
   editDocId.value = getDocId(source)
   editError.value = ''
   originalRow.value = source
-  // the edited document (read without expand) is a sample too: an unreadable reference is `null` in the page rows, and a
-  // field that is `null` in every row would get no input at all
+  // FUAutoForm (nuxt-ui-formkit 1.6) also infers from the edited value itself, so a field that is `null` in every page row
+  // (an unreadable reference) keeps its input, and a `null` group of it opens empty and is saved as `null` again
   const own = omitId(unwrapExtendedJson(source) as Record<string, unknown>)
   editSamples.value = projected
     ? [own]
-    : [own, ...documents.value.map(r => omitId(unwrapExtendedJson(collapseRefs(r, expandedFields.value)) as Record<string, unknown>))]
+    : documents.value.map(r => omitId(unwrapExtendedJson(collapseRefs(r, expandedFields.value)) as Record<string, unknown>))
   if (editSamples.value.length > 0) {
-    const prepared = nullGroupsToObjects(omitId(unwrapExtendedJson(source) as Record<string, unknown>), editSamples.value)
-    editFormData.value = prepared.form
-    editNullGroups.value = prepared.paths
+    editFormData.value = own
   }
   else {
     editJson.value = JSON.stringify(source, null, 2)
@@ -268,14 +259,9 @@ async function handleSave() {
   editError.value = ''
   let payload: Record<string, unknown> & { metaData?: Partial<{ createdBy: string, updatedBy: string, created: string | Date, updated: string | Date }> }
   if (editSamples.value.length > 0) {
-    // FormKit adds an internal `slots` entry to the form value; FUDataEdit strips it from what it emits, but we read
-    // the v-model, so it is dropped here — otherwise every saved document would get a stray `slots: {}`. On an edit
-    // the result starts as a clone of the row, so a real `slots` field of the document survives untouched.
-    const { slots: _slots, ...edited } = editFormData.value
-    // a `null` the form had to show as an empty group stays `null` when the group was left empty
-    const formValues = editMode.value === 'update' ? emptyGroupsToNull(edited, editNullGroups.value) : edited
-    // the collection's field types type what has no typed original — an insert, or a field the edited document did not have
-    payload = wrapExtendedJson(formValues, editMode.value === 'update' ? originalRow.value : undefined, fieldTypes.hints())
+    // the v-model carries only the document (no FormKit `slots`, `null` groups as `null` — nuxt-ui-formkit 1.6); the
+    // collection's field types type what has no typed original — an insert, or a field the edited document did not have
+    payload = wrapExtendedJson(editFormData.value, editMode.value === 'update' ? originalRow.value : undefined, fieldTypes.hints())
   }
   else {
     try {
@@ -698,12 +684,20 @@ const filterFields = computed(() => {
 const sorting = ref<SortEntry[]>([])
 const columnVisibility = ref<Record<string, boolean>>({})
 // A host may offer its own sizes; a bad list falls back to the built-in one rather than an empty select
-// Server 2.5 `PAGING_MAX_ROWS`: the most rows per page the server reads, once a page came back smaller than asked for
+// Server 2.5 `PAGING_MAX_ROWS`: the most rows per page the server reads, once a page came back smaller than asked for —
+// or, since 2.6, known before the first read from the limits of the capabilities (when it is below a size on offer)
 const serverRowCap = ref<number | null>(null)
-const pageSizeOptions = computed(() => {
+const { limits, load: loadLimits } = useMongocampLimits()
+const offeredSizes = computed(() => {
   const sizes = [...new Set(props.pageSizes.filter(size => Number.isInteger(size) && size > 0))].sort((a, b) => a - b)
-  return sizesUnderCap(sizes.length > 0 ? sizes : [10, 20, 50, 100], serverRowCap.value)
+  return sizes.length > 0 ? sizes : [10, 20, 50, 100]
 })
+const rowCap = computed<number | null>(() => {
+  if (serverRowCap.value !== null) return serverRowCap.value
+  const cap = limits.value.pagingMaxRows
+  return cap !== undefined && cap < offeredSizes.value.at(-1)! ? cap : null
+})
+const pageSizeOptions = computed(() => sizesUnderCap(offeredSizes.value, rowCap.value))
 const startPageSize = computed(() => pageSizeOptions.value.includes(props.defaultPageSize)
   ? props.defaultPageSize
   : pageSizeOptions.value[Math.min(1, pageSizeOptions.value.length - 1)]!)
@@ -1341,6 +1335,7 @@ async function init() {
   pageFilterFields.value = []
   void fieldTypes.load(true)
   void declarationState.load()
+  void loadLimits()
   showDeleted.value = false
   query.value = { ...emptyQueryState(), sort: sorting.value.map(e => (e.desc ? `-${e.id}` : e.id)) }
   queryBar.value?.closePanel()
@@ -1508,11 +1503,11 @@ defineExpose({ refresh: init })
       </div>
     </div>
     <p
-      v-if="serverRowCap !== null"
+      v-if="rowCap !== null"
       class="text-xs text-muted"
       data-test="row-cap-note"
     >
-      {{ t('nuxtUiMongocamp.collectionData.serverRowCap', { count: serverRowCap }) }}
+      {{ t('nuxtUiMongocamp.collectionData.serverRowCap', { count: rowCap }) }}
     </p>
     <MongocampQueryBar
       ref="queryBar"

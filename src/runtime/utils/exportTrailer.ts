@@ -2,11 +2,14 @@
 // stream that fails midway still looks successful; its last line says how it ended:
 //   NDJSON  {"$end":true,"count":n}  |  {"$error":"…"}
 //   CSV     # end n                  |  # error …
-// A file without either marker was cut off (the connection dropped).
+// A file without either marker was cut off (the connection dropped). Server 2.6: when `EXPORT_MAX_DOCUMENTS` stopped the
+// export, the end marker says so — `{"$end":true,"count":n,"capped":true}` / `# end n capped`.
 
 export interface ExportTrailer {
   /** Documents the server wrote — only for a complete file (an end marker). */
   count?: number
+  /** Server 2.6: the server stopped at `EXPORT_MAX_DOCUMENTS` (only with an end marker). */
+  capped?: boolean
   /** The last line was a marker (end or error); `cut` is then where the file without it ends. */
   marker: boolean
   /** Byte offset of the marker line: `blob.slice(0, cut)` is the file without it. */
@@ -16,16 +19,16 @@ export interface ExportTrailer {
 // an error message can be long, but never this long
 const TAIL_BYTES = 64 * 1024
 
-function parseMarker(line: string, format: 'ndjson' | 'csv'): { marker: boolean, count?: number } {
+function parseMarker(line: string, format: 'ndjson' | 'csv'): { marker: boolean, count?: number, capped?: boolean } {
   if (format === 'csv') {
-    const end = /^# end (\d+)$/.exec(line)
-    if (end) return { marker: true, count: Number(end[1]) }
+    const end = /^# end (\d+)( capped)?$/.exec(line)
+    if (end) return { marker: true, count: Number(end[1]), ...(end[2] ? { capped: true } : {}) }
     return { marker: line.startsWith('# error') }
   }
   if (!line.startsWith('{"$')) return { marker: false }
   try {
     const parsed = JSON.parse(line) as Record<string, unknown>
-    if (parsed.$end === true && Number.isSafeInteger(parsed.count)) return { marker: true, count: parsed.count as number }
+    if (parsed.$end === true && Number.isSafeInteger(parsed.count)) return { marker: true, count: parsed.count as number, ...(parsed.capped === true ? { capped: true } : {}) }
     return { marker: typeof parsed.$error === 'string' }
   }
   catch {
@@ -43,6 +46,6 @@ export async function readExportTrailer(blob: Blob, format: 'ndjson' | 'csv'): P
   const lineStart = tail.lastIndexOf(10, end - 1) + 1
   if (lineStart === 0 && start > 0) return { marker: false, cut: blob.size }
   const line = new TextDecoder().decode(tail.subarray(lineStart, end))
-  const { marker, count } = parseMarker(line, format)
-  return marker ? { marker, count, cut: start + lineStart } : { marker: false, cut: blob.size }
+  const { marker, count, capped } = parseMarker(line, format)
+  return marker ? { marker, count, ...(capped ? { capped } : {}), cut: start + lineStart } : { marker: false, cut: blob.size }
 }

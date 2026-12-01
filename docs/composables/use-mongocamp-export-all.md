@@ -69,6 +69,8 @@ The bytes flow through a counting `TransformStream` into a `Blob` (`new Response
 
 - `withDeleted: true` exports the deleted documents of a soft-delete collection too (administrate grant).
 - `expand: ['customerId']` expands declared references (JSON/NDJSON; ignored for CSV).
-- The result's `capped` is `true` when the file is complete but holds fewer documents than `expected` (and `maxRows`):
-  `EXPORT_MAX_DOCUMENTS` (server 2.5) — or documents deleted meanwhile. `documents` of a JSON file is now counted while
-  it streams (`utils/jsonArrayCounter.ts`), not taken from `expected`.
+- The result's `capped` is `true` when the server stopped at `EXPORT_MAX_DOCUMENTS`: NDJSON/CSV from the end marker
+  (`"capped":true` / `# end n capped`, server 2.6); JSON has no marker — the header `x-export-max-documents` is set and
+  the file holds exactly that many documents while more were `expected` (without `expected`, a file at the limit counts
+  as capped). Fewer documents than expected without that is not the limit (documents deleted meanwhile). `documents` of
+  a JSON file is counted while it streams (`utils/jsonArrayCounter.ts`).

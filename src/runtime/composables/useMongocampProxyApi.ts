@@ -1,6 +1,5 @@
 import { useRuntimeConfig } from '#app'
-import { Configuration } from '@sfxcode/nuxt-mongocamp-server/api'
-import { createProxyMongocampApis } from '../utils/createProxyMongocampApis'
+import { Configuration, createMongocampApis } from '@sfxcode/nuxt-mongocamp-server/client'
 import { permissionDeniedMiddleware } from '../utils/permissionDenied'
 
 // Client-side drop-in for the dependency's session-authenticated `useMongocampApi()`: same
@@ -12,5 +11,5 @@ export function useMongocampProxyApi() {
   const serverProxyPath = config.public.nuxtUiMongocampOptions.serverProxyPath ?? '/api/_mongocamp'
   // no session to clear here, but the same 401 for a missing grant would read as "session expired"
   const configuration = new Configuration({ basePath: serverProxyPath, middleware: [permissionDeniedMiddleware] })
-  return createProxyMongocampApis(configuration)
+  return createMongocampApis(configuration)
 }

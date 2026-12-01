@@ -21,7 +21,7 @@ as before; a failed request is treated like "not declared", and a write is never
 | `softDelete` | delete wording says the document can be restored; administrators of the collection get **Show deleted** (`withDeleted`), deleted rows carry a *Deleted* badge, can only be viewed, and have **Restore** (write grant) |
 | `audit` | a **History** row action opens [`MongocampDocumentHistory`](/components/mongocamp-document-history); the info page has a [`MongocampCollectionHistory`](/components/mongocamp-collection-history) card |
 | `owner` | nothing extra: the server hides other users' documents (404), so the table simply shows what the user may see |
-| `indexes` (2.4) | the card lists them; [`MongocampIndexes`](/components/mongocamp-indexes#declared-collections) marks them *declared*, warns that a dropped one comes back at the next start, and notes that lasting indexes belong in the declaration |
+| `indexes` (2.4) | the card lists them (2.6: with *sparse*, the behaviour that asked for one, the soft-delete partial filter); [`MongocampIndexes`](/components/mongocamp-indexes#declared-collections) marks them *declared* (2.6: *for owner* …), warns that a dropped one comes back at the next start, and notes that lasting indexes belong in the declaration |
 | `refs` (2.4) | the card links each reference to its target; the data table's **References** menu expands them on the page read (≤ 5) — see [references](#references) |
 
 ## Version conflicts

@@ -29,5 +29,7 @@ Exports **every** document of a collection — or every one a filter matches —
 | `withDeleted` | A soft-delete collection listed with its deleted documents: the export holds them too |
 | `expand` | The references the list expands: **Expand the references** (on by default) for JSON and NDJSON; CSV exports ids and says so |
 
-A file that is complete but holds fewer documents than `total` is reported as capped (*holds n of m matching documents*):
-the server's `EXPORT_MAX_DOCUMENTS` stops an export without marking it. JSON documents are counted while the file streams.
+When the server's `EXPORT_MAX_DOCUMENTS` (server 2.6: read from the capabilities, [`useMongocampLimits`](/composables/use-mongocamp-limits))
+is below `total`, the dialog says so before the export (`data-test="export-limit"`). A file the server stopped at its limit
+is reported as capped (*holds n of m matching documents*) — from the export's end marker (NDJSON/CSV) or its
+`x-export-max-documents` header (JSON). JSON documents are counted while the file streams.

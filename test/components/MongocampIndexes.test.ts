@@ -393,6 +393,25 @@ describe('MongocampIndexes — declared collection (server 2.4)', () => {
     expect(cell(c, 'by_hand_1', 2)).not.toContain('removed at next start')
   })
 
+  it('server 2.6: names the behaviour that asked for an index instead of plain declared', async () => {
+    mockListIndices.mockResolvedValue([...MANAGED, detail('mongocamp_idx_createdBy_1', [['createdBy', '1']])])
+    mockGetDeclarationRaw.mockResolvedValue({ raw: new Response(JSON.stringify({
+      name: 'people',
+      systemFields: [],
+      protectedFields: [],
+      indexes: [
+        { name: 'mongocamp_idx_status_1', key: { status: 1 }, unique: false, sparse: false, origin: 'declaration' },
+        { name: 'mongocamp_idx_createdBy_1', key: { createdBy: 1 }, unique: false, sparse: false, origin: 'owner' },
+      ],
+      refs: [],
+      referencedBy: [],
+    })) })
+    const c = await mountIndexes()
+    expect(cell(c, 'mongocamp_idx_createdBy_1', 2)).toContain('for owner')
+    expect(cell(c, 'mongocamp_idx_createdBy_1', 2)).not.toContain('declared')
+    expect(cell(c, 'mongocamp_idx_status_1', 2)).toContain('declared')
+  })
+
   it('warns that a dropped declared index comes back, and notes the declaration when creating', async () => {
     declare()
     const c = await mountIndexes()

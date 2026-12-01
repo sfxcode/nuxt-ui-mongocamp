@@ -6,6 +6,7 @@ import type { Capabilities, SystemStats } from '@sfxcode/nuxt-mongocamp-server'
 import { useMongocampAutoRefresh } from '../composables/useMongocampAutoRefresh'
 import { formatBytes } from '../utils/formatBytes'
 import { connectionUsage, formatCount, formatUptime, OP_COUNTER_KEYS } from '../utils/serverInfo'
+import { normalizeLimits } from '../utils/serverLimits'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
 const props = withDefaults(defineProps<{
@@ -31,6 +32,18 @@ const { t } = useI18n()
 const ui = useMongocampUi()
 const { $mongocampVersion } = useNuxtApp()
 const { getServerInfo, getStats, getCapabilities } = useMongocampSystem()
+
+// server 2.6: the other limits of the capabilities — 0 (or missing on an older answer) is "off"
+const extraLimits = computed(() => {
+  const limits = normalizeLimits(capabilities.value?.limits)
+  const text = (value: number | undefined, bytes: boolean) => value === undefined ? t('nuxtUiMongocamp.serverInfo.limitOff') : bytes ? formatBytes(value) : formatCount(value)
+  return [
+    { key: 'bodyMaxBytes', text: text(limits.bodyMaxBytes, true) },
+    { key: 'gridfsUploadMaxBytes', text: text(limits.gridfsUploadMaxBytes, true) },
+    { key: 'pagingMaxRows', text: text(limits.pagingMaxRows, false) },
+    { key: 'exportMaxDocuments', text: text(limits.exportMaxDocuments, false) },
+  ]
+})
 
 // `$mongocampVersion` is provided by the module's runtime plugin as a Ref
 const version = computed(() => $mongocampVersion.value)
@@ -327,6 +340,21 @@ defineExpose({ refresh })
               </dt>
               <dd data-testid="import-max">
                 {{ formatBytes(capabilities.limits.importMaxBytes) }}
+              </dd>
+            </div>
+            <div
+              v-for="limit in extraLimits"
+              :key="limit.key"
+              class="flex justify-between gap-4"
+            >
+              <dt class="text-dimmed">
+                {{ t(`nuxtUiMongocamp.serverInfo.${limit.key}`) }}
+              </dt>
+              <dd
+                class="tabular-nums"
+                :data-testid="`limit-${limit.key}`"
+              >
+                {{ limit.text }}
               </dd>
             </div>
             <div class="flex justify-between gap-4">

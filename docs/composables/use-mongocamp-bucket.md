@@ -74,8 +74,9 @@ Uploads via `fileApi.insertFile`, targeting the bucket regardless of whether `co
 Unlike `downloadFile`/`uploadFile` (which work per-file but need a resolved id from a raw document row), these operate directly against a bucket name and return/accept the clean, typed `FileInformation` shape (`id`, `filename`, `length`, `chunkSize`, `uploadDate`, `metadata`) — no extended-JSON unwrapping needed:
 
 ```ts
-const { files, total } = await listFiles('images', {
-  filter: JSON.stringify({ filename: { $regex: 'png', $options: 'i' } }),   // a MongoDB query as JSON text — not Lucene
+const { files, total, rowsPerPage } = await listFiles('images', {
+  lucene: 'filename:*png*',          // server 2.6: Lucene in the body of POST …/files/search
+  filterCaseInsensitive: true,
   sort: '-uploadDate',
   page: 1,
   rowsPerPage: 20,
@@ -85,7 +86,7 @@ const deleted = await deleteFile('images', fileId)
 const renamed = await updateFileInformation('images', fileId, { filename: 'new-name.png', metadata: { owner: 'alice' } })
 ```
 
-The file list takes its `filter` as a **MongoDB query** (JSON text), not as Lucene: a Lucene string is silently ignored and every file comes back. [`MongocampBucketFiles`](/components/mongocamp-bucket-files) builds its name search as `{"filename":{"$regex":…,"$options":"i"}}` (the term escaped as a literal; case-insensitive unless match case). `listFiles` sends the filter in the query string, and a proxy in front of the server may refuse a long URL without CORS headers (a browser only sees a network failure). So a filter longer than 6 000 characters once URL-encoded is rejected up front with a clear error (`nuxtUiMongocamp.bucket.filterTooLong`) and no request is made. `listFiles` reads the total row count from the `x-pagination-count-rows` response header (same convention `MongocampCollectionData` uses for documents), returning `0` if the header is absent. `deleteFile`/`updateFileInformation` follow the same loading-state/toast/boolean-return convention as every other mutation here (a file that is already gone — `404` — counts as deleted, so the caller reloads instead of keeping a stale row) — both track in-flight file ids via `fileActionInFlight` (bind `:loading="fileActionInFlight.has(fileId)"`), show a success/error toast, and return a boolean so the caller knows whether to refresh. A bucket that no longer exists (`404`) counts as done.
+`lucene` (server 2.6) searches with a Lucene filter in the request body — no length limit; `rowsPerPage` in the result is what the server used (`x-pagination-rows-per-page`, fewer under `PAGING_MAX_ROWS`). Without `lucene`, `filter` is a **MongoDB query** (JSON text) in the query string of `GET …/files` — a Lucene string there is silently ignored, and a filter longer than 6 000 characters once URL-encoded is rejected up front (`nuxtUiMongocamp.bucket.filterTooLong`), because a proxy may refuse a long URL without CORS headers. `uploadFiles(bucket, files, { maxBytes })` refuses a file over `maxBytes` (the server's `gridfsUploadMaxBytes`, [`useMongocampLimits`](/composables/use-mongocamp-limits)) without sending it. `listFiles` reads the total row count from the `x-pagination-count-rows` response header (same convention `MongocampCollectionData` uses for documents), returning `0` if the header is absent. `deleteFile`/`updateFileInformation` follow the same loading-state/toast/boolean-return convention as every other mutation here (a file that is already gone — `404` — counts as deleted, so the caller reloads instead of keeping a stale row) — both track in-flight file ids via `fileActionInFlight` (bind `:loading="fileActionInFlight.has(fileId)"`), show a success/error toast, and return a boolean so the caller knows whether to refresh. A bucket that no longer exists (`404`) counts as done.
 
 ## Bucket-level operations
 

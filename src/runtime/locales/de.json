@@ -409,7 +409,7 @@
       "restartNeeded": "Neustart nötig",
       "empty": "Keine Einstellungen gefunden",
       "grantHintTitle": "Ein fehlendes Recht wird mit 401 beantwortet",
-      "grantHint": "AUTH_GRANT_DENIED_STATUS ist 401 (der Standard). Der generierte Client hält ein 401 für eine abgelaufene Sitzung, deshalb macht dieses Modul daraus selbst ein 403 und niemand wird abgemeldet. Mit AUTH_GRANT_DENIED_STATUS=403 am Server wird 403 die eigene Antwort des Servers.",
+      "grantHint": "AUTH_GRANT_DENIED_STATUS ist auf 401 gesetzt. Der generierte Client hält ein 401 für eine abgelaufene Sitzung, deshalb macht dieses Modul daraus selbst ein 403 und niemand wird abgemeldet. Mit AUTH_GRANT_DENIED_STATUS=403 (dem Standard) am Server wird 403 die eigene Antwort des Servers.",
       "configurationsLabel": "Serverkonfiguration"
     },
     "databases": {
@@ -445,6 +445,11 @@
       "features": "Funktionen",
       "limits": "Grenzen",
       "importMaxBytes": "Größter Import",
+      "bodyMaxBytes": "Größte Anfrage",
+      "gridfsUploadMaxBytes": "Größter Upload",
+      "pagingMaxRows": "Höchstens Zeilen pro Seite",
+      "exportMaxDocuments": "Höchstens Dokumente pro Export",
+      "limitOff": "keine Grenze",
       "grantDeniedStatus": "Status bei fehlender Berechtigung",
       "deniedStages": "Abgelehnte Aggregations-Operatoren",
       "partFailed": "{part} konnte nicht geladen werden.",
@@ -469,6 +474,7 @@
       "uploadedDescription": "\"{fileName}\" wurde hochgeladen.",
       "uploadFailedTitle": "Upload fehlgeschlagen",
       "uploadFailedFallback": "Die Datei konnte nicht hochgeladen werden.",
+      "fileOverLimit": "Größer, als der Server für Uploads annimmt ({max}).",
       "deletedTitle": "Datei gelöscht",
       "deletedDescription": "Die Datei wurde gelöscht.",
       "deleteFailedTitle": "Löschen fehlgeschlagen",
@@ -483,7 +489,8 @@
       "clearFailedFallback": "Bucket \"{bucketName}\" konnte nicht geleert werden.",
       "bucketDeletedTitle": "Bucket gelöscht",
       "bucketDeletedDescription": "Bucket \"{bucketName}\" wurde gelöscht.",
-      "deleteFailedBucketFallback": "Bucket \"{bucketName}\" konnte nicht gelöscht werden."
+      "deleteFailedBucketFallback": "Bucket \"{bucketName}\" konnte nicht gelöscht werden.",
+      "serverRowCap": "Der Server listet höchstens {count} Dateien pro Seite."
     },
     "errors": {
       "loadFailedTitle": "Daten konnten nicht geladen werden",
@@ -507,7 +514,10 @@
       "internal": "Auf dem Server ist ein unerwarteter Fehler aufgetreten. Ein Administrator findet die Einzelheiten im Protokoll des Servers.",
       "requestId": "Anfrage-ID:",
       "copyRequestId": "Anfrage-ID kopieren",
-      "tooLargeDetail": "Die Anfrage ist größer, als der Server annimmt ({message}). Senden Sie weniger auf einmal, oder fragen Sie einen Administrator nach den Grenzen des Servers."
+      "tooLargeDetail": "Die Anfrage ist größer, als der Server annimmt ({message}). Senden Sie weniger auf einmal, oder fragen Sie einen Administrator nach den Grenzen des Servers.",
+      "tooLargeBody": "Die Anfrage ist größer, als der Server annimmt (BODY_MAX_BYTES). Senden Sie weniger Dokumente auf einmal.",
+      "tooLargeUpload": "Die Datei ist größer, als der Server für Uploads annimmt (GRIDFS_UPLOAD_MAX_BYTES).",
+      "tooLargeImport": "Die Importdatei ist größer, als der Server annimmt (IMPORT_MAX_BYTES). Teilen Sie sie in kleinere Dateien auf."
     },
     "empty": {
       "title": "Keine Daten",
@@ -894,6 +904,8 @@
       "problemSparsePartial": "Sparse und ein partieller Filter lassen sich nicht kombinieren",
       "declared": "deklariert",
       "declaredHint": "Teil der Deklaration der Sammlung: Der Server gleicht ihn bei jedem Start ab.",
+      "byBehaviour": "für {behaviour}",
+      "byBehaviourHint": "Das Verhalten {behaviour} der Deklaration braucht diesen Index: Der Server hält ihn bei jedem Start aktuell.",
       "orphan": "beim nächsten Start entfernt",
       "orphanHint": "Ein Index des Servers, den die Deklaration nicht mehr nennt: Der nächste Start entfernt ihn.",
       "dropDeclared": "Er ist Teil der Deklaration der Sammlung, daher legt der nächste Start des Servers ihn wieder an — ändern Sie die Deklaration, um ihn dauerhaft zu entfernen.",
@@ -961,7 +973,9 @@
       "incomplete": "Der Server hat vor dem Ende abgebrochen, daher ist {file} unvollständig. Bitte erneut versuchen.",
       "doneSize": "{file} exportiert ({size}).",
       "capped": "{file} enthält {count} von {total} passenden Dokumenten.",
+      "cappedAtLimit": "{file} enthält {count} Dokumente — so viele exportiert der Server höchstens auf einmal.",
       "cappedHint": "Der Server exportiert höchstens eine bestimmte Anzahl Dokumente auf einmal (EXPORT_MAX_DOCUMENTS), oder es wurden inzwischen Dokumente gelöscht. Grenzen Sie den Filter ein und exportieren Sie in Teilen.",
+      "limitNote": "Der Server exportiert höchstens {max} Dokumente auf einmal (EXPORT_MAX_DOCUMENTS) — grenzen Sie den Filter ein, um den Rest in Teilen zu exportieren.",
       "expand": "Verweise auflösen: {fields}",
       "expandHint": "Die verwiesenen Dokumente statt ihrer IDs — zum Lesen; ein Re-Import würde sie so speichern.",
       "expandCsv": "CSV kann Verweise nicht auflösen: Sie werden als IDs exportiert."

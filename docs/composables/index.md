@@ -18,6 +18,7 @@ All composables are auto-imported.
 | [`useMongocampAdminGate`](/composables/use-mongocamp-admin-gate) | `blocked` / `message` for components that need an administrator: show "administrators only" without a request |
 | [`useMongocampFieldTypes`](/composables/use-mongocamp-field-types) | field paths with the types of their values for a collection (`fields/detail`, cached): filter fields, write hints |
 | [`useMongocampDeclaration`](/composables/use-mongocamp-declaration) | the declaration of a collection (server 2.3: behaviours, system/protected fields), cached per collection and user; 404 ⇒ `null` |
+| [`useMongocampLimits`](/composables/use-mongocamp-limits) | the limits of the server (2.6: body, page rows, export documents, upload, import), cached per user; empty = unknown |
 | [`useMongocampHistory`](/composables/use-mongocamp-history) | audit records of a document or a collection (server 2.3), paged display rows, longs exact |
 | [`useMongocampSoftDelete`](/composables/use-mongocamp-soft-delete) | `restoreDocument` of a soft-deleted document (server 2.3); 404 ⇒ `'notDeleted'` |
 | [`useMongocampBulkByFilter`](/composables/use-mongocamp-bulk-by-filter) | `countDocuments` / `deleteByFilter` / `updateByFilter`: one request each by the Lucene filter of the list |

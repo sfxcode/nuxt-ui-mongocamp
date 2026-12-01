@@ -5,6 +5,7 @@ const mockFileApi = {
   getFile: vi.fn(),
   insertFile: vi.fn(),
   listFilesRaw: vi.fn(),
+  searchFilesRaw: vi.fn(),
   deleteFile: vi.fn(),
   updateFileInformation: vi.fn(),
 }
@@ -185,9 +186,10 @@ describe('uploadFile', () => {
   })
 })
 
-function mockRawResponse<T>(value: T, totalHeader?: string) {
+function mockRawResponse<T>(value: T, totalHeader?: string, rowsPerPage?: string) {
+  const headers: Record<string, string | undefined> = { 'x-pagination-count-rows': totalHeader, 'x-pagination-rows-per-page': rowsPerPage }
   return {
-    raw: { headers: { get: (name: string) => (name === 'x-pagination-count-rows' ? (totalHeader ?? null) : null) } },
+    raw: { headers: { get: (name: string) => headers[name] ?? null } },
     value: () => Promise.resolve(value),
   }
 }
@@ -208,7 +210,31 @@ describe('listFiles', () => {
       page: 2,
       rowsPerPage: 10,
     })
-    expect(result).toEqual({ files, total: 7 })
+    expect(result).toEqual({ files, total: 7, rowsPerPage: 10 })
+  })
+
+  it('server 2.6: a Lucene filter goes to POST …/files/search in the body, with the rows the server used', async () => {
+    const files = [{ id: 'f1', filename: 'Report.PDF', length: 10, chunkSize: 1, uploadDate: new Date(), metadata: {} }]
+    mockFileApi.searchFilesRaw.mockResolvedValueOnce(mockRawResponse(files, '3', '1'))
+
+    const { listFiles } = useMongocampBucket()
+    const result = await listFiles('docs', { lucene: 'filename:*report*', filterCaseInsensitive: true, sort: '-uploadDate,filename', page: 1, rowsPerPage: 10 })
+
+    expect(mockFileApi.searchFilesRaw).toHaveBeenCalledWith({
+      bucketName: 'docs',
+      searchRequest: { filter: 'filename:*report*', sort: ['-uploadDate', 'filename'], projection: undefined },
+      page: 1,
+      rowsPerPage: 10,
+      filterCaseInsensitive: true,
+    })
+    expect(mockFileApi.listFilesRaw).not.toHaveBeenCalled()
+    expect(result).toEqual({ files, total: 3, rowsPerPage: 1 })
+  })
+
+  it('an empty Lucene filter lists everything through the search, without the case flag', async () => {
+    mockFileApi.searchFilesRaw.mockResolvedValueOnce(mockRawResponse([], '0'))
+    await useMongocampBucket().listFiles('docs', { lucene: '', filterCaseInsensitive: true })
+    expect(mockFileApi.searchFilesRaw.mock.calls[0]![0]).toEqual({ bucketName: 'docs', searchRequest: { filter: undefined, sort: undefined, projection: undefined }, page: undefined, rowsPerPage: undefined })
   })
 
   it('refuses a filter too long for the server URI with a clear error and makes no request', async () => {
@@ -421,6 +447,25 @@ describe('uploadFiles', () => {
     const { uploadFiles } = useMongocampBucket()
     const result = await uploadFiles('pics', [new File(['x'], 'big.bin')])
     expect(result.failed).toEqual([{ name: 'big.bin', message: 'nuxtUiMongocamp.errors.tooLargeDetail' }])
+  })
+
+  it('server 2.6: the upload code 4132 has its own message', async () => {
+    mockFileApi.insertFile.mockRejectedValueOnce(Object.assign(new Error('Response returned an error code'), {
+      name: 'ResponseError',
+      response: new Response(JSON.stringify({ code: 4132, msg: 'the file is greater than GRIDFS_UPLOAD_MAX_BYTES' }), { status: 413 }),
+    }))
+    const { uploadFiles } = useMongocampBucket()
+    const result = await uploadFiles('pics', [new File(['x'], 'big.bin')])
+    expect(result.failed).toEqual([{ name: 'big.bin', message: 'nuxtUiMongocamp.errors.tooLargeUpload' }])
+  })
+
+  it('refuses a file over the known upload limit without sending it, and uploads the others', async () => {
+    mockFileApi.insertFile.mockResolvedValue({})
+    const { uploadFiles } = useMongocampBucket()
+    const result = await uploadFiles('pics', [new File(['0123456789ab'], 'big.bin'), new File(['x'], 'small.txt')], { maxBytes: 10 })
+    expect(result.failed).toEqual([{ name: 'big.bin', message: 'nuxtUiMongocamp.bucket.fileOverLimit' }])
+    expect(result.uploaded).toEqual(['small.txt'])
+    expect(mockFileApi.insertFile).toHaveBeenCalledTimes(1)
   })
 
   it('stops before the next file when aborted', async () => {
