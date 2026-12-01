@@ -5,8 +5,10 @@ const mockIsLoggedIn = ref(false)
 const mockState = ref<{ profile: { isAdmin: boolean, roles: string[] } }>({ profile: { isAdmin: false, roles: [] } })
 let mockOptions: Record<string, unknown> = {}
 
+let mockLocales: string[] = []
 vi.mock('#app', () => ({
   useRuntimeConfig: () => ({ public: { nuxtUiMongocampOptions: mockOptions } }),
+  useNuxtApp: () => ({ $i18n: { availableLocales: mockLocales } }),
 }))
 
 vi.mock('#imports', () => ({
@@ -18,6 +20,7 @@ vi.mock('#imports', () => ({
 const { useMongocampRoles } = await import('../src/runtime/composables/useMongocampRoles')
 
 beforeEach(() => {
+  mockLocales = []
   mockIsLoggedIn.value = false
   mockState.value = { profile: { isAdmin: false, roles: [] } }
   mockOptions = {
@@ -283,5 +286,57 @@ describe('canSeeAdmin / canSeeManagement', () => {
 
   it('isProxyMode is false by default', () => {
     expect(useMongocampRoles().isProxyMode).toBe(false)
+  })
+})
+
+describe('locale-prefixed routes (@nuxtjs/i18n prefix strategies)', () => {
+  beforeEach(() => {
+    mockLocales = ['en', 'de']
+    mockOptions.notAllowedPath = '/login'
+    mockOptions.loginPath = '/login'
+    mockOptions.logoutPath = '/logout'
+    mockOptions.securedRouteParts = ['/secured/**']
+    mockOptions.managementRouteParts = ['/secured/manage/**']
+    mockOptions.adminRouteParts = ['/secured/admin/**']
+  })
+
+  it('guards /de/… like the plain route', () => {
+    const { isAllowedPathForRoute } = useMongocampRoles()
+    for (const route of ['/de/secured', '/de/secured/account', '/en/secured/admin/users']) expect(isAllowedPathForRoute(route), route).toBe(false)
+  })
+
+  it('applies the manager and admin tiers behind the prefix', () => {
+    mockIsLoggedIn.value = true
+    const { isAllowedPathForRoute } = useMongocampRoles()
+    expect(isAllowedPathForRoute('/de/secured')).toBe(true)
+    expect(isAllowedPathForRoute('/de/secured/manage')).toBe(false)
+    expect(isAllowedPathForRoute('/de/secured/admin')).toBe(false)
+  })
+
+  it('keeps the redirect targets reachable under a prefix', () => {
+    mockOptions.securedRouteParts = ['/secured/**', '/login']
+    const { isAllowedPathForRoute } = useMongocampRoles()
+    expect(isAllowedPathForRoute('/de/login')).toBe(true)
+    expect(isAllowedPathForRoute('/de')).toBe(true)
+  })
+
+  it('still honours a pattern that names the prefix itself', () => {
+    mockOptions.securedRouteParts = ['/de/intern/**']
+    const { isAllowedPathForRoute } = useMongocampRoles()
+    expect(isAllowedPathForRoute('/de/intern/x')).toBe(false)
+    expect(isAllowedPathForRoute('/intern/x')).toBe(true)
+  })
+
+  it('strips only a known locale code as a whole segment', () => {
+    const { isAllowedPathForRoute } = useMongocampRoles()
+    expect(isAllowedPathForRoute('/fr/secured')).toBe(true)
+    expect(isAllowedPathForRoute('/design/secured')).toBe(true)
+  })
+
+  it('treats /de/logout as the logout route', () => {
+    const { isLogoutRoute } = useMongocampRoles()
+    expect(isLogoutRoute('/logout')).toBe(true)
+    expect(isLogoutRoute('/de/logout')).toBe(true)
+    expect(isLogoutRoute('/de/logouts')).toBe(false)
   })
 })

@@ -1,8 +1,9 @@
-import { useRuntimeConfig } from '#app'
+import { useNuxtApp, useRuntimeConfig } from '#app'
 import { minimatch } from 'minimatch'
 import { useMongocampAuth, useMongocampStorage } from '#imports'
 import { computed } from 'vue'
 import { useMongocampProxyMode } from './useMongocampProxyMode'
+import { withoutLocalePrefix } from '../utils/localePrefix'
 
 export function useMongocampRoles() {
   const config = useRuntimeConfig()
@@ -39,7 +40,7 @@ export function useMongocampRoles() {
     return patterns.some(pattern => minimatch(route, pattern) || minimatch(`${route}/`, pattern))
   }
 
-  function isAllowedPathForRoute(route: string): boolean {
+  function isAllowedPath(route: string): boolean {
     // Always allowed, so the middleware's own redirect targets can never cause a loop.
     if (route === notAllowedPath || route === logoutRedirectPath || route === loginPath) {
       return true
@@ -57,5 +58,21 @@ export function useMongocampRoles() {
     return true
   }
 
-  return { isLoggedIn, isAdmin, isManager, isProxyMode, canSeeAdmin, canSeeManagement, notAllowedPath, logoutRedirectPath, logoutPath, loginPath, isAllowedPathForRoute }
+  // The locale codes of @nuxtjs/i18n (a dependency of this module): its default strategy serves every page under
+  // `/<code>/…` too, and `/de/secured/admin` must be guarded like `/secured/admin`.
+  const localeCodes = ((useNuxtApp().$i18n as { availableLocales?: string[] } | undefined)?.availableLocales) ?? []
+
+  // A route is allowed only when both its own path and the path without a locale prefix are allowed — so neither
+  // `/de/secured/**` (stripped: `/secured/**`) nor a pattern that names the prefix itself (`/de/**`) can be bypassed.
+  function isAllowedPathForRoute(route: string): boolean {
+    const unprefixed = withoutLocalePrefix(route, localeCodes)
+    return unprefixed === route ? isAllowedPath(route) : isAllowedPath(route) && isAllowedPath(unprefixed)
+  }
+
+  // `/de/logout` logs out like `/logout`
+  function isLogoutRoute(route: string): boolean {
+    return route === logoutPath || withoutLocalePrefix(route, localeCodes) === logoutPath
+  }
+
+  return { isLoggedIn, isAdmin, isManager, isProxyMode, canSeeAdmin, canSeeManagement, notAllowedPath, logoutRedirectPath, logoutPath, loginPath, isAllowedPathForRoute, isLogoutRoute }
 }

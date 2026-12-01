@@ -87,9 +87,9 @@ export default defineNuxtPlugin(async (_nuxtApp) => {
       // across composable calls, which is asynchronous and hadn't delivered its message yet by
       // the time a same-tick post-login navigateTo() ran its middleware check.
       const { logout } = useMongocampAuth()
-      const { notAllowedPath, logoutRedirectPath, logoutPath, isAllowedPathForRoute } = useMongocampRoles()
+      const { notAllowedPath, logoutRedirectPath, isAllowedPathForRoute, isLogoutRoute } = useMongocampRoles()
 
-      if (to.path === logoutPath) {
+      if (isLogoutRoute(to.path)) {
         await logout()
         return navigateTo(logoutRedirectPath)
       }

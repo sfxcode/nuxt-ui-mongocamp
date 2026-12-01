@@ -13,6 +13,7 @@ const {
   notAllowedPath,       // string — where the plugin's middleware redirects on disallow
   logoutRedirectPath,   // string — where the plugin's middleware redirects after /logout
   isAllowedPathForRoute, // (route: string) => boolean
+  isLogoutRoute, // (route: string) => boolean
 } = useMongocampRoles()
 ```
 
@@ -72,6 +73,12 @@ Otherwise, checks route parts in order, each gate independent of the others:
 4. Otherwise allowed
 
 Because a route can match more than one pattern set (e.g. `/secured/admin/**` is also covered by `/secured/**`), the **first** matching gate that fails wins — a logged-out user hitting an admin route is blocked by the secured check before the admin check ever runs.
+
+A route with a leading locale code (`/de/secured/admin`, codes from `$i18n.availableLocales`) must pass these checks **both** as is and without the prefix, so the patterns are written once, without a prefix ([route protection](/guide/route-protection)).
+
+## `isLogoutRoute`
+
+`isLogoutRoute(route)` — `true` for `logoutPath` and for it behind a locale prefix (`/de/logout`); the plugin's middleware logs out on it.
 
 ## Consumed by the runtime plugin
 

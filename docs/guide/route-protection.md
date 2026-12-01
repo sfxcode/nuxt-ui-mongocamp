@@ -35,6 +35,8 @@ A route can match more than one pattern set — e.g. `/secured/admin/**` is also
 
 Route parts are glob patterns matched with [`minimatch`](https://www.npmjs.com/package/minimatch), not plain string prefixes. `/secured/admin/**` matches nested pages like `/secured/admin/users`, and also matches `/secured/admin` itself (the directory's own `index.vue`) — the composable tries the route with a trailing slash appended so a directory's index page is covered by its own `/**` pattern.
 
+**Locale prefixes.** `@nuxtjs/i18n` (registered by this module) serves every page a second time under `/<locale>/…` with its default strategy `prefix_except_default` — `/de/secured/admin` is the same page as `/secured/admin`. Write the patterns without a prefix: a route is allowed only when both its own path and the path without a leading locale code (one of `$i18n.availableLocales`) are allowed, so `/de/secured/**` is guarded by `/secured/**`, a pattern that names the prefix itself (`/de/intern/**`) still applies, and `/de/logout` logs out like `logoutPath`. (Before 2026-12 a prefixed route bypassed the guard.)
+
 ## Not a security boundary, and no SSR support
 
 This middleware is **UI-level gating**, not access control — it only decides which pages render, not which data is reachable. Actual data access is still protected server-side by MongoCamp's own tokens/api key, independently of this middleware.

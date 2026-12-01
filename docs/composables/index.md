@@ -32,7 +32,7 @@ All composables are auto-imported.
 | [`useMongocampExtendedJson`](/composables/use-mongocamp-extended-json) | Converts MongoDB extended-JSON documents to/from the plain values `FUAutoForm` binds to |
 | [`useMongocampConnection`](/composables/use-mongocamp-connection) | Can the server be reached? `online` / `offline` / `unreachable`, `check()`, `report(error)`; kept current with the `offline` option |
 | [`useMongocampSession`](/composables/use-mongocamp-session) | Is the login still usable? Token-expiry check (no request), optional server check (`verify`), `invalidateSession` |
-| [`useMongocampRoles`](/composables/use-mongocamp-roles) | Role/route-pattern access checks (`isAdmin`, `isManager`, `canSeeAdmin`, `canSeeManagement`, `isAllowedPathForRoute`); powers the global nav guard |
+| [`useMongocampRoles`](/composables/use-mongocamp-roles) | Role/route-pattern access checks (`isAdmin`, `isManager`, `canSeeAdmin`, `canSeeManagement`, `isAllowedPathForRoute`, `isLogoutRoute`); powers the global nav guard |
 | [`useMongocampCollectionNames`](/composables/use-mongocamp-collection-names) | The collection names, loaded once and shared (sidebar, switcher, panel), split into collections / buckets / `mc_*` |
 | [`useMongocampNavigation`](/composables/use-mongocamp-navigation) | The module's pages as role-aware, translated navigation data (`groups`, and `menu` for `UNavigationMenu`) |
 | [`useMongocampBreadcrumbs`](/composables/use-mongocamp-breadcrumbs) | The breadcrumb of the current route among the module's pages |

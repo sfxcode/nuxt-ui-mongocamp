@@ -1,12 +1,9 @@
-import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
 import { setup, createPage, url } from '@nuxt/test-utils/e2e'
-import { seedSession } from '../fixtures/auth/e2e-helpers'
+import { seedSession, authFixtureSetup } from '../fixtures/auth/e2e-helpers'
 
 describe('global auth middleware', async () => {
-  await setup({
-    rootDir: fileURLToPath(new URL('../fixtures/auth', import.meta.url)),
-  })
+  await setup(authFixtureSetup)
 
   it('renders the public index page with links to every tier', async () => {
     const page = await createPage('/')
@@ -26,6 +23,15 @@ describe('global auth middleware', async () => {
       await page.close()
     }
   })
+
+  it('a locale-prefixed route (/de/…) is guarded like the plain one', async () => {
+    for (const path of ['/de/secured', '/de/secured/manage', '/de/secured/admin']) {
+      const page = await createPage(path)
+      await page.waitForURL('**/login', { timeout: 3000 }).catch(() => {})
+      expect(`${new URL(page.url()).pathname} ${await page.textContent('body')}`, path).toMatch(/\/login .*login page/s)
+      await page.close()
+    }
+  }, 30000)
 
   it('the notAllowedPath (/login) itself loads directly without being redirected, even though securedRouteParts also lists it', async () => {
     const page = await createPage('/login')
