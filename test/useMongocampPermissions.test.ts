@@ -120,14 +120,14 @@ describe('useMongocampPermissions.load (server answers)', () => {
     expect([canRead('a'), canRead('b'), canRead('c')]).toEqual([true, false, false])
   })
 
-  it('lets GridFS bucket members through even after a full answer', async () => {
+  it('takes the server at its word for GridFS bucket members too (server 2.6 lists them; plan 36)', async () => {
     signIn()
-    mockUserPermissions.mockResolvedValue([])
+    mockUserPermissions.mockResolvedValue([row('images.files', true, false)])
     const { canRead, load } = useMongocampPermissions()
 
     await load()
 
-    expect([canRead('images.files'), canRead('orders')]).toEqual([true, false])
+    expect([canRead('images.files'), canRead('images.chunks'), canRead('orders')]).toEqual([true, false, false])
   })
 
   it('works without a profile in server proxy mode', async () => {

@@ -40,8 +40,9 @@ When it cannot know, the answer is **yes** and the server decides:
 - the user is an **administrator** (everything is allowed);
 - [server proxy mode](/guide/server-proxy-auth) — there is no user, the api key's power is the server's decision;
 - the server has **not answered yet**, the request failed, or only other single collections were asked;
-- there is **no profile** (not signed in);
-- the collection is a **GridFS bucket member** (`<bucket>.files` / `.chunks`) — what a bucket grant is called and typed was not verified.
+- there is **no profile** (not signed in).
+
+A GridFS bucket's `.files` / `.chunks` are collections like any other here: server 2.6 lists them (a `COLLECTION` grant, or `BUCKET_META` for `.files`). A bucket's **file API** needs a bucket grant (`BUCKET` / `BUCKET_META`) instead, which this check does not cover — [`MongocampRoleGrants`](/components/mongocamp-role-grants) explains the grant types.
 
 A full server answer is taken at its word: a collection missing from it means no permission, and an empty answer means none at all.
 

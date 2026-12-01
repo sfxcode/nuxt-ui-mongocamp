@@ -46,20 +46,26 @@ const list = useTemplateRef<{ refresh: () => void }>('list')
 
 ## Columns
 
+The page has two sections (plan 36, server 2.6): **Collections** (`COLLECTION` grants) and — when the database has GridFS
+buckets or the role has bucket grants — **Buckets** (`BUCKET`, or `BUCKET_META` = the bucket plus its `.files`
+collection). On 2.6 a bucket's files open **only** with a bucket grant; a collection grant on `<bucket>.files` / `.chunks`
+does not (such an old grant stays listed under Collections with the badge *does not open the bucket's files*).
+
 | Column | Description |
 |---|---|
-| Collection | The granted collection name |
-| Type | `grantType` badge — `COLLECTION` for grants created through this UI |
+| Collection / Bucket | The granted name |
+| Type | `COLLECTION`, or *bucket* / *bucket + files* |
 | Read / Write | Boolean badges |
 | Admin | Boolean badge (red when enabled) |
 
 ## Behavior
 
-- **Add** — picks a collection (excluding already-granted ones) and toggles `read`/`write`/`administrate`; new grants are created with `grantType: 'COLLECTION'`.
+- **Add Grant** (Collections) — picks an ordinary collection (no bucket parts, none already granted) and toggles `read`/`write`/`administrate`; written as `grantType: 'COLLECTION'`.
+- **Add bucket grant** (Buckets) — picks a bucket without a bucket grant, the three flags and **Also the files collection**: off ⇒ `BUCKET`, on ⇒ `BUCKET_META`. Editing a bucket grant can switch between the two.
 - **Edit** — toggle permissions for an existing grant.
 - **Delete** — removes the grant immediately (no confirmation modal).
 - Every save calls `updateRole(roleName, isAdmin, grants)` — the API replaces the **entire** grants array, so this component always shallow-clones grants from the role before editing to avoid mutating the source object in place.
-- **Add all read-only** — one click grants `read` (no `write`/`administrate`) on every collection that has no grant yet, in a single save. MongoCamp's own collections (names starting with `mc_`) are skipped and existing grants are left untouched. The button is disabled when there is nothing left to add.
+- **Add all read-only** — one click grants `read` (no `write`/`administrate`) on every collection that has no grant yet, in a single save. MongoCamp's own collections (names starting with `mc_`) and bucket parts are skipped and existing grants are left untouched. The Buckets section has its own button: `BUCKET` read for every bucket without a bucket grant. The button is disabled when there is nothing left to add.
 - **The table only changes after a confirmed save.** Add, edit and remove build the new grant list as a *copy*, save it, and then reload the role from the server. If the server refuses, nothing in the table changes (it still shows what the server really has) and the reason is shown: inside the dialog for add/edit, which stays open so your input isn't lost, or as a "Failed to save grants" alert above the table for a remove. The alert clears on the next save, reload or dialog open. Edit and remove buttons are disabled while a save is running.
 - A failed load shows [`MongocampErrorAlert`](/components/mongocamp-error-alert) with retry; no grants shows an empty state.
 - **Unknown role** — when `roleName` is not among the server's roles (renamed, deleted, a mistyped link), it says "There is no role …" instead of an empty, editable list: no table, no Add buttons.

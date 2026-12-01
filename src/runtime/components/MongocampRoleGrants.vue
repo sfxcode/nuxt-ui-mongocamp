@@ -385,25 +385,6 @@ defineExpose({ refresh: fetchRole })
           />
         </UTooltip>
         <slot name="toolbar" />
-        <UTooltip
-          v-if="!notFound"
-          :text="t('nuxtUiMongocamp.roleGrants.addAllReadTooltip')"
-        >
-          <UButton
-            icon="i-lucide-eye"
-            color="neutral"
-            variant="outline"
-            :label="t('nuxtUiMongocamp.roleGrants.addAllRead')"
-            :disabled="saving || loading || !missingReadCollections.length"
-            @click="addAllReadGrants"
-          />
-        </UTooltip>
-        <UButton
-          v-if="!notFound"
-          icon="i-lucide-plus"
-          :label="t('nuxtUiMongocamp.roleGrants.addGrant')"
-          @click="openAdd"
-        />
       </div>
     </div>
 
@@ -435,12 +416,31 @@ defineExpose({ refresh: fetchRole })
         class="flex flex-col gap-2"
         data-test="grants-collections"
       >
-        <h3
-          v-if="showBuckets"
-          class="font-semibold"
-        >
-          {{ t('nuxtUiMongocamp.roleGrants.sectionCollections') }}
-        </h3>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3
+            v-if="showBuckets"
+            class="font-semibold"
+          >
+            {{ t('nuxtUiMongocamp.roleGrants.sectionCollections') }}
+          </h3>
+          <div class="ml-auto flex gap-2">
+            <UTooltip :text="t('nuxtUiMongocamp.roleGrants.addAllReadTooltip')">
+              <UButton
+                icon="i-lucide-eye"
+                color="neutral"
+                variant="outline"
+                :label="t('nuxtUiMongocamp.roleGrants.addAllRead')"
+                :disabled="saving || loading || !missingReadCollections.length"
+                @click="addAllReadGrants"
+              />
+            </UTooltip>
+            <UButton
+              icon="i-lucide-plus"
+              :label="t('nuxtUiMongocamp.roleGrants.addGrant')"
+              @click="openAdd"
+            />
+          </div>
+        </div>
         <UTable
           data-mongocamp-part="table"
           :data="collectionRows"

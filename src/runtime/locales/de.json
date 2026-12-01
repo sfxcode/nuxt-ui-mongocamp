@@ -94,7 +94,7 @@
       "heading": "Berechtigungen: {roleName}",
       "addGrant": "Berechtigung hinzufügen",
       "addAllRead": "Alle nur lesend hinzufügen",
-      "addAllReadTooltip": "Lesezugriff auf alle Collections ohne Berechtigung geben, außer auf die mc_-Collections von MongoCamp",
+      "addAllReadTooltip": "Lesezugriff auf alle Collections ohne Berechtigung geben, außer auf die mc_-Collections von MongoCamp und die Teile von Buckets",
       "editGrantTitle": "Berechtigung bearbeiten: {name}",
       "collection": "Collection",
       "read": "Lesen",

@@ -61,7 +61,7 @@ The server's rules, which the matrix applies:
 - a user is an **administrator** if the user or any of its roles is flagged admin;
 - grants take effect **immediately** on the server, so the matrix is what the server enforces now.
 
-MongoCamp's own `mc_*` collections are left out. The grants of a GridFS bucket's `.files` and `.chunks` parts were never verified, so they show as `?` for non-administrators (a note says so).
+MongoCamp's own `mc_*` collections are left out. A GridFS bucket is **one column** (badge *bucket*, CSV key `bucket:<name>`) computed from its bucket grants — `BUCKET` or `BUCKET_META` by name or `*` — instead of its `.files` / `.chunks` collections: on server 2.6 only those open its files, a collection grant on `.files` does not (a note says so). A `COLLECTION` grant `*` counts for every collection.
 
 ## Filters and views
 

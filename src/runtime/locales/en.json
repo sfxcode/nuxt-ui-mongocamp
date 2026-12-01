@@ -94,7 +94,7 @@
       "heading": "Grants: {roleName}",
       "addGrant": "Add Grant",
       "addAllRead": "Add all read-only",
-      "addAllReadTooltip": "Grant read access to every collection without a grant, except MongoCamp's own mc_ collections",
+      "addAllReadTooltip": "Grant read access to every collection without a grant, except MongoCamp's own mc_ collections and the parts of buckets",
       "editGrantTitle": "Edit Grant: {name}",
       "collection": "Collection",
       "read": "Read",

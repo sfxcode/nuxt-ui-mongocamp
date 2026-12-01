@@ -1,5 +1,4 @@
 import { useMongocampClientApi, useMongocampStorage, useState } from '#imports'
-import { isBucketMemberCollection } from '../utils/collectionProtection'
 import type { GrantPermission } from '../utils/grantMatching'
 import { useMongocampProxyMode } from './useMongocampProxyMode'
 
@@ -27,7 +26,8 @@ const REQUEST_TIMEOUT_MS = 15_000
  * user's rights itself — and also works in server proxy mode, where there is no profile. `canRead` / `canWrite` /
  * `canAdminister` stay synchronous: they answer from what was loaded. After a full `load()` (no argument) a collection the
  * server did not list has no grant ("no"); before any answer, or when it failed, they answer "yes" (fail-open — the server
- * refuses). Admin, proxy mode, no profile and GridFS bucket members are "yes" too. **Grants are never read from the
+ * refuses). Admin, proxy mode and no profile are "yes" too. A GridFS bucket's `.files` / `.chunks` are collections like any
+ * other here (server 2.6 lists them; its file API needs a bucket grant instead — utils/grantMatching.ts `bucketPermission`). **Grants are never read from the
  * session** — neither from the token (server 1.9: only `user`/`isAdmin` are in it) nor from the stored profile, which the
  * session cookie must not carry (4 KB cookie limit). Administrators are never asked: everything is allowed.
  */
@@ -47,8 +47,6 @@ export function useMongocampPermissions() {
     if (isProxyMode) return true
     const profile = state.value?.profile
     if (!profile || profile.isAdmin) return true
-    // bucket member grants (`<bucket>.files` / `.chunks`) were never verified — let the server decide
-    if (isBucketMemberCollection(collectionName)) return true
     return !(ownCache() && cache.value.complete)
   }
 
