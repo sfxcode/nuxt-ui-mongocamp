@@ -32,11 +32,11 @@ beforeEach(() => {
     { user: 'eve', isAdmin: false, roles: ['ghost'] },
   ])
   mockListRoles.mockResolvedValue([
-    { name: 'reader', isAdmin: false, collectionGrants: [grant('orders', true), grant('Users', true)] },
+    { name: 'reader', isAdmin: false, collectionGrants: [grant('orders', true), grant('Users', true), { ...grant('photos', true), grantType: 'BUCKET' }] },
     { name: 'writer', isAdmin: false, collectionGrants: [grant('orders', false, true), grant('logs', true, true, true)] },
     { name: 'boss', isAdmin: true, collectionGrants: [] },
   ])
-  mockListCollections.mockResolvedValue(['orders', 'users', 'logs', 'secret', 'mc_users', 'photos.files'])
+  mockListCollections.mockResolvedValue(['orders', 'users', 'logs', 'secret', 'mc_users', 'photos.files', 'photos.chunks'])
 })
 
 async function mountMatrix(props: Record<string, unknown> = {}) {
@@ -49,7 +49,8 @@ async function mountMatrix(props: Record<string, unknown> = {}) {
 type Mounted = Awaited<ReturnType<typeof mountMatrix>>
 const cell = (c: Mounted, user: string, collection: string) => c.find(`[data-cell="${user}|${collection}"]`)
 const rows = (c: Mounted) => c.findAll('tbody tr').map(tr => tr.attributes('data-row'))
-const headers = (c: Mounted) => c.findAll('thead th').slice(1).map(th => th.text())
+// a column's name is its title (a bucket column adds a badge to the text)
+const headers = (c: Mounted) => c.findAll('thead th').slice(1).map(th => th.attributes('title') ?? th.text())
 
 describe('MongocampPermissionMatrix', () => {
   it('hideRefresh removes the reload button; the toolbar slot and refresh() are there for the page', async () => {
@@ -86,7 +87,7 @@ describe('MongocampPermissionMatrix', () => {
   it('shows a row per user and a column per collection, without MongoCamp\'s own collections', async () => {
     const c = await mountMatrix()
     expect(rows(c)).toEqual(['ann', 'bob', 'cy', 'dee', 'eve'])
-    expect(headers(c)).toEqual(['orders', 'users', 'logs', 'secret', 'photos.files'])
+    expect(headers(c)).toEqual(['orders', 'users', 'logs', 'secret', 'photos'])
     expect(c.find('[data-test="matrix-summary"]').text()).toBe('5 users × 5 collections')
   })
 
@@ -115,12 +116,13 @@ describe('MongocampPermissionMatrix', () => {
     expect(cell(c, 'eve', 'orders').text()).toBe('···')
   })
 
-  it('does not claim to know the grants of a GridFS bucket part, and says so', async () => {
+  it('shows a GridFS bucket as one column from its bucket grants, and says what opens it (plan 36)', async () => {
     const c = await mountMatrix()
-    expect(cell(c, 'ann', 'photos.files').text()).toBe('???')
-    expect(cell(c, 'ann', 'photos.files').attributes('title')).toBe('not known')
-    expect(cell(c, 'dee', 'photos.files').text()).toBe('admin')
-    expect(c.text()).toContain('GridFS bucket')
+    expect(cell(c, 'ann', 'bucket:photos').text()).toBe('R··')
+    expect(cell(c, 'cy', 'bucket:photos').text()).toBe('···')
+    expect(cell(c, 'dee', 'bucket:photos').text()).toBe('admin')
+    expect(c.findAll('thead th').at(-1)!.text()).toContain('bucket')
+    expect(c.text()).toContain('A collection grant on its .files or .chunks does not')
   })
 })
 
@@ -147,13 +149,13 @@ describe('MongocampPermissionMatrix — filters', () => {
   it('has quick views with counts: users without a role, collections nobody can write or read', async () => {
     const c = await mountMatrix()
     expect(c.find('[data-test="view-users-without-roles"]').text()).toBe('Users without a role (1)')
-    expect(c.find('[data-test="view-collections-nobody-writes"]').text()).toBe('Collections nobody can write (2)')
+    expect(c.find('[data-test="view-collections-nobody-writes"]').text()).toBe('Collections nobody can write (3)')
     expect(c.find('[data-test="view-collections-nobody-reads"]').text()).toBe('Collections nobody can read (1)')
 
     await c.find('[data-test="view-users-without-roles"]').trigger('click')
     expect(rows(c)).toEqual(['cy'])
     await c.find('[data-test="view-collections-nobody-writes"]').trigger('click')
-    expect(headers(c)).toEqual(['users', 'secret'])
+    expect(headers(c)).toEqual(['users', 'secret', 'photos'])
     expect(c.text()).toContain('Administrators can always do everything')
     await c.find('[data-test="view-collections-nobody-reads"]').trigger('click')
     expect(headers(c)).toEqual(['secret'])
@@ -164,7 +166,7 @@ describe('MongocampPermissionMatrix — filters', () => {
   it('swaps rows and columns', async () => {
     const c = await mountMatrix()
     await c.find('[aria-label="Swap rows and columns"]').trigger('click')
-    expect(rows(c)).toEqual(['orders', 'users', 'logs', 'secret', 'photos.files'])
+    expect(rows(c)).toEqual(['orders', 'users', 'logs', 'secret', 'bucket:photos'])
     expect(headers(c)).toEqual(['ann', 'bob', 'cy', 'dee', 'eve'])
     expect(c.find('thead th').text()).toBe('Collection')
     expect(cell(c, 'bob', 'logs').text()).toBe('RWA') // the same cell, found by user|collection
@@ -188,7 +190,7 @@ describe('MongocampPermissionMatrix — export and failure', () => {
     const [name, content, mime] = mockDownload.mock.calls[0]!
     expect(name).toMatch(/^permissions-\d{4}-\d{2}-\d{2}\.csv$/)
     expect(mime).toBe('text/csv')
-    expect(content).toBe('user,roles,orders,users,logs,secret,photos.files\r\nbob,reader writer,RW,R,RWA,,?')
+    expect(content).toBe('user,roles,orders,users,logs,secret,bucket:photos\r\nbob,reader writer,RW,R,RWA,,R')
   })
 
   it('has nothing to export when nothing matches', async () => {

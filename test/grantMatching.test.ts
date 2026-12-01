@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { permissionFromGrants } from '../src/runtime/utils/grantMatching'
+import { bucketPermission, grantKind, permissionFromGrants } from '../src/runtime/utils/grantMatching'
 
 const grant = (name: string, read: boolean, write: boolean, administrate = false, grantType: string | undefined = 'COLLECTION') => ({ name, read, write, administrate, grantType })
 
@@ -20,11 +20,13 @@ describe('permissionFromGrants', () => {
     expect(permissionFromGrants([], 'customers', 'read')).toBe(false)
   })
 
-  it('matches the name exactly: no wildcards, no prefixes (verified on the server)', () => {
+  it('matches the name exactly, no prefixes — but `*` is every collection (server 2.6, live 2026-12-01)', () => {
     expect(permissionFromGrants([grant('cust*', true, true)], 'customers', 'read')).toBe(false)
     expect(permissionFromGrants([grant('customers', true, true)], 'customers_archive', 'read')).toBe(false)
     expect(permissionFromGrants([grant('customers_archive', true, true)], 'customers', 'read')).toBe(false)
-    expect(permissionFromGrants([grant('*', true, true)], 'customers', 'read')).toBe(false)
+    expect(permissionFromGrants([grant('*', true, false)], 'customers', 'read')).toBe(true)
+    expect(permissionFromGrants([grant('*', true, false)], 'images.files', 'read')).toBe(true)
+    expect(permissionFromGrants([grant('*', true, false)], 'customers', 'write')).toBe(false)
   })
 
   it('ignores case, like the server does, and whitespace around the name', () => {
@@ -46,22 +48,57 @@ describe('permissionFromGrants', () => {
     expect(permissionFromGrants(several, 'c', 'administrate')).toBe(false)
   })
 
-  it('only counts collection grants; one without a type is read as a collection grant', () => {
+  it('only counts collection grants (and a bucket+files grant for `<bucket>.files`); one without a type is a collection grant', () => {
     expect(permissionFromGrants([grant('c', true, true, false, 'BUCKET')], 'c', 'read')).toBe(false)
+    expect(permissionFromGrants([grant('images', true, false, false, 'BUCKET')], 'images.files', 'read')).toBe(false)
+    expect(permissionFromGrants([grant('images', true, false, false, 'BUCKET_META')], 'images.files', 'read')).toBe(true)
+    expect(permissionFromGrants([grant('images', true, false, false, 'BUCKET_META')], 'images.chunks', 'read')).toBe(false)
+    expect(permissionFromGrants([grant('*', true, false, false, 'BUCKET_META')], 'images.files', 'read')).toBe(true)
+    expect(permissionFromGrants([grant('*', true, false, false, 'BUCKET_META')], 'orders', 'read')).toBe(false)
     expect(permissionFromGrants([grant('c', true, true, false, undefined)], 'c', 'read')).toBe(true)
     expect(permissionFromGrants([grant('c', true, true, false, 'collection')], 'c', 'read')).toBe(true)
   })
 
-  it('cannot decide without a grant list, nor for a GridFS bucket member (grant name/type unverified)', () => {
+  it('cannot decide without a grant list; a bucket member is an ordinary collection for collection grants', () => {
     expect(permissionFromGrants(undefined, 'c', 'read')).toBeUndefined()
     expect(permissionFromGrants(null, 'c', 'read')).toBeUndefined()
     expect(permissionFromGrants('grants', 'c', 'read')).toBeUndefined()
-    expect(permissionFromGrants(grants, 'images.files', 'write')).toBeUndefined()
-    expect(permissionFromGrants(grants, 'images.chunks', 'read')).toBeUndefined()
+    expect(permissionFromGrants(grants, 'images.files', 'write')).toBe(false)
+    expect(permissionFromGrants([grant('images.chunks', true, false)], 'images.chunks', 'read')).toBe(true)
   })
 
   it('survives malformed entries and requires a real boolean true', () => {
     expect(permissionFromGrants([null, 'x', 5, {}, { name: 'c', read: 'true' }, { name: 5, read: true }], 'c', 'read')).toBe(false)
     expect(permissionFromGrants([null, { name: 'c', read: true }], 'c', 'read')).toBe(true)
+  })
+})
+
+// the bucket file API (`/mongodb/buckets/{bucket}/files…`) — live on server 2.6, 2026-12-01
+describe('bucketPermission', () => {
+  it('BUCKET and BUCKET_META grants open the bucket, by name (any case) or `*`', () => {
+    expect(bucketPermission([grant('images', true, false, false, 'BUCKET')], 'images', 'read')).toBe(true)
+    expect(bucketPermission([grant('Images', true, false, false, 'BUCKET_META')], 'images', 'read')).toBe(true)
+    expect(bucketPermission([grant('*', true, true, false, 'BUCKET')], 'images', 'write')).toBe(true)
+    expect(bucketPermission([grant('images', true, false, false, 'BUCKET')], 'images', 'write')).toBe(false)
+    expect(bucketPermission([grant('images', true, false, false, 'BUCKET')], 'photos', 'read')).toBe(false)
+  })
+
+  it('collection grants never open a bucket — not on its .files/.chunks, not `*`', () => {
+    expect(bucketPermission([grant('images.files', true, true), grant('images.chunks', true, true)], 'images', 'read')).toBe(false)
+    expect(bucketPermission([grant('*', true, true)], 'images', 'read')).toBe(false)
+  })
+
+  it('cannot decide without a grant list', () => {
+    expect(bucketPermission(undefined, 'images', 'read')).toBeUndefined()
+  })
+})
+
+describe('grantKind', () => {
+  it('reads the type ignoring case; none is a collection grant', () => {
+    expect(grantKind({ grantType: 'COLLECTION' })).toBe('collection')
+    expect(grantKind({})).toBe('collection')
+    expect(grantKind({ grantType: 'bucket' })).toBe('bucket')
+    expect(grantKind({ grantType: 'BUCKET_META' })).toBe('bucketMeta')
+    expect(grantKind({ grantType: 'OTHER' })).toBe('other')
   })
 })

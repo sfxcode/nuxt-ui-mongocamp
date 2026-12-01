@@ -1117,8 +1117,9 @@
       "rolesOf": "Rollen von {user}",
       "openRole": "Berechtigungen der Rolle {role}",
       "unknownRoleNote": "Eine Rolle dieses Benutzers existiert nicht mehr; ihre Berechtigungen zählen nicht.",
-      "bucketNote": "Die Berechtigungen für die Teile .files und .chunks eines GridFS-Buckets wurden nicht geprüft und erscheinen für Nicht-Administratoren als ?.",
-      "retry": "Erneut versuchen"
+      "bucketNote": "Die Spalte eines Buckets zeigt seine Bucket-Berechtigungen (Bucket, Bucket + Dateien): sie öffnen seine Dateien. Eine Collection-Berechtigung auf .files oder .chunks tut das nicht.",
+      "retry": "Erneut versuchen",
+      "bucketBadge": "Bucket"
     },
     "filePreview": {
       "title": "Dateivorschau",

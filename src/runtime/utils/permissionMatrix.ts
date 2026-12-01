@@ -1,16 +1,26 @@
-// Who can do what: users × collections, from the roles' grants. Pure. The merge rule is the one verified live on server 1.6.3
-// with a throwaway non-admin user (brain/project/mongocamp-server-1-6-3-caveat-recheck.md, plan 17 phase 5): a user's effective
-// grants are the UNION of the collection grants of its roles, a grant's `name` matches a collection exactly but ignoring case
-// (no wildcards), `read` / `write` / `administrate` are independent, and an admin (`isAdmin` on the user or on any of its roles)
-// may do everything. Grants take effect immediately on the server, so the matrix shows what the server enforces now.
+// Who can do what: users × collections and buckets, from the roles' grants. Pure. A user's effective grants are the UNION of
+// the grants of its roles (plus its own), `read` / `write` / `administrate` are independent, and an admin (`isAdmin` on the
+// user or on any of its roles) may do everything. Which grant counts where follows server 2.6 (utils/grantMatching.ts:
+// `COLLECTION` by name or `*`; a GridFS bucket by `BUCKET` / `BUCKET_META`, never by a collection grant on its `.files`).
+// A bucket is one column, keyed `bucket:<name>` (`bucketKey`), instead of its `.files` / `.chunks` collections.
 import type { Grant, Role, UserProfile } from '@sfxcode/nuxt-mongocamp-server'
-import { isBucketMemberCollection } from './collectionProtection'
-import { permissionFromGrants } from './grantMatching'
+import { groupCollectionNames } from './collectionNames'
+import { bucketPermission, permissionFromGrants } from './grantMatching'
 import type { GrantPermission } from './grantMatching'
 
 export const PERMISSIONS: readonly GrantPermission[] = ['read', 'write', 'administrate']
 
-/** What a user may do on one collection. `undefined` = not known (the grants of a GridFS bucket's `.files` / `.chunks` were never verified). */
+/** The column key of a GridFS bucket — collection names never contain `:` here (the module's name rule). */
+export function bucketKey(bucket: string): string {
+  return `bucket:${bucket}`
+}
+
+/** The bucket name of a column key, or `null` for a collection. */
+export function bucketOfKey(key: string): string | null {
+  return key.startsWith('bucket:') ? key.slice('bucket:'.length) : null
+}
+
+/** What a user may do on one collection or bucket. `undefined` = not known (no grant list). */
 export interface Cell {
   read: boolean | undefined
   write: boolean | undefined
@@ -44,8 +54,16 @@ function grantsOf(role: Role | undefined): Grant[] {
  * The matrix for `users` and `collections`. Roles are looked up by name (case-sensitive, as the server keeps them). A user's own
  * `grants` field (what the server lists with the user) counts as well, so a grant that is not in any role still shows.
  */
-export function buildPermissionMatrix(users: readonly UserProfile[], roles: readonly Role[], collections: readonly string[]): PermissionMatrix {
+export function buildPermissionMatrix(users: readonly UserProfile[], roles: readonly Role[], names: readonly string[]): PermissionMatrix {
   const roleByName = new Map(roles.map(role => [role.name, role]))
+  // the ordinary collections in the given order, then one column per bucket instead of its `.files` / `.chunks`
+  const groups = groupCollectionNames(names)
+  const bucketMembers = new Set(groups.buckets.flatMap(bucket => [`${bucket}.files`, `${bucket}.chunks`]))
+  const collections = [...names.filter(name => !bucketMembers.has(name)), ...groups.buckets.map(bucketKey)]
+  const allows = (grants: unknown, key: string, permission: GrantPermission) => {
+    const bucket = bucketOfKey(key)
+    return bucket === null ? permissionFromGrants(grants, key, permission) : bucketPermission(grants, bucket, permission)
+  }
   const matrixUsers: MatrixUser[] = []
   const cells: PermissionMatrix['cells'] = {}
 
@@ -64,11 +82,11 @@ export function buildPermissionMatrix(users: readonly UserProfile[], roles: read
         continue
       }
       const cell: Cell = {
-        read: permissionFromGrants(all, collection, 'read'),
-        write: permissionFromGrants(all, collection, 'write'),
-        administrate: permissionFromGrants(all, collection, 'administrate'),
+        read: allows(all, collection, 'read'),
+        write: allows(all, collection, 'write'),
+        administrate: allows(all, collection, 'administrate'),
         admin: false,
-        via: known.filter(name => PERMISSIONS.some(p => permissionFromGrants(grantsOf(roleByName.get(name)), collection, p) === true)),
+        via: known.filter(name => PERMISSIONS.some(p => allows(grantsOf(roleByName.get(name)), collection, p) === true)),
       }
       row[collection] = cell
     }
@@ -106,10 +124,10 @@ export interface MatrixFilter {
   view?: QuickView
 }
 
-/** Collections no non-admin user may write (admins always can); bucket members are never listed — their grants are unknown. */
+/** Collections and buckets no non-admin user may write / read (admins always can). */
 export function collectionsNobodyCan(matrix: PermissionMatrix, permission: GrantPermission): string[] {
   const regular = matrix.users.filter(u => !u.admin)
-  return matrix.collections.filter(collection => !isBucketMemberCollection(collection) && regular.every(u => matrix.cells[u.name]![collection]![permission] !== true))
+  return matrix.collections.filter(collection => regular.every(u => matrix.cells[u.name]![collection]![permission] !== true))
 }
 
 export function usersWithoutRoles(matrix: PermissionMatrix): string[] {

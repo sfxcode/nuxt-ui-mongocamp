@@ -3,11 +3,10 @@ import { computed, ref } from 'vue'
 import { useI18n, useMongocampPaths } from '#imports'
 import useMongocampAdmin from '../composables/useMongocampAdmin'
 import {
-  buildPermissionMatrix, cellLetters, collectionsNobodyCan, filterMatrix, matrixToCsvRows, QUICK_VIEWS, usersWithoutRoles,
+  bucketOfKey, buildPermissionMatrix, cellLetters, collectionsNobodyCan, filterMatrix, matrixToCsvRows, QUICK_VIEWS, usersWithoutRoles,
 } from '../utils/permissionMatrix'
 import type { Cell, MatrixFilter, PermissionMatrix, QuickView } from '../utils/permissionMatrix'
 import { downloadTextFile, rowsToCsv } from '../utils/exportRows'
-import { isBucketMemberCollection } from '../utils/collectionProtection'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
 // Users × collections: what each user may do, worked out from the roles' grants the way the server does (union of the
@@ -115,7 +114,10 @@ function cellAtRowColumn(row: string, column: string): Cell | undefined {
   return swapped.value ? cellOf(column, row) : cellOf(row, column)
 }
 const userByName = computed(() => new Map((matrix.value?.users ?? []).map(u => [u.name, u])))
-const hasBucketParts = computed(() => collections.value.some(isBucketMemberCollection))
+const hasBuckets = computed(() => collections.value.some(key => bucketOfKey(key) !== null))
+// a bucket column is keyed `bucket:<name>`; it shows the name with a badge
+const labelOf = (key: string) => bucketOfKey(key) ?? key
+const isBucket = (key: string) => bucketOfKey(key) !== null
 
 function exportCsv() {
   if (!shown.value) return
@@ -271,10 +273,18 @@ defineExpose({ refresh: load })
                 v-for="column in columnLabels"
                 :key="column"
                 class="max-w-40 truncate px-2 py-2 text-center font-medium"
-                :title="column"
+                :title="labelOf(column)"
                 scope="col"
               >
-                {{ column }}
+                {{ labelOf(column) }}
+                <UBadge
+                  v-if="isBucket(column)"
+                  :label="t('nuxtUiMongocamp.permissionMatrix.bucketBadge')"
+                  color="neutral"
+                  :variant="ui.badge.variant"
+                  size="sm"
+                  class="ms-1"
+                />
               </th>
             </tr>
           </thead>
@@ -290,7 +300,14 @@ defineExpose({ refresh: load })
                 scope="row"
               >
                 <div class="flex flex-wrap items-center gap-1">
-                  <span>{{ row }}</span>
+                  <span>{{ labelOf(row) }}</span>
+                  <UBadge
+                    v-if="swapped && isBucket(row)"
+                    :label="t('nuxtUiMongocamp.permissionMatrix.bucketBadge')"
+                    color="neutral"
+                    :variant="ui.badge.variant"
+                    size="sm"
+                  />
                   <template v-if="!swapped && userByName.get(row)">
                     <UBadge
                       v-if="userByName.get(row)!.admin"
@@ -332,7 +349,7 @@ defineExpose({ refresh: load })
         </table>
       </div>
       <p
-        v-if="hasBucketParts"
+        v-if="hasBuckets"
         class="text-xs text-dimmed"
       >
         {{ t('nuxtUiMongocamp.permissionMatrix.bucketNote') }}

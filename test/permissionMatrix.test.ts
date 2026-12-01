@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Grant, Role, UserProfile } from '@sfxcode/nuxt-mongocamp-server'
-import { buildPermissionMatrix, cellCode, cellLetters, collectionsNobodyCan, filterMatrix, hasAnyPermission, matrixToCsvRows, usersWithoutRoles } from '../src/runtime/utils/permissionMatrix'
+import { bucketKey, buildPermissionMatrix, cellCode, cellLetters, collectionsNobodyCan, filterMatrix, hasAnyPermission, matrixToCsvRows, usersWithoutRoles } from '../src/runtime/utils/permissionMatrix'
 
 const grant = (name: string, read: boolean, write = false, administrate = false, grantType: Grant['grantType'] = 'COLLECTION'): Grant => ({ name, read, write, administrate, grantType })
 const role = (name: string, grants: Grant[], isAdmin = false): Role => ({ name, isAdmin, collectionGrants: grants })
 const user = (name: string, roles: string[], extra: Partial<UserProfile> = {}): UserProfile => ({ user: name, isAdmin: false, roles, ...extra })
 
 const roles = [
-  role('reader', [grant('orders', true), grant('Users', true)]),
+  role('reader', [grant('orders', true), grant('Users', true), grant('photos', true, false, false, 'BUCKET')]),
   role('writer', [grant('orders', false, true), grant('logs', true, true, true)]),
   role('boss', [], true),
 ]
@@ -18,8 +18,10 @@ const users = [
   user('dee', ['boss']),
   user('eve', ['ghost']),
 ]
-const collections = ['orders', 'users', 'logs', 'secret', 'photos.files']
-const matrix = buildPermissionMatrix(users, roles, collections)
+const names = ['orders', 'users', 'logs', 'secret', 'photos.files', 'photos.chunks']
+const matrix = buildPermissionMatrix(users, roles, names)
+// the bucket members become one bucket column (server 2.6: BUCKET / BUCKET_META grants open its files)
+const collections = ['orders', 'users', 'logs', 'secret', 'bucket:photos']
 const cell = (u: string, c: string) => matrix.cells[u]![c]!
 
 describe('buildPermissionMatrix — the merge rule verified on the server', () => {
@@ -64,9 +66,19 @@ describe('buildPermissionMatrix — the merge rule verified on the server', () =
     expect(absent.cells.t!.orders!.read).toBe(true) // an absent grantType is read as COLLECTION
   })
 
-  it('does not know the permissions on a GridFS bucket member for a non-admin', () => {
-    expect(cell('ann', 'photos.files')).toMatchObject({ read: undefined, write: undefined, administrate: undefined })
-    expect(cell('dee', 'photos.files').admin).toBe(true)
+  it('shows a GridFS bucket as one column, from the bucket grants (plan 36)', () => {
+    expect(bucketKey('photos')).toBe('bucket:photos')
+    expect(matrix.collections).toEqual(collections)
+    expect(cell('ann', 'bucket:photos')).toMatchObject({ read: true, write: false, administrate: false, via: ['reader'] })
+    expect(cell('cy', 'bucket:photos')).toMatchObject({ read: false, write: false })
+    expect(cell('dee', 'bucket:photos').admin).toBe(true)
+  })
+
+  it('a collection grant on <bucket>.files does not open the bucket; a bucket+files grant does', () => {
+    const files = buildPermissionMatrix([user('t', ['r'])], [role('r', [grant('photos.files', true)])], ['photos.files', 'photos.chunks'])
+    expect(files.cells.t!['bucket:photos']!.read).toBe(false)
+    const meta = buildPermissionMatrix([user('t', ['r'])], [role('r', [grant('photos', true, false, false, 'BUCKET_META')])], ['photos.files', 'photos.chunks'])
+    expect(meta.cells.t!['bucket:photos']!.read).toBe(true)
   })
 
   it('copes with a role without grants and a user without roles', () => {
@@ -81,12 +93,12 @@ describe('cell text', () => {
     expect(cellLetters(cell('bob', 'orders'))).toBe('RW·')
     expect(cellLetters(cell('bob', 'logs'))).toBe('RWA')
     expect(cellLetters(cell('ann', 'secret'))).toBe('···')
-    expect(cellLetters(cell('ann', 'photos.files'))).toBe('???')
+    expect(cellLetters(cell('ann', 'bucket:photos'))).toBe('R··')
     expect(cellLetters(cell('dee', 'orders'))).toBe('admin')
   })
 
   it('has a short code for the CSV', () => {
-    expect([cell('ann', 'orders'), cell('bob', 'logs'), cell('ann', 'secret'), cell('ann', 'photos.files'), cell('dee', 'orders')].map(cellCode)).toEqual(['R', 'RWA', '', '?', 'admin'])
+    expect([cell('ann', 'orders'), cell('bob', 'logs'), cell('ann', 'secret'), cell('ann', 'bucket:photos'), cell('dee', 'orders')].map(cellCode)).toEqual(['R', 'RWA', '', 'R', 'admin'])
     expect(hasAnyPermission(cell('ann', 'secret'))).toBe(false)
     expect(hasAnyPermission(cell('ann', 'orders'))).toBe(true)
     expect(hasAnyPermission(cell('dee', 'secret'))).toBe(true)
@@ -99,8 +111,8 @@ describe('quick views', () => {
     expect(usersWithoutRoles(buildPermissionMatrix([user('a', [], { isAdmin: true })], [], []))).toEqual([])
   })
 
-  it('finds collections nobody but an admin can write or read, never bucket members', () => {
-    expect(collectionsNobodyCan(matrix, 'write')).toEqual(['users', 'secret'])
+  it('finds collections and buckets nobody but an admin can write or read', () => {
+    expect(collectionsNobodyCan(matrix, 'write')).toEqual(['users', 'secret', 'bucket:photos'])
     expect(collectionsNobodyCan(matrix, 'read')).toEqual(['secret'])
   })
 })
@@ -113,7 +125,7 @@ describe('filterMatrix', () => {
 
   it('applies the quick views', () => {
     expect(filterMatrix(matrix, { view: 'users-without-roles' }).users.map(u => u.name)).toEqual(['cy'])
-    expect(filterMatrix(matrix, { view: 'collections-nobody-writes' }).collections).toEqual(['users', 'secret'])
+    expect(filterMatrix(matrix, { view: 'collections-nobody-writes' }).collections).toEqual(['users', 'secret', 'bucket:photos'])
     expect(filterMatrix(matrix, { view: 'collections-nobody-reads' }).collections).toEqual(['secret'])
     expect(filterMatrix(matrix, { view: 'all' })).toEqual(matrix)
   })
@@ -143,6 +155,6 @@ describe('matrixToCsvRows', () => {
   it('has a row per user with the roles and one code per collection', () => {
     const { keys, rows } = matrixToCsvRows(filterMatrix(matrix, { role: 'writer' }))
     expect(keys).toEqual(['user', 'roles', ...collections])
-    expect(rows).toEqual([{ 'user': 'bob', 'roles': 'reader writer', 'orders': 'RW', 'users': 'R', 'logs': 'RWA', 'secret': '', 'photos.files': '?' }])
+    expect(rows).toEqual([{ 'user': 'bob', 'roles': 'reader writer', 'orders': 'RW', 'users': 'R', 'logs': 'RWA', 'secret': '', 'bucket:photos': 'R' }])
   })
 })

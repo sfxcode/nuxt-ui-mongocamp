@@ -1117,8 +1117,9 @@
       "rolesOf": "Roles of {user}",
       "openRole": "Grants of role {role}",
       "unknownRoleNote": "A role of this user does not exist any more; its grants do not count.",
-      "bucketNote": "The grants of a GridFS bucket's .files and .chunks parts were not verified, so they show as ? for users that are not administrators.",
-      "retry": "Try again"
+      "bucketNote": "A bucket's column shows its bucket grants (bucket, bucket + files): they open its files. A collection grant on its .files or .chunks does not.",
+      "retry": "Try again",
+      "bucketBadge": "bucket"
     },
     "filePreview": {
       "title": "File preview",
