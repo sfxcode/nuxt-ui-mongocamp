@@ -11,6 +11,7 @@ if (isLoggedIn.value) {
     <MongocampLogin
       v-if="!isLoggedIn"
       redirect-path="/secured"
+      user-id-type="text"
     />
   </div>
 </template>

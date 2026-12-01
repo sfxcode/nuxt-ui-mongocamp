@@ -21,6 +21,7 @@
     "login": {
       "heading": "MongoCamp-Anmeldung",
       "email": "E-Mail",
+      "user": "Benutzer",
       "password": "Passwort",
       "submit": "Anmelden",
       "error": "Falscher Benutzername oder falsches Passwort!"

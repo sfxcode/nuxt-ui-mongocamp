@@ -21,6 +21,7 @@
     "login": {
       "heading": "MongoCamp Login",
       "email": "Email",
+      "user": "User",
       "password": "Password",
       "submit": "Login",
       "error": "Wrong Login or Password !"

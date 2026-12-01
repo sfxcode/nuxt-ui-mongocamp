@@ -15,6 +15,7 @@ FormKit schema-driven login form. Persists the last entered user ID in a cookie 
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `redirectPath` | `string` | `'/'` | Path to navigate to after a successful login. |
+| `userIdType` | `'email' \| 'text'` | `'email'` | `'email'` labels the first field *Email* and checks the address; `'text'` labels it *User* and takes any MongoCamp user id (a server's own `admin`, `demo-reader`). |
 | `hideHeading` | `boolean` | `false` | Hide the heading inside the card, e.g. when the page or the `header` slot already has one. |
 
 ## Slots

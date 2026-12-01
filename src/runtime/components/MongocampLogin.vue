@@ -8,6 +8,8 @@ const props = defineProps<{
   redirectPath?: string
   // hide the "Login" heading inside the card, e.g. when the page or the `header` slot already has one
   hideHeading?: boolean
+  // 'email' (default) checks the user id as an email address; 'text' takes any MongoCamp user id (e.g. `admin`)
+  userIdType?: 'email' | 'text'
 }>()
 
 const { t } = useI18n()
@@ -33,8 +35,8 @@ const schema = reactive(
     {
       $formkit: 'nuxtUIInput',
       name: 'userId',
-      label: t('nuxtUiMongocamp.login.email'),
-      validation: 'required|email',
+      label: props.userIdType === 'text' ? t('nuxtUiMongocamp.login.user') : t('nuxtUiMongocamp.login.email'),
+      validation: props.userIdType === 'text' ? 'required' : 'required|email',
       ...fullWidth,
     },
     {

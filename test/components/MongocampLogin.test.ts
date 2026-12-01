@@ -102,6 +102,37 @@ describe('MongocampLogin', () => {
     expect(component.text()).not.toContain('Wrong Login or Password')
   })
 
+  it('userIdType text: a plain user id (no email) logs in, the field is labelled User', async () => {
+    mockLogin.mockResolvedValueOnce(undefined)
+    const component = await mountSuspended(defineComponent({
+      setup: () => () => h(UApp, () => h(MongocampLogin, { userIdType: 'text' })),
+    }), { route: '/' })
+    const form = component.find('form')
+
+    await findInputByLabel(form, 'User').setValue('admin')
+    await wait()
+    await findInputByLabel(form, 'Password').setValue('secret')
+    await wait(200)
+    await form.trigger('submit')
+    await flushPromises()
+
+    expect(mockLogin).toHaveBeenCalledWith('admin', 'secret')
+  })
+
+  it('by default a plain user id is refused as not an email', async () => {
+    const component = await mountSuspended(withUApp(MongocampLogin), { route: '/' })
+    const form = component.find('form')
+
+    await findInputByLabel(form, 'Email').setValue('admin')
+    await wait()
+    await findInputByLabel(form, 'Password').setValue('secret')
+    await wait(200)
+    await form.trigger('submit')
+    await flushPromises()
+
+    expect(mockLogin).not.toHaveBeenCalled()
+  })
+
   it('shows a generic error message on failure, without leaking the raw error into the DOM', async () => {
     mockLogin.mockRejectedValueOnce(new Error('invalid_grant: bad credentials'))
     const component = await mountSuspended(withUApp(MongocampLogin), { route: '/' })
