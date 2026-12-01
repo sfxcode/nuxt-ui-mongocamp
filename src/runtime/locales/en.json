@@ -921,7 +921,9 @@
       "orphan": "removed at next start",
       "orphanHint": "An index of the server that the declaration no longer lists: the next start drops it.",
       "dropDeclared": "It is part of the collection's declaration, so the next start of the server creates it again — change the declaration to remove it for good.",
-      "createDeclaredNote": "This collection is declared: indexes you add here stay, but the place for lasting indexes is its declaration (indexes), which the server keeps in sync."
+      "createDeclaredNote": "This collection is declared: indexes you add here stay, but the place for lasting indexes is its declaration (indexes), which the server keeps in sync.",
+      "unmanaged": "not managed here",
+      "unmanagedHint": "Named like an index the server manages for a declared collection (copied from one?). This collection is not declared, so the server keeps it as an ordinary index. A declaration added for this collection later drops it at the next start unless it declares it."
     },
     "collectionCopy": {
       "title": "Copy collection {source}",

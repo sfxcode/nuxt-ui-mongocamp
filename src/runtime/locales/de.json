@@ -921,7 +921,9 @@
       "orphan": "beim nächsten Start entfernt",
       "orphanHint": "Ein Index des Servers, den die Deklaration nicht mehr nennt: Der nächste Start entfernt ihn.",
       "dropDeclared": "Er ist Teil der Deklaration der Sammlung, daher legt der nächste Start des Servers ihn wieder an — ändern Sie die Deklaration, um ihn dauerhaft zu entfernen.",
-      "createDeclaredNote": "Diese Sammlung ist deklariert: Hier angelegte Indizes bleiben, aber dauerhafte Indizes gehören in ihre Deklaration (indexes), die der Server abgleicht."
+      "createDeclaredNote": "Diese Sammlung ist deklariert: Hier angelegte Indizes bleiben, aber dauerhafte Indizes gehören in ihre Deklaration (indexes), die der Server abgleicht.",
+      "unmanaged": "hier nicht verwaltet",
+      "unmanagedHint": "Benannt wie ein Index, den der Server für eine deklarierte Collection verwaltet (von einer kopiert?). Diese Collection ist nicht deklariert, daher behält der Server ihn als gewöhnlichen Index. Eine später hinzugefügte Deklaration für diese Collection entfernt ihn beim nächsten Start, sofern sie ihn nicht deklariert."
     },
     "collectionCopy": {
       "title": "Sammlung {source} kopieren",

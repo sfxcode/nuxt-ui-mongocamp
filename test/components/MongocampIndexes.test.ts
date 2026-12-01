@@ -424,6 +424,20 @@ describe('MongocampIndexes — declared collection (server 2.4)', () => {
     expect(modal().find('[data-test="declared-index-note"]').exists()).toBe(true)
   })
 
+  it('an undeclared collection: an index with the managed prefix (e.g. copied from a declared one) is "not managed here" (plan 35)', async () => {
+    mockListIndices.mockResolvedValue(MANAGED)
+    const c = await mountIndexes()
+    expect(cell(c, 'mongocamp_idx_old_1', 2)).toContain('not managed here')
+    expect(cell(c, 'mongocamp_idx_status_1', 2)).toContain('not managed here')
+    expect(cell(c, 'by_hand_1', 2)).not.toContain('not managed here')
+  })
+
+  it('a declared collection never shows "not managed here"', async () => {
+    declare()
+    const c = await mountIndexes()
+    expect(c.text()).not.toContain('not managed here')
+  })
+
   it('shows nothing of this for an undeclared collection', async () => {
     mockListIndices.mockResolvedValue(MANAGED)
     const c = await mountIndexes()

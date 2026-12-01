@@ -46,8 +46,10 @@ const { getStorage, getIndexUsage } = useMongocampCollectionStats()
 
 // Server 2.4: a declared collection's indexes belong to its declaration — the server creates its own (`mongocamp_idx_*`)
 // at every start, re-creates a dropped one, and drops an own one that is no longer declared
-const { declaration, load: loadDeclaration } = useMongocampDeclaration(() => props.collectionName)
+const { declaration, status: declarationStatus, load: loadDeclaration } = useMongocampDeclaration(() => props.collectionName)
 const declared = computed(() => declaration.value !== null)
+// known to be undeclared (not merely unknown): the server leaves `mongocamp_idx_*` indexes alone here
+const undeclared = computed(() => declarationStatus.value === 'ready' && declaration.value === null)
 
 const UBadge = resolveComponent('UBadge')
 const UButton = resolveComponent('UButton')
@@ -107,8 +109,11 @@ interface Row {
   size: number | undefined
   ops: number | undefined
   since: string | null | undefined
-  /** `declared`: the declaration owns it; `orphan`: an own index the declaration no longer lists (dropped at the next start). */
-  managed: 'declared' | 'orphan' | undefined
+  /**
+   * `declared`: the declaration owns it; `orphan`: an own index the declaration no longer lists (dropped at the next start);
+   * `unmanaged`: a managed name on an undeclared collection (copied with its indexes) — an ordinary index there.
+   */
+  managed: 'declared' | 'orphan' | 'unmanaged' | undefined
   /** Server 2.6: the behaviour that asked for a declared index (`owner`, …); undefined for the declaration's own indexes. */
   behaviour: string | undefined
 }
@@ -134,7 +139,9 @@ const rows = computed<Row[]>(() =>
     since: usage.value.get(idx.name)?.since,
     managed: declaredIndexNamed(declaration.value, idx.name)
       ? 'declared' as const
-      : declared.value && isManagedIndexName(idx.name) ? 'orphan' as const : undefined,
+      : isManagedIndexName(idx.name)
+        ? (declared.value ? 'orphan' as const : undeclared.value ? 'unmanaged' as const : undefined)
+        : undefined,
     behaviour: behaviourOf(declaredIndexNamed(declaration.value, idx.name)?.origin),
   })),
 )
@@ -177,6 +184,7 @@ const columns = computed<TableColumn<Row>[]>(() => [
           : { label: t('nuxtUiMongocamp.indexes.declared'), color: 'primary', title: t('nuxtUiMongocamp.indexes.declaredHint') })
       }
       if (row.original.managed === 'orphan') flags.push({ label: t('nuxtUiMongocamp.indexes.orphan'), color: 'warning', title: t('nuxtUiMongocamp.indexes.orphanHint') })
+      if (row.original.managed === 'unmanaged') flags.push({ label: t('nuxtUiMongocamp.indexes.unmanaged'), color: 'secondary', title: t('nuxtUiMongocamp.indexes.unmanagedHint') })
       if (row.original.unique) flags.push({ label: 'unique', color: 'warning' })
       if (row.original.text) flags.push({ label: 'text', color: 'info' })
       if (row.original.expireAfterSeconds !== undefined) flags.push({ label: `expire ${row.original.expireAfterSeconds}s`, color: 'secondary' })

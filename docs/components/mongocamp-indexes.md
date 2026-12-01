@@ -80,3 +80,7 @@ lists. The list marks a declared index *declared* — or, when a behaviour asked
 (…) — and such a leftover *removed at next start*; dropping a declared index
 says that it comes back, and the create dialog notes that lasting indexes belong in the declaration. Hand-made indexes
 are left alone, by the server and here.
+
+On a collection that is **not** declared, a `mongocamp_idx_*` index (typically copied from a declared collection with
+**Also create the same indexes**) is marked *not managed here*: the server only syncs declared collections, so it keeps such
+an index as an ordinary one — until a declaration for this collection is added that does not list it.
