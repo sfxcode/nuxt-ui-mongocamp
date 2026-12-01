@@ -907,7 +907,7 @@ async function showWithReferences(row: Row) {
   const id = getDocId(row)
   if (!id) return
   try {
-    const res = await documentApi.getDocumentRaw({ collectionName: props.collectionName, documentId: id, extendedJson: 'relaxed', expand: refFields.value.slice(0, 5) })
+    const res = await documentApi.getDocumentRaw({ collectionName: props.collectionName, documentId: id, extendedJson: 'relaxed', expand: readableRefFields.value.slice(0, 5) })
     const expanded = withoutSensitiveFields(await readJsonKeepingLongs<Row>(res), props.collectionName)
     if (viewRow === row && viewWithReferences.value) viewDoc.value = expanded
   }
@@ -1890,7 +1890,7 @@ defineExpose({ refresh: init })
     >
       <template #body>
         <USwitch
-          v-if="!viewTitle && refFields.length > 0"
+          v-if="!viewTitle && readableRefFields.length > 0"
           v-model="viewWithReferences"
           class="mb-3"
           :label="t('nuxtUiMongocamp.collectionData.showReferences')"

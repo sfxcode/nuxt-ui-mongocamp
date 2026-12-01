@@ -2998,6 +2998,27 @@ describe('MongocampCollectionData', () => {
       expect(modal().text()).toContain('ada@example.com')
     })
 
+    it('the view drawer expands only readable references (plan 35)', async () => {
+      session.grants = [{ name: 'customers', read: true, write: true, administrate: false }, { name: 'tags', read: true, write: false, administrate: false }]
+      const component = await mountOrders()
+      serveTyped(ORDER)
+      await component.find('[aria-label="View document"]').trigger('click')
+      await wait()
+      mockGetDocumentRaw.mockImplementation(async () => ({ raw: new Response(JSON.stringify(ORDER)), value: () => Promise.resolve({}) }))
+      await modal().find('[data-test="view-references"]').trigger('click')
+      await wait()
+      expect(mockGetDocumentRaw.mock.calls.at(-1)![0]).toMatchObject({ expand: ['tagIds'] })
+    })
+
+    it('no Show references when no target is readable', async () => {
+      session.grants = [{ name: 'customers', read: true, write: true, administrate: false }]
+      const component = await mountOrders()
+      serveTyped(ORDER)
+      await component.find('[aria-label="View document"]').trigger('click')
+      await wait()
+      expect(modal().find('[data-test="view-references"]').exists()).toBe(false)
+    })
+
     it('has no references for an undeclared collection', async () => {
       mockListDocumentsRaw.mockResolvedValue(mockRawResponse([ORDER], '1'))
       const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
