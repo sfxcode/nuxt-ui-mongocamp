@@ -5,7 +5,8 @@
 //   pnpm run dev                          # the playground on localhost:3000
 //   node scripts/playground-seed.mjs
 //
-// Logs in like scripts/mongocamp-probe.mjs (MONGOCAMP_ADMIN_USER / MONGOCAMP_ADMIN_PASSWORD from playground/.env).
+// Logs in like scripts/mongocamp-probe.mjs (MONGOCAMP_ADMIN_USER / MONGOCAMP_ADMIN_PASSWORD from playground/.env), then
+// creates/updates the demo accounts demo-manager and demo-reader (passwords MONGOCAMP_DEMO_*_PASSWORD, see the end).
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -99,4 +100,48 @@ if (await count('notes') === 0) {
 }
 else {
   console.log('notes: kept (not empty)')
+}
+
+// Demo accounts for checking the non-admin views (plan 34): a manager — `manager` is the playground's manager role
+// (nuxt.config.ts `managerRoles`) — and a reader with read-only grants on orders/notes and none on customers (the
+// reference picker then falls back to the id input). Passwords from playground/.env; an unset one skips that account.
+// Idempotent: present roles get their grants again, present users their roles and password.
+async function admin(method, path, body) {
+  const response = await fetch(`${base}/admin/${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
+  if (response.status === 404 && method === 'GET') return null
+  const text = await response.text()
+  if (!response.ok) throw new Error(`${method} admin/${path}: ${response.status} ${text}`)
+  return text ? JSON.parse(text) : null
+}
+
+const grant = (name, write) => ({ name, read: true, write, administrate: write, grantType: 'COLLECTION' })
+const DEMO_ROLES = [
+  { name: 'manager', collectionGrants: ['customers', 'orders', 'notes'].map(name => grant(name, true)) },
+  { name: 'demo-reader', collectionGrants: ['orders', 'notes'].map(name => grant(name, false)) },
+]
+const DEMO_USERS = [
+  { userId: 'demo-manager', password: env.MONGOCAMP_DEMO_MANAGER_PASSWORD, roles: ['manager'] },
+  { userId: 'demo-reader', password: env.MONGOCAMP_DEMO_READER_PASSWORD, roles: ['demo-reader'] },
+].filter(user => user.password)
+
+if (DEMO_USERS.length) {
+  for (const role of DEMO_ROLES) {
+    const body = { isAdmin: false, collectionGrants: role.collectionGrants }
+    if (await admin('GET', `roles/${role.name}`)) await admin('PATCH', `roles/${role.name}`, body)
+    else await admin('PUT', 'roles', { name: role.name, ...body })
+  }
+  for (const user of DEMO_USERS) {
+    if (await admin('GET', `users/${user.userId}`)) {
+      await admin('PATCH', `users/${user.userId}/roles`, user.roles)
+      await admin('PATCH', `users/${user.userId}/password`, { password: user.password })
+      console.log(`${user.userId}: updated (roles ${user.roles.join(', ')})`)
+    }
+    else {
+      await admin('PUT', 'users', user)
+      console.log(`${user.userId}: created (roles ${user.roles.join(', ')})`)
+    }
+  }
+}
+else {
+  console.log('demo accounts: skipped (MONGOCAMP_DEMO_MANAGER_PASSWORD / MONGOCAMP_DEMO_READER_PASSWORD not set)')
 }
