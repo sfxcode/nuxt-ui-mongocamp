@@ -1668,6 +1668,24 @@ describe('MongocampCollectionData', () => {
     })
   })
 
+  describe('a failed page load', () => {
+    it('shows the error alone — no "No documents found" under it — and the empty state once a retry loads nothing', async () => {
+      mockListDocumentsRaw.mockRejectedValueOnce(new Error('forbidden'))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), {
+        route: '/',
+        props: { collectionName: 'customers' },
+      })
+      await wait()
+      expect(component.find('[data-mongocamp-part="error"]').exists()).toBe(true)
+      expect(component.text()).not.toContain('No documents found')
+
+      await component.findAll('button').find(b => b.text() === 'Retry')!.trigger('click')
+      await wait()
+      expect(component.find('[data-mongocamp-part="error"]').exists()).toBe(false)
+      expect(component.text()).toContain('No documents found')
+    })
+  })
+
   describe('empty collection fallback', () => {
     it('falls back to a raw-JSON textarea when no rows are loaded, and inserts the parsed JSON', async () => {
       // beforeEach already defaults listDocumentsRaw to an empty page

@@ -1793,7 +1793,11 @@ defineExpose({ refresh: init })
       :loading="loading"
     >
       <template #empty>
-        <MongocampEmptyState :title="t('nuxtUiMongocamp.empty.documents')" />
+        <!-- an empty page after a failed load is not "no documents": the error alert above says what happened -->
+        <MongocampEmptyState
+          v-if="!loadError"
+          :title="t('nuxtUiMongocamp.empty.documents')"
+        />
       </template>
     </UTable>
 
