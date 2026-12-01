@@ -6,6 +6,9 @@ import { useI18n, useMongocampError, useToast } from '#imports'
 import useMongocampAdmin from '../composables/useMongocampAdmin'
 import { useMongocampAdminGate } from '../composables/useMongocampAdminGate'
 import { useMongocampUi } from '../composables/useMongocampUi'
+import { groupCollectionNames } from '../utils/collectionNames'
+import { isBucketMemberCollection } from '../utils/collectionProtection'
+import { grantKind } from '../utils/grantMatching'
 
 const props = defineProps<{
   roleName: string
@@ -38,7 +41,26 @@ const editIndex = ref(-1)
 const editGrantName = ref('')
 
 const newGrant = ref({ collectionName: '', read: false, write: false, administrate: false })
-const editGrant = ref({ read: false, write: false, administrate: false })
+const editGrant = ref({ read: false, write: false, administrate: false, withFiles: false })
+// the dialog edits a bucket grant (then the "also the files collection" switch decides BUCKET vs BUCKET_META)
+const editIsBucket = ref(false)
+const isAddBucketModalOpen = ref(false)
+const newBucketGrant = ref({ bucketName: '', read: false, write: false, administrate: false, withFiles: false })
+
+// Server 2.6 (plan 36): a COLLECTION grant opens a collection; a GridFS bucket's files only open with a BUCKET grant —
+// BUCKET_META also opens its `<bucket>.files` collection. A COLLECTION grant on `.files` / `.chunks` never opens the files.
+type GrantRow = Grant & { index: number }
+const bucketGrantType = (withFiles: boolean): Grant['grantType'] => (withFiles ? 'BUCKET_META' : 'BUCKET')
+const isBucketGrant = (grant: Grant) => {
+  const kind = grantKind(grant)
+  return kind === 'bucket' || kind === 'bucketMeta'
+}
+const rowsOf = (bucket: boolean) => grants.value.map((grant, index) => ({ ...grant, index })).filter(row => isBucketGrant(row) === bucket)
+const collectionRows = computed<GrantRow[]>(() => rowsOf(false))
+const bucketRows = computed<GrantRow[]>(() => rowsOf(true))
+const nameGroups = computed(() => groupCollectionNames(allCollections.value))
+const showBuckets = computed(() => nameGroups.value.buckets.length > 0 || bucketRows.value.length > 0)
+const lower = (name: string) => name.toLowerCase()
 
 const addGrantSchema = reactive([
   {
@@ -83,6 +105,16 @@ const editGrantSchema = reactive([
     label: t('nuxtUiMongocamp.roleGrants.administrate'),
   },
 ])
+
+const flagSwitches = () => [
+  { $formkit: 'nuxtUISwitch', name: 'read', label: t('nuxtUiMongocamp.roleGrants.read') },
+  { $formkit: 'nuxtUISwitch', name: 'write', label: t('nuxtUiMongocamp.roleGrants.write') },
+  { $formkit: 'nuxtUISwitch', name: 'administrate', label: t('nuxtUiMongocamp.roleGrants.administrate') },
+]
+const withFilesSwitch = () => ({ $formkit: 'nuxtUISwitch', name: 'withFiles', label: t('nuxtUiMongocamp.roleGrants.withFiles'), help: t('nuxtUiMongocamp.roleGrants.withFilesHelp') })
+const bucketSelect = { $formkit: 'nuxtUISelectMenu', name: 'bucketName', label: t('nuxtUiMongocamp.roleGrants.bucket'), class: 'w-full', options: [] as string[], validation: 'required' }
+const addBucketGrantSchema = reactive([bucketSelect, ...flagSwitches(), withFilesSwitch()])
+const editBucketGrantSchema = reactive([...flagSwitches(), withFilesSwitch()])
 
 const loadError = ref<unknown>(null)
 const notFound = ref(false)
@@ -162,13 +194,15 @@ function openEdit(index: number) {
   editIndex.value = index
   saveError.value = ''
   editGrantName.value = grant.name
-  editGrant.value = { read: grant.read, write: grant.write, administrate: grant.administrate }
+  editIsBucket.value = isBucketGrant(grant)
+  editGrant.value = { read: grant.read, write: grant.write, administrate: grant.administrate, withFiles: grantKind(grant) === 'bucketMeta' }
   isEditModalOpen.value = true
 }
 
 async function handleEditGrant() {
-  const next = grants.value.map((grant, index) => index === editIndex.value
-    ? { ...grant, read: editGrant.value.read, write: editGrant.value.write, administrate: editGrant.value.administrate }
+  const { read, write, administrate, withFiles } = editGrant.value
+  const next: Grant[] = grants.value.map((grant, index) => index === editIndex.value
+    ? { ...grant, read, write, administrate, grantType: editIsBucket.value ? bucketGrantType(withFiles) : grant.grantType }
     : grant)
   if (await saveGrants(next)) isEditModalOpen.value = false
 }
@@ -181,10 +215,15 @@ async function removeGrant(index: number) {
   }
 }
 
-// collections without a grant yet, minus MongoCamp's own `mc_` tables
+// ordinary collections without a collection grant yet — no `mc_` tables, no bucket parts (those need bucket grants)
 const missingReadCollections = computed(() => {
-  const grantedNames = new Set(grants.value.map(g => g.name))
-  return allCollections.value.filter(c => !c.startsWith('mc_') && !grantedNames.has(c))
+  const grantedNames = new Set(collectionRows.value.map(g => g.name))
+  return allCollections.value.filter(c => !c.startsWith('mc_') && !isBucketMemberCollection(c) && !grantedNames.has(c))
+})
+// buckets without a bucket grant yet
+const missingBuckets = computed(() => {
+  const granted = new Set(bucketRows.value.map(g => lower(g.name)))
+  return nameGroups.value.buckets.filter(bucket => !granted.has(lower(bucket)))
 })
 
 async function addAllReadGrants() {
@@ -201,9 +240,32 @@ async function addAllReadGrants() {
   }
 }
 
+async function addAllReadBucketGrants() {
+  const added: Grant[] = missingBuckets.value.map(name => ({ name, read: true, write: false, administrate: false, grantType: 'BUCKET' }))
+  if (!added.length) return
+  if (await saveGrants([...grants.value, ...added])) {
+    toast.add({ title: t('nuxtUiMongocamp.roleGrants.addedAllReadTitle'), description: t('nuxtUiMongocamp.roleGrants.addedAllReadBucketsDescription', { count: added.length, roleName: props.roleName }, added.length), color: 'success' })
+  }
+}
+
+function openAddBucket() {
+  const select = addBucketGrantSchema[0] as typeof bucketSelect
+  select.options = missingBuckets.value
+  newBucketGrant.value = { bucketName: '', read: false, write: false, administrate: false, withFiles: false }
+  saveError.value = ''
+  isAddBucketModalOpen.value = true
+}
+
+async function handleAddBucketGrant() {
+  const { bucketName, read, write, administrate, withFiles } = newBucketGrant.value
+  const name = typeof bucketName === 'object' ? (bucketName as { value?: string }).value ?? '' : bucketName
+  const next: Grant[] = [...grants.value, { name, read, write, administrate, grantType: bucketGrantType(withFiles) }]
+  if (await saveGrants(next)) isAddBucketModalOpen.value = false
+}
+
 function openAdd() {
-  const grantedNames = new Set(grants.value.map(g => g.name))
-  addGrantSchema[0]!.options = allCollections.value.filter(c => !grantedNames.has(c))
+  const grantedNames = new Set(collectionRows.value.map(g => g.name))
+  addGrantSchema[0]!.options = allCollections.value.filter(c => !isBucketMemberCollection(c) && !grantedNames.has(c))
   newGrant.value = { collectionName: '', read: false, write: false, administrate: false }
   saveError.value = ''
   isAddModalOpen.value = true
@@ -217,74 +279,66 @@ function withTooltip(text: string, node: ReturnType<typeof h>) {
   return h(UTooltip, { text }, { default: () => node })
 }
 
-const columns = computed<TableColumn<Grant>[]>(() => [
-  {
-    accessorKey: 'name',
-    header: t('nuxtUiMongocamp.roleGrants.columnCollection'),
-  },
-  {
-    accessorKey: 'grantType',
-    header: t('nuxtUiMongocamp.roleGrants.columnType'),
-    cell: ({ row }) =>
-      h(UBadge, {
-        label: row.original.grantType,
+const yesNo = (value: boolean, on: 'success' | 'primary') => h(UBadge, {
+  label: value ? t('nuxtUiMongocamp.common.yes') : t('nuxtUiMongocamp.common.no'),
+  color: value ? on : 'neutral',
+  variant: ui.value.badge.variant,
+})
+
+// one column set for both sections; the actions address the grant by its place in the role's full list
+function grantColumns(section: 'collections' | 'buckets'): TableColumn<GrantRow>[] {
+  return [
+    {
+      accessorKey: 'name',
+      header: section === 'buckets' ? t('nuxtUiMongocamp.roleGrants.columnBucket') : t('nuxtUiMongocamp.roleGrants.columnCollection'),
+      cell: ({ row }) => section === 'collections' && isBucketMemberCollection(row.original.name)
+        // a collection grant on a bucket part: readable as a collection, but the bucket's files stay closed
+        ? h('div', { class: 'flex flex-wrap items-center gap-1.5' }, [
+            h('span', row.original.name),
+            h(UBadge, { 'label': t('nuxtUiMongocamp.roleGrants.bucketPartHint'), 'color': 'warning', 'variant': ui.value.badge.variant, 'data-test': 'bucket-part-hint' }),
+          ])
+        : row.original.name,
+    },
+    {
+      accessorKey: 'grantType',
+      header: t('nuxtUiMongocamp.roleGrants.columnType'),
+      cell: ({ row }) => h(UBadge, {
+        label: section === 'buckets'
+          ? (grantKind(row.original) === 'bucketMeta' ? t('nuxtUiMongocamp.roleGrants.typeBucketMeta') : t('nuxtUiMongocamp.roleGrants.typeBucket'))
+          : row.original.grantType,
         color: 'neutral',
         variant: ui.value.badge.variant,
       }),
-  },
-  {
-    accessorKey: 'read',
-    header: t('nuxtUiMongocamp.roleGrants.columnRead'),
-    cell: ({ row }) =>
-      h(UBadge, {
-        label: row.original.read ? t('nuxtUiMongocamp.common.yes') : t('nuxtUiMongocamp.common.no'),
-        color: row.original.read ? 'success' : 'neutral',
-        variant: ui.value.badge.variant,
-      }),
-  },
-  {
-    accessorKey: 'write',
-    header: t('nuxtUiMongocamp.roleGrants.columnWrite'),
-    cell: ({ row }) =>
-      h(UBadge, {
-        label: row.original.write ? t('nuxtUiMongocamp.common.yes') : t('nuxtUiMongocamp.common.no'),
-        color: row.original.write ? 'success' : 'neutral',
-        variant: ui.value.badge.variant,
-      }),
-  },
-  {
-    accessorKey: 'administrate',
-    header: t('nuxtUiMongocamp.roleGrants.columnAdmin'),
-    cell: ({ row }) =>
-      h(UBadge, {
-        label: row.original.administrate ? t('nuxtUiMongocamp.common.yes') : t('nuxtUiMongocamp.common.no'),
-        color: row.original.administrate ? 'primary' : 'neutral',
-        variant: ui.value.badge.variant,
-      }),
-  },
-  {
-    id: 'actions',
-    header: '',
-    cell: ({ row }) =>
-      h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, [
-        withTooltip(t('nuxtUiMongocamp.roleGrants.editGrantTooltip'), h(UButton, {
-          'icon': 'i-lucide-pencil',
-          ...ui.value.iconButton,
-          'aria-label': t('nuxtUiMongocamp.roleGrants.editGrantTooltip'),
-          'disabled': saving.value,
-          'onClick': () => openEdit(row.index),
-        })),
-        withTooltip(t('nuxtUiMongocamp.roleGrants.removeGrantTooltip'), h(UButton, {
-          'icon': 'i-lucide-trash-2',
-          ...ui.value.iconButton,
-          'color': 'error',
-          'aria-label': t('nuxtUiMongocamp.roleGrants.removeGrantTooltip'),
-          'disabled': saving.value,
-          'onClick': () => removeGrant(row.index),
-        })),
-      ]),
-  },
-])
+    },
+    { accessorKey: 'read', header: t('nuxtUiMongocamp.roleGrants.columnRead'), cell: ({ row }) => yesNo(row.original.read, 'success') },
+    { accessorKey: 'write', header: t('nuxtUiMongocamp.roleGrants.columnWrite'), cell: ({ row }) => yesNo(row.original.write, 'success') },
+    { accessorKey: 'administrate', header: t('nuxtUiMongocamp.roleGrants.columnAdmin'), cell: ({ row }) => yesNo(row.original.administrate, 'primary') },
+    {
+      id: 'actions',
+      header: '',
+      cell: ({ row }) =>
+        h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, [
+          withTooltip(t('nuxtUiMongocamp.roleGrants.editGrantTooltip'), h(UButton, {
+            'icon': 'i-lucide-pencil',
+            ...ui.value.iconButton,
+            'aria-label': t('nuxtUiMongocamp.roleGrants.editGrantTooltip'),
+            'disabled': saving.value,
+            'onClick': () => openEdit(row.original.index),
+          })),
+          withTooltip(t('nuxtUiMongocamp.roleGrants.removeGrantTooltip'), h(UButton, {
+            'icon': 'i-lucide-trash-2',
+            ...ui.value.iconButton,
+            'color': 'error',
+            'aria-label': t('nuxtUiMongocamp.roleGrants.removeGrantTooltip'),
+            'disabled': saving.value,
+            'onClick': () => removeGrant(row.original.index),
+          })),
+        ]),
+    },
+  ]
+}
+const collectionColumns = computed(() => grantColumns('collections'))
+const bucketColumns = computed(() => grantColumns('buckets'))
 
 if (!blocked.value) {
   fetchRole()
@@ -360,7 +414,7 @@ defineExpose({ refresh: fetchRole })
 
     <!-- a refused remove has no dialog to show its reason in; add/edit show it inside their own dialog -->
     <UAlert
-      v-if="saveError && !isAddModalOpen && !isEditModalOpen"
+      v-if="saveError && !isAddModalOpen && !isEditModalOpen && !isAddBucketModalOpen"
       color="error"
       :variant="ui.alert.variant"
       icon="i-lucide-circle-alert"
@@ -376,20 +430,103 @@ defineExpose({ refresh: fetchRole })
       data-test="role-not-found"
     />
 
-    <UTable
-      v-else
-      data-mongocamp-part="table"
-      :data="grants"
-      :columns="columns"
-      :loading="loading"
+    <template v-else>
+      <section
+        class="flex flex-col gap-2"
+        data-test="grants-collections"
+      >
+        <h3
+          v-if="showBuckets"
+          class="font-semibold"
+        >
+          {{ t('nuxtUiMongocamp.roleGrants.sectionCollections') }}
+        </h3>
+        <UTable
+          data-mongocamp-part="table"
+          :data="collectionRows"
+          :columns="collectionColumns"
+          :loading="loading"
+        >
+          <template #empty>
+            <MongocampEmptyState
+              v-if="!loadError"
+              :title="t('nuxtUiMongocamp.empty.grants')"
+            />
+          </template>
+        </UTable>
+      </section>
+
+      <!-- server 2.6: a bucket's files only open with a bucket grant, not with a collection grant on .files / .chunks -->
+      <section
+        v-if="showBuckets"
+        class="flex flex-col gap-2"
+        data-test="grants-buckets"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-col gap-0.5">
+            <h3 class="font-semibold">
+              {{ t('nuxtUiMongocamp.roleGrants.sectionBuckets') }}
+            </h3>
+            <p class="text-sm text-muted">
+              {{ t('nuxtUiMongocamp.roleGrants.sectionBucketsHint') }}
+            </p>
+          </div>
+          <div class="flex gap-2">
+            <UButton
+              icon="i-lucide-eye"
+              color="neutral"
+              variant="outline"
+              :label="t('nuxtUiMongocamp.roleGrants.addAllRead')"
+              :disabled="saving || loading || !missingBuckets.length"
+              @click="addAllReadBucketGrants"
+            />
+            <UButton
+              icon="i-lucide-plus"
+              :label="t('nuxtUiMongocamp.roleGrants.addBucketGrant')"
+              :disabled="!missingBuckets.length"
+              @click="openAddBucket"
+            />
+          </div>
+        </div>
+        <UTable
+          data-mongocamp-part="table"
+          :data="bucketRows"
+          :columns="bucketColumns"
+          :loading="loading"
+        >
+          <template #empty>
+            <MongocampEmptyState
+              v-if="!loadError"
+              :title="t('nuxtUiMongocamp.roleGrants.emptyBuckets')"
+            />
+          </template>
+        </UTable>
+      </section>
+    </template>
+
+    <!-- Add Bucket Grant Modal -->
+    <UModal
+      v-model:open="isAddBucketModalOpen"
+      :title="t('nuxtUiMongocamp.roleGrants.addBucketGrant')"
     >
-      <template #empty>
-        <MongocampEmptyState
-          v-if="!loadError"
-          :title="t('nuxtUiMongocamp.empty.grants')"
+      <template #body>
+        <FUDataEdit
+          :data="newBucketGrant"
+          :schema="addBucketGrantSchema"
+          :submit-label="t('nuxtUiMongocamp.roleGrants.addBucketGrant')"
+          submit-icon="i-lucide-plus"
+          @data-saved="handleAddBucketGrant"
+        />
+        <UAlert
+          v-if="saveError"
+          class="mt-3"
+          color="error"
+          :variant="ui.alert.variant"
+          icon="i-lucide-circle-alert"
+          :description="saveError"
         />
       </template>
-    </UTable>
+    </UModal>
 
     <!-- Add Grant Modal -->
     <UModal
@@ -423,7 +560,7 @@ defineExpose({ refresh: fetchRole })
       <template #body>
         <FUDataEdit
           :data="editGrant"
-          :schema="editGrantSchema"
+          :schema="editIsBucket ? editBucketGrantSchema : editGrantSchema"
           :submit-label="t('nuxtUiMongocamp.common.saveChanges')"
           submit-icon="i-lucide-save"
           @data-saved="handleEditGrant"

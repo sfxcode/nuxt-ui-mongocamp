@@ -113,7 +113,20 @@
       "removedTitle": "Recht entfernt",
       "removedDescription": "{roleName} hat kein Recht mehr für {name}.",
       "addedAllReadTitle": "Leserechte hinzugefügt",
-      "addedAllReadDescription": "{roleName} wurde keine Collection hinzugefügt. | {roleName} kann jetzt eine weitere Collection lesen. | {roleName} kann jetzt {count} weitere Collections lesen."
+      "addedAllReadDescription": "{roleName} wurde keine Collection hinzugefügt. | {roleName} kann jetzt eine weitere Collection lesen. | {roleName} kann jetzt {count} weitere Collections lesen.",
+      "withFiles": "Auch die Dateien-Collection",
+      "withFilesHelp": "Öffnet zusätzlich die .files-Collection (Metadaten) des Buckets wie eine Collection-Berechtigung — eine Bucket-und-Dateien-Berechtigung.",
+      "bucket": "Bucket",
+      "columnBucket": "Bucket",
+      "bucketPartHint": "öffnet nicht die Dateien des Buckets",
+      "typeBucket": "Bucket",
+      "typeBucketMeta": "Bucket + Dateien",
+      "sectionCollections": "Collections",
+      "sectionBuckets": "Buckets",
+      "sectionBucketsHint": "Die Dateien eines Buckets öffnet eine Bucket-Berechtigung — eine Collection-Berechtigung auf .files oder .chunks nicht.",
+      "addBucketGrant": "Bucket-Berechtigung hinzufügen",
+      "emptyBuckets": "Noch keine Bucket-Berechtigungen",
+      "addedAllReadBucketsDescription": "Lesezugriff auf {count} Bucket zu {roleName} hinzugefügt. | Lesezugriff auf {count} Buckets zu {roleName} hinzugefügt."
     },
     "collections": {
       "heading": "Collections",

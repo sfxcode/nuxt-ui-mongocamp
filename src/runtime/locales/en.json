@@ -113,7 +113,20 @@
       "removedTitle": "Grant removed",
       "removedDescription": "{roleName} no longer has a grant for {name}.",
       "addedAllReadTitle": "Read grants added",
-      "addedAllReadDescription": "No collection was added to {roleName}. | {roleName} can now read one more collection. | {roleName} can now read {count} more collections."
+      "addedAllReadDescription": "No collection was added to {roleName}. | {roleName} can now read one more collection. | {roleName} can now read {count} more collections.",
+      "withFiles": "Also the files collection",
+      "withFilesHelp": "Also opens the bucket's .files collection (metadata) like a collection grant — a bucket + files grant.",
+      "bucket": "Bucket",
+      "columnBucket": "Bucket",
+      "bucketPartHint": "does not open the bucket's files",
+      "typeBucket": "bucket",
+      "typeBucketMeta": "bucket + files",
+      "sectionCollections": "Collections",
+      "sectionBuckets": "Buckets",
+      "sectionBucketsHint": "A bucket's files open with a bucket grant — a collection grant on its .files or .chunks does not.",
+      "addBucketGrant": "Add bucket grant",
+      "emptyBuckets": "No bucket grants yet",
+      "addedAllReadBucketsDescription": "Read access to {count} bucket added to {roleName}. | Read access to {count} buckets added to {roleName}."
     },
     "collections": {
       "heading": "Collections",

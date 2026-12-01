@@ -316,4 +316,99 @@ describe('MongocampRoleGrants', () => {
       { name: 'users', read: true, write: false, administrate: false, grantType: 'COLLECTION' },
     ])
   })
+
+  // plan 36: server 2.6 opens a bucket's files only with BUCKET / BUCKET_META grants
+  describe('collections and buckets', () => {
+    const g = (name: string, grantType: string, read = true, write = false, administrate = false) => ({ name, read, write, administrate, grantType })
+    const NAMES = ['orders', 'items', 'photos.files', 'photos.chunks', 'images.files', 'images.chunks', 'mc_users']
+
+    async function mountWith(grants: ReturnType<typeof g>[]) {
+      mockListRoles.mockResolvedValue([{ name: 'support', isAdmin: false, collectionGrants: grants }])
+      mockListCollections.mockResolvedValue(NAMES)
+      mockUpdateRole.mockResolvedValue(undefined)
+      const component = await mountSuspended(withUApp(MongocampRoleGrants), { route: '/', props: { roleName: 'support' } })
+      await flushPromises()
+      await wait()
+      return component
+    }
+    const section = (c: VueWrapper, name: string) => c.find(`[data-test="grants-${name}"]`)
+    const button = (c: VueWrapper, label: string) => c.findAll('button').find(b => b.text() === label)!
+
+    it('lists collection grants and bucket grants in their own sections, and flags a collection grant on a bucket part', async () => {
+      const c = await mountWith([g('orders', 'COLLECTION'), g('photos', 'BUCKET'), g('images', 'BUCKET_META'), g('photos.files', 'COLLECTION')])
+      expect(section(c, 'collections').text()).toContain('orders')
+      expect(section(c, 'collections').text()).toContain('photos.files')
+      expect(section(c, 'collections').text()).toContain('does not open the bucket\'s files')
+      expect(section(c, 'buckets').findAll('tbody tr').map(tr => tr.text())).toEqual([
+        expect.stringContaining('photos'),
+        expect.stringContaining('images'),
+      ])
+      expect(section(c, 'buckets').text()).toContain('bucket + files')
+    })
+
+    it('offers only ordinary collections in Add Grant', async () => {
+      const c = await mountWith([g('orders', 'COLLECTION')])
+      await button(c, 'Add Grant').trigger('click')
+      await wait()
+      const select = c.findComponent(USelectMenu) as unknown as VueWrapper
+      expect((select.props() as Record<string, unknown>).items).toEqual(['items', 'mc_users'])
+    })
+
+    it('Add all read-only for collections skips the bucket parts', async () => {
+      const c = await mountWith([])
+      await button(c, 'Add all read-only').trigger('click')
+      await flushPromises()
+      expect(mockUpdateRole.mock.calls[0]![2].map((grant: { name: string }) => grant.name)).toEqual(['orders', 'items'])
+    })
+
+    it('adds a bucket grant — and with "also the files collection" a bucket + files grant', async () => {
+      const c = await mountWith([g('photos', 'BUCKET')])
+      await button(c, 'Add bucket grant').trigger('click')
+      await wait()
+      const select = c.findComponent(USelectMenu) as unknown as VueWrapper
+      expect((select.props() as Record<string, unknown>).items).toEqual(['images'])
+      select.vm.$emit('update:modelValue', 'images')
+      await wait()
+      const switches = modal().findAll('[role="dialog"] [role="switch"]')
+      await switches[0]!.trigger('click') // read
+      await switches[3]!.trigger('click') // also the files collection
+      await wait(200)
+      await modal().find('[role="dialog"] form').trigger('submit')
+      await flushPromises()
+      expect(mockUpdateRole).toHaveBeenCalledWith('support', false, [
+        g('photos', 'BUCKET'),
+        { name: 'images', read: true, write: false, administrate: false, grantType: 'BUCKET_META' },
+      ])
+    })
+
+    it('Add all read-only for buckets grants every bucket without a bucket grant', async () => {
+      const c = await mountWith([g('photos', 'BUCKET_META')])
+      await section(c, 'buckets').findAll('button').find(b => b.text() === 'Add all read-only')!.trigger('click')
+      await flushPromises()
+      expect(mockUpdateRole).toHaveBeenCalledWith('support', false, [
+        g('photos', 'BUCKET_META'),
+        { name: 'images', read: true, write: false, administrate: false, grantType: 'BUCKET' },
+      ])
+    })
+
+    it('edits a bucket grant and can turn it into a bucket + files grant', async () => {
+      const c = await mountWith([g('orders', 'COLLECTION'), g('photos', 'BUCKET')])
+      await section(c, 'buckets').find('[aria-label="Edit grant"]').trigger('click')
+      await wait()
+      const switches = modal().findAll('[role="dialog"] [role="switch"]')
+      await switches[3]!.trigger('click') // also the files collection
+      await wait(200)
+      await modal().find('[role="dialog"] form').trigger('submit')
+      await flushPromises()
+      expect(mockUpdateRole).toHaveBeenCalledWith('support', false, [g('orders', 'COLLECTION'), g('photos', 'BUCKET_META')])
+    })
+
+    it('shows no bucket section when there is no bucket and no bucket grant', async () => {
+      mockListRoles.mockResolvedValue([{ name: 'support', isAdmin: false, collectionGrants: [g('orders', 'COLLECTION')] }])
+      mockListCollections.mockResolvedValue(['orders'])
+      const c = await mountSuspended(withUApp(MongocampRoleGrants), { route: '/', props: { roleName: 'support' } })
+      await flushPromises()
+      expect(section(c as unknown as VueWrapper, 'buckets').exists()).toBe(false)
+    })
+  })
 })
