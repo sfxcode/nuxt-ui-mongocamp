@@ -10,7 +10,7 @@ const roleLabel = computed(() => isAdmin.value ? 'Administrator' : isManager.val
 
 const adminLinks = [
   { label: 'Overview', description: 'Storage, biggest collections, jobs', icon: 'i-lucide-gauge', to: '/secured/admin/overview' },
-  { label: 'Collections', description: 'Browse, copy, rename, drop', icon: 'i-lucide-database', to: '/secured/admin/collections' },
+  { label: 'Collections', description: 'Browse, copy, rename, drop', icon: 'i-lucide-database', to: '/secured/collections' },
   { label: 'Users', description: 'Accounts, roles, API keys', icon: 'i-lucide-users', to: '/secured/admin/users' },
   { label: 'Roles', description: 'Roles and their grants', icon: 'i-lucide-shield', to: '/secured/admin/roles' },
   { label: 'Permissions', description: 'Who can access what', icon: 'i-lucide-key-round', to: '/secured/admin/permissions' },

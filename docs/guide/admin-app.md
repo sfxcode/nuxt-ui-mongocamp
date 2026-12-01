@@ -26,7 +26,7 @@ Add one [`MongocampCommandPalette`](/components/mongocamp-command-palette) to th
 
 Three small pieces, all in `playground/app/`:
 
-- `components/CollectionTabs.vue` — the collection name and **Data | Overview | Aggregate** tabs (`UNavigationMenu` with the three routes under `/secured/admin/collections/<name>`).
+- `components/CollectionTabs.vue` — the collection name and **Data | Overview | Aggregate** tabs (`UNavigationMenu` with the three routes under `<paths.collections>/<name>` — the playground serves them at `/secured/collections`, outside the admin area, so non-admins can browse the collections they may read).
 - `components/CollectionSidebar.vue` — one `listCollections()` request, grouped as **Collections**, **Buckets** (`<name>.files`) and **MongoCamp** (`mc_*`).
 - `layouts/collection.vue` — the default frame plus the sidebar and the palette; collection and bucket pages choose it with `definePageMeta({ layout: 'collection' })`.
 

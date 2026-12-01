@@ -58,6 +58,12 @@ export default defineNuxtConfig({
     securedRouteParts: ['/secured/**'],
     managementRouteParts: ['/secured/manager/**'],
     adminRouteParts: ['/secured/admin/**'],
+    // Collections and buckets outside the admin area: every signed-in user browses what their grants allow (the server
+    // lists only readable collections and answers 403 for the rest); the admin-only actions stay hidden for them
+    paths: {
+      collections: '/secured/collections',
+      buckets: '/secured/buckets',
+    },
     // Session guard plus offline mode: an expired token is cleared only while the server can be reached
     // (docs/guide/session-handling.md#offline-apps)
     sessionGuard: true,

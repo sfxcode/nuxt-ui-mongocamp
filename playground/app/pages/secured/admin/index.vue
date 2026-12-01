@@ -1,4 +1,5 @@
 <script setup>
+const paths = useMongocampPaths()
 </script>
 
 <template>
@@ -38,7 +39,7 @@
       <UButton
         label="Collections"
         icon="i-lucide-database"
-        to="/secured/admin/collections"
+        :to="paths.collections"
         variant="outline"
         size="lg"
       />

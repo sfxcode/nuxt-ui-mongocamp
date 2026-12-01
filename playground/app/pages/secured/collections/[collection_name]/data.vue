@@ -5,6 +5,8 @@ const collectionName = route.params.collection_name
 const filter = computed(() => (typeof route.query.filter === 'string' && route.query.filter !== '' ? route.query.filter : undefined))
 const matchCase = computed(() => route.query.matchCase === 'true')
 
+const paths = useMongocampPaths()
+
 definePageMeta({ layout: 'collection' })
 </script>
 
@@ -15,7 +17,7 @@ definePageMeta({ layout: 'collection' })
       :collection-name="collectionName"
       :initial-filter="filter"
       :initial-match-case="matchCase"
-      aggregate-path="/secured/admin/collections"
+      :aggregate-path="paths.collections"
     />
   </div>
 </template>
