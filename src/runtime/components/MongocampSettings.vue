@@ -237,7 +237,10 @@ defineExpose({ refresh: fetchSettings })
         :aria-label="t('nuxtUiMongocamp.settings.configurationsLabel')"
       >
         <template #empty>
-          <MongocampEmptyState :title="t('nuxtUiMongocamp.settings.empty')" />
+          <MongocampEmptyState
+            v-if="!loadError"
+            :title="t('nuxtUiMongocamp.settings.empty')"
+          />
         </template>
       </UTable>
 

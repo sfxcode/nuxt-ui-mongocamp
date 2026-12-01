@@ -329,4 +329,12 @@ describe('MongocampCollections — bucket actions use the same confirmation', ()
 
     expect(page().text()).toContain('The action on the bucket "photos" failed.')
   })
+
+  it('a failed load shows the error alone, without "No collections found"', async () => {
+    mockListCollections.mockRejectedValueOnce(Object.assign(new Error('The request failed'), { name: 'FetchError' }))
+    mockGetInfo.mockRejectedValueOnce(Object.assign(new Error('The request failed'), { name: 'FetchError' }))
+    const component = await mountCollections()
+    expect(component.find('[data-mongocamp-part="error"]').exists()).toBe(true)
+    expect(component.text()).not.toContain('No collections found')
+  })
 })

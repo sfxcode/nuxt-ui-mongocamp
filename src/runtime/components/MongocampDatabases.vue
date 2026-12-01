@@ -179,7 +179,10 @@ defineExpose({ refresh: fetchDatabases })
       :loading="loading"
     >
       <template #empty>
-        <MongocampEmptyState :title="t('nuxtUiMongocamp.empty.databases')" />
+        <MongocampEmptyState
+          v-if="!loadError"
+          :title="t('nuxtUiMongocamp.empty.databases')"
+        />
       </template>
     </UTable>
   </div>

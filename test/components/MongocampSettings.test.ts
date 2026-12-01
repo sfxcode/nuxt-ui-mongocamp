@@ -269,6 +269,7 @@ describe('MongocampSettings', () => {
 
     expect(component.text()).toContain('Failed to load the server settings')
     expect(bodyRows(component).some(tr => tr.text().includes('SERVER_PORT'))).toBe(false)
+    expect(component.text()).not.toContain('No settings found')
 
     await component.findAll('button').find(b => b.text() === 'Retry')!.trigger('click')
     await flushPromises()

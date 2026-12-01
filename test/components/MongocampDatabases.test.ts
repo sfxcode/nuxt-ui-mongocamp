@@ -75,4 +75,11 @@ describe('MongocampDatabases — chart', () => {
     const c = await mountDatabases()
     expect(c.find('[data-testid="databases-chart"]').exists()).toBe(false)
   })
+
+  it('a failed load shows the error alone, without "No databases found"', async () => {
+    mockInfos.mockRejectedValueOnce(Object.assign(new Error('The request failed'), { name: 'FetchError' }))
+    const component = await mountDatabases()
+    expect(component.find('[data-mongocamp-part="error"]').exists()).toBe(true)
+    expect(component.text()).not.toContain('No databases found')
+  })
 })

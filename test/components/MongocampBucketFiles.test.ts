@@ -162,4 +162,11 @@ describe('bucket distribution', () => {
     expect(mockUserPermissions).toHaveBeenCalledWith({ collection: 'photos.files' }, expect.anything())
     expect(component.find('[data-test="bucket-distribution"]').exists()).toBe(false)
   })
+
+  it('a failed load shows the error alone, without "No files found"', async () => {
+    mockListFilesRaw.mockRejectedValueOnce(Object.assign(new Error('The request failed'), { name: 'FetchError' }))
+    const component = await mountFiles()
+    expect(component.find('[data-mongocamp-part="error"]').exists()).toBe(true)
+    expect(component.text()).not.toContain('No files found')
+  })
 })

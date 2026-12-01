@@ -384,7 +384,10 @@ defineExpose({ refresh: fetchCollections })
       :loading="loading"
     >
       <template #empty>
-        <MongocampEmptyState :title="t('nuxtUiMongocamp.empty.collections')" />
+        <MongocampEmptyState
+          v-if="!loadError"
+          :title="t('nuxtUiMongocamp.empty.collections')"
+        />
       </template>
     </UTable>
 
