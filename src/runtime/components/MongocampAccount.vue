@@ -1,6 +1,6 @@
 <script setup lang='ts'>
 import { reactive, ref, resolveComponent } from 'vue'
-import { useI18n, useMongocampAccount, useToast } from '#imports'
+import { useI18n, useMongocampAccount, useMongocampProxyMode, useToast } from '#imports'
 import type { UserProfile } from '@sfxcode/nuxt-mongocamp-server'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
@@ -8,6 +8,8 @@ const { t } = useI18n()
 const ui = useMongocampUi()
 const { fetchProfile, changePassword, regenerateApiKey } = useMongocampAccount()
 const toast = useToast()
+// In server proxy mode the profile is the api key's own user: a new password or api key there would cut off the proxy
+const isProxyMode = useMongocampProxyMode()
 
 const UBadge = resolveComponent('UBadge')
 
@@ -138,7 +140,15 @@ loadProfile()
       </div>
     </UCard>
 
-    <UCard>
+    <UAlert
+      v-if="isProxyMode"
+      v-bind="ui.alert"
+      color="info"
+      icon="i-lucide-info"
+      :description="t('nuxtUiMongocamp.account.proxyNote')"
+    />
+
+    <UCard v-if="!isProxyMode">
       <template #header>
         <span class="font-semibold">{{ t('nuxtUiMongocamp.account.changePasswordHeading') }}</span>
       </template>
@@ -151,7 +161,7 @@ loadProfile()
       />
     </UCard>
 
-    <UCard>
+    <UCard v-if="!isProxyMode">
       <template #header>
         <span class="font-semibold">{{ t('nuxtUiMongocamp.account.apiKeyHeading') }}</span>
       </template>

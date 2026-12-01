@@ -400,7 +400,8 @@
       "passwordChangedTitle": "Password changed",
       "passwordChangedDescription": "Your password was updated.",
       "changeFailedTitle": "Change failed",
-      "changeFailedFallback": "Could not change your password."
+      "changeFailedFallback": "Could not change your password.",
+      "proxyNote": "In server proxy mode this is the user of the server's api key. Its password and api key are managed on the server — a change here would cut off this app."
     },
     "settings": {
       "heading": "Server settings",

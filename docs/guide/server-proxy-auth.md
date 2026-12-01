@@ -38,6 +38,8 @@ The api key grants **full** access to MongoCamp — documents, admin user/role m
 
 That includes the destructive calls: [`MongocampCollections`](/components/mongocamp-collections) offers **Clear** and **Drop** for every collection, and in this mode its admin-only check cannot protect them (there is no login, so nobody is "not an admin"). The type-the-name confirmation only guards against slips, not against a caller who hits the route directly. Guard the route with the hook below, and pass `can-manage="false"` to hide the buttons where they are not wanted.
 
+The api key belongs to a MongoCamp user. [`MongocampAccount`](/components/mongocamp-account) shows that user in this mode but offers neither a password change nor a new api key — a new key would cut off the proxy. [`MongocampUsers`](/components/mongocamp-users) cannot tell which row is the key's own user (there is no session), so it still offers **Regenerate API key** and **Delete** there: keep the key's user out of reach (a dedicated user, or `MongocampUsers` only behind your own admin check).
+
 ### The `mongocamp-proxy:authorize` hook
 
 Register a Nitro hook from your own app — e.g. in `server/plugins/mongocamp-proxy-guard.ts` — to reject requests before they reach MongoCamp:

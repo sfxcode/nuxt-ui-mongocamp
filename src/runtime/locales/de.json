@@ -400,7 +400,8 @@
       "passwordChangedTitle": "Passwort geändert",
       "passwordChangedDescription": "Ihr Passwort wurde aktualisiert.",
       "changeFailedTitle": "Änderung fehlgeschlagen",
-      "changeFailedFallback": "Ihr Passwort konnte nicht geändert werden."
+      "changeFailedFallback": "Ihr Passwort konnte nicht geändert werden.",
+      "proxyNote": "Im Server-Proxy-Modus ist dies der Benutzer des API-Schlüssels des Servers. Sein Passwort und sein API-Schlüssel werden auf dem Server verwaltet — eine Änderung hier würde diese App aussperren."
     },
     "settings": {
       "heading": "Servereinstellungen",

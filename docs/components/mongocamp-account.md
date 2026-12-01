@@ -30,6 +30,10 @@ A single-field `FUDataEdit` form (`inputType: 'password'`, `validation: 'require
 - The new key is displayed **once**, in a read-only copyable field with a visible warning that it won't be shown again (mirrors the copy-to-clipboard pattern in [`MongocampCollectionInfos`](/components/mongocamp-collection-infos)'s "Copy as TS Interface" button). A "Dismiss" button clears it from view once you've copied it.
 - The component does not display the *current* API key anywhere — the server only returns a usable key at the moment it's (re)generated.
 
+## Server proxy mode
+
+With `useServerProxy` the profile is the user of the server's api key. The component shows it with an info note and leaves out **Change Password** and **API Key**: a new password or key for that user would cut off the proxy. See [server proxy auth](/guide/server-proxy-auth).
+
 ## Related composables
 
 - [`useMongocampAccount`](/composables/use-mongocamp-account)
