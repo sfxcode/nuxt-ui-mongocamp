@@ -1,6 +1,41 @@
 # Changelog
 
 
+## v2.4.0
+
+[compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v2.3.0...v2.4.0)
+
+### 🚀 Enhancements
+
+- **self:** UseMongocampSelf — the signed-in user or the api key's user ([a0030a4](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/a0030a4))
+- **indexes:** Mark managed index names on undeclared collections ([7b2646e](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/7b2646e))
+- **permissions:** Grant rules of server 2.6 and bucket columns in the matrix ([9adb271](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/9adb271))
+- **role-grants:** Separate sections for collection and bucket grants ([2aaed40](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/2aaed40))
+- **grant-list:** Collection and bucket grants listed apart ([647d528](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/647d528))
+- **permissions:** Bucket parts are ordinary collections, docs and seed for bucket grants ([465e421](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/465e421))
+
+### 🩹 Fixes
+
+- **users:** Protect the api key's own user in server proxy mode ([232a237](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/232a237))
+- **collection-data:** No empty state under a failed page load ([beae6aa](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/beae6aa))
+- **lists:** No empty state under a failed load — users, roles, grants, jobs ([850f792](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/850f792))
+- **lists:** No empty state under a failed load — files, collections, databases, settings ([be1ef52](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/be1ef52))
+- **collection-data:** Offer only readable references to expand ([b5e5cc6](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/b5e5cc6))
+- **collection-data:** Show references expands only readable targets ([70f2791](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/70f2791))
+- **roles:** Keep the api key user's roles in server proxy mode ([206f485](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/206f485))
+
+### 📖 Documentation
+
+- Empty state and readable references rules in CLAUDE.md ([31d32d5](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/31d32d5))
+
+### 🏡 Chore
+
+- **release:** Push before creating the GitHub release ([d296114](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/d296114))
+
+### ❤️ Contributors
+
+- Sfxcode ([@sfxcode](https://github.com/sfxcode))
+
 ## v2.3.0
 
 [compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v2.2.0...v2.3.0)
