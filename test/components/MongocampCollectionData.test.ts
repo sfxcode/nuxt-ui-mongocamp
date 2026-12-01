@@ -2868,6 +2868,19 @@ describe('MongocampCollectionData', () => {
       expect(mockUpdatePartial).not.toHaveBeenCalled()
     })
 
+    it('without a read grant: a reference every row holds stays required (the id check does not replace it)', async () => {
+      session.grants = [{ name: 'customers', read: true, write: true, administrate: false }, { name: 'tags', read: true, write: false, administrate: false }]
+      const component = await openOrderEdit([{ ...ORDER, customerId: ADA }])
+      const input = findInputByLabel(modal(), 'Customer Id')
+      await input.setValue('')
+      await input.trigger('blur')
+      await modal().find('button[type="submit"]').trigger('click')
+      await wait()
+      expect(modal().text()).toMatch(/Customer Id is required/i)
+      expect(mockUpdatePartial).not.toHaveBeenCalled()
+      expect(component.exists()).toBe(true)
+    })
+
     it('an insert writes the picked document as an ObjectId (the declaration types it, there is no original)', async () => {
       const component = await mountExpanded([{ ...ORDER, customerId: ADA }])
       serveTargets([{ ...ORDER, customerId: ADA }])

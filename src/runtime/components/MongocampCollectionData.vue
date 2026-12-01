@@ -8,6 +8,7 @@ import { useMongocampBucket } from '../composables/useMongocampBucket'
 import { useMongocampIndex } from '../composables/useMongocampIndex'
 import { unwrapExtendedJson, wrapExtendedJson } from '../composables/useMongocampExtendedJson'
 import { readJsonKeepingLongs } from '../utils/bigIntJson'
+import { getPath } from '../utils/documentPaths'
 import { diffDocument, hasChanges } from '../utils/documentDiff'
 import { isIsoDateTimeString } from '../utils/isoDate'
 import { formatDocuments, toExportRow, valueToJson } from '../utils/exportDocuments'
@@ -631,11 +632,21 @@ const pickerKnown = new Map<string, Map<string, ReferenceOption>>()
 const pickerTimers = new Map<string, ReturnType<typeof setTimeout>>()
 const pickerSearches = new Map<string, AbortController>()
 
+// FUAutoForm's rule for `required`: filled (not null/undefined, '' or []) in every sample of the form
+function isFilledInEverySample(field: string): boolean {
+  return editSamples.value.length > 0 && editSamples.value.every((sample) => {
+    const value = getPath(sample, field)
+    return value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && value.length === 0)
+  })
+}
+
 // a reference the user may not search (no read grant on the target, another database): the id as text, checked to be one
 const idOnlyOverrides = computed<Record<string, Record<string, unknown>>>(() => Object.fromEntries((declaration.value?.refs ?? [])
   .filter(ref => !ref.many && !pickerRefs.value.includes(ref))
   .map(ref => [ref.field, {
-    'validation': 'matches:/^[0-9a-fA-F]{24}$/',
+    // FUAutoForm spreads an override over the inferred node, so its `required` (the field is filled in every sample) is
+    // decided here again, the same way
+    'validation': `${isFilledInEverySample(ref.field) ? 'required|' : ''}matches:/^[0-9a-fA-F]{24}$/`,
     'validation-messages': { matches: t('nuxtUiMongocamp.collectionData.pickerIdInvalid') },
     'help': t('nuxtUiMongocamp.collectionData.pickerNoGrant', { collection: ref.collection }),
   }])))
