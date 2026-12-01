@@ -1,6 +1,50 @@
 # Changelog
 
 
+## v2.3.0
+
+[compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v2.2.0...v2.3.0)
+
+### 🚀 Enhancements
+
+- UI for declared-collection behaviours (server 2.3) ([436bcfa](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/436bcfa))
+- Support MongoCamp server 2.4 and 2.5 ([d55be75](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/d55be75))
+- Adopt MongoCamp server 2.6 and nuxt-ui-formkit 1.6 ([c7f9603](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/c7f9603))
+- Reference picker and lookups for declared references ([bfdd2f4](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/bfdd2f4))
+- **login:** UserIdType 'text' for user ids that are not email addresses ([dee4a39](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/dee4a39))
+- **users:** UserIdType 'text' for new user ids that are not email addresses ([2c2aae4](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/2c2aae4))
+- **theming:** Layout.sectionGap role for MongocampDashboard's spacing ([44d9f6d](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/44d9f6d))
+
+### 🩹 Fixes
+
+- **collection-data:** Edit form for null groups and unreadable references ([dfd0a34](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/dfd0a34))
+- **theming:** Safelist the default dialog width classes for UnoCSS ([c55c8df](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/c55c8df))
+- **roles:** Guard locale-prefixed routes like the plain ones ([9e31fc1](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/9e31fc1))
+- **server-status:** Ask nothing after a logout ([0a4a6e0](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/0a4a6e0))
+- **collection-data:** Keep a required reference required without a read grant ([5f2baa9](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/5f2baa9))
+- **account:** No password change or new api key in server proxy mode ([7d5a74e](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/7d5a74e))
+- **collection-data:** Keep a date's time of day when the form edits its day ([4896377](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/4896377))
+
+### 🏡 Chore
+
+- **playground:** Seed script for the declared customers, orders and notes ([0f6bd03](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/0f6bd03))
+- **dependencies:** Update MongoCamp server and UI FormKit to latest versions ([1b718bb](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/1b718bb))
+- **playground:** Demo manager and reader accounts in the seed ([43533f3](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/43533f3))
+- **playground:** Collection pages for every signed-in user ([871ad8e](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/871ad8e))
+- **playground:** Usable in server proxy mode ([65ca37f](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/65ca37f))
+
+### ✅ Tests
+
+- **e2e-auth:** Drive the installed Chrome in English ([b9379b5](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/b9379b5))
+
+### 🤖 CI
+
+- **docs:** Docs workflow like the server repo ([5c33360](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/5c33360))
+
+### ❤️ Contributors
+
+- Sfxcode ([@sfxcode](https://github.com/sfxcode))
+
 ## v2.2.0
 
 [compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v2.1.0...v2.2.0)
