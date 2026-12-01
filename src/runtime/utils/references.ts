@@ -3,7 +3,7 @@
 // (brain/project/mongocamp-server-2-5-behavior.md). Pure: no Nuxt/Vue imports.
 import { idOf } from './relaxedValues'
 import { isObjectIdHex } from './objectId'
-import type { Declaration, ReferencingField } from './declaration'
+import type { Declaration, DeclaredRef, ReferencingField } from './declaration'
 import { useMongocampQuery } from '../composables/useMongocampQuery'
 import { isFilterTooLong } from './requestLimits'
 
@@ -106,6 +106,14 @@ export function pickerOption(document: Record<string, unknown>): ReferenceOption
   if (!id) return null
   const label = refLabel(document)
   return label === id ? { value: id, label } : { value: id, label, description: id }
+}
+
+/**
+ * The references worth offering to expand: the target is in this database and the user may read it — the server answers
+ * `null` for any other, so the cell could only say "not readable". `canRead` is the (fail-open) permission check.
+ */
+export function readableRefs(refs: readonly DeclaredRef[] | undefined, canRead: (collection: string) => boolean, database?: string): DeclaredRef[] {
+  return (refs ?? []).filter(ref => (!ref.database || ref.database === database) && canRead(ref.collection))
 }
 
 /** The declared references of other collections that point to this one (server 2.6 `referencedBy`). */

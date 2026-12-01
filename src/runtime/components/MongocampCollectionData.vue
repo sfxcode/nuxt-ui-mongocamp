@@ -53,7 +53,7 @@ import { applyChanges, rebaseChanges } from '../utils/versionConflict'
 import type { RebaseResult } from '../utils/versionConflict'
 import { cursorFor, emptyCursorMemory, rememberNext, stableSort } from '../utils/cursorPaging'
 import { effectiveRowsPerPage, sizesUnderCap } from '../utils/pagingHeaders'
-import { collapseRefs, collectionDataLink, referencesTo, refFilter, refLabel, refState } from '../utils/references'
+import { collapseRefs, collectionDataLink, readableRefs, referencesTo, refFilter, refLabel, refState } from '../utils/references'
 import { sensitiveFieldsOf, withoutSensitiveFields } from '../utils/sensitiveFields'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
@@ -619,6 +619,8 @@ const isDeletedRow = (row: Row) => softDeletes.value && deletedMarkOf(row, decla
 // Server 2.4: the declared references; the query bar turns `expand` on per field, the page read sends it (display only —
 // edits, bulk actions, counts and charts read the documents without it)
 const refFields = computed(() => (declaration.value?.refs ?? []).map(ref => ref.field))
+// what the References menu and "Show references" offer: only targets the user may read (others come back `null`)
+const readableRefFields = computed(() => readableRefs(declaration.value?.refs, canRead, declaration.value?.database).map(ref => ref.field))
 
 // ---- reference picker (plan 32, server 2.6): a declared ref field is a searchable select of the target's documents ----
 // The form value stays the id (hex); the save writes it back as `{ $oid }` (typed original, or the hints below). Options
@@ -711,6 +713,10 @@ function onPickerSearch(ref: DeclaredRef, term: string) {
 async function loadPickerPermissions() {
   await Promise.all((declaration.value?.refs ?? []).map(ref => referenceOptions.loadPermission(ref)))
 }
+// the References menu needs the same answers as soon as the declaration is known
+watch(() => declaration.value?.refs, (refs) => {
+  if (refs?.length) void loadPickerPermissions()
+}, { immediate: true })
 
 // on opening the form: the names of the ids the document holds, and a first page of choices
 async function preparePickers() {
@@ -1702,7 +1708,7 @@ defineExpose({ refresh: init })
       :columns="dataColumnKeys"
       :collection="collectionName"
       :load-distinct="loadDistinctSuggestions"
-      :refs="refFields"
+      :refs="readableRefFields"
       @apply="onQueryApply"
     />
 

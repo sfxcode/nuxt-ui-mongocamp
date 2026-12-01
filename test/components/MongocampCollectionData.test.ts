@@ -2764,6 +2764,12 @@ describe('MongocampCollectionData', () => {
       expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).toMatchObject({ expand: ['customerId'] })
     })
 
+    it('offers only the references whose target the user may read (plan 35)', async () => {
+      session.grants = [{ name: 'customers', read: true, write: true, administrate: false }, { name: 'tags', read: true, write: false, administrate: false }]
+      const component = await mountOrders()
+      expect(component.findComponent(MongocampQueryBar).props('refs')).toEqual(['tagIds'])
+    })
+
     it('expands nothing that the projection leaves out', async () => {
       const component = await mountOrders()
       component.findComponent(MongocampQueryBar).vm.$emit('apply', { ...emptyQueryState(), projection: ['name'], expand: ['customerId'] })

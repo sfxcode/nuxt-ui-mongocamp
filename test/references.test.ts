@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeDeclaration } from '../src/runtime/utils/declaration'
-import { collapseRefs, collectionDataLink, idsFilter, pickerOption, pickerQuery, referencesTo, refFilter, refLabel, refState } from '../src/runtime/utils/references'
+import { collapseRefs, collectionDataLink, idsFilter, pickerOption, pickerQuery, referencesTo, refFilter, refLabel, refState, readableRefs } from '../src/runtime/utils/references'
 
 // recorded from server 2.5.0 with expand=customerId,tagIds (2026-11-30)
 const ADA = { _id: { $oid: '6b0dbde0aa1e98e7be9d12ef' }, name: 'Ada', email: 'ada@example.com', big: { $numberLong: '9007199254740993' } }
@@ -89,5 +89,23 @@ describe('collectionDataLink', () => {
     expect(collectionDataLink('/secured/admin/collections', 'orders')).toBe('/secured/admin/collections/orders/data')
     expect(collectionDataLink('/x', 'a b', 'customerId:6b0dfe9486b3e443811024ef')).toBe('/x/a%20b/data?filter=customerId%3A6b0dfe9486b3e443811024ef')
     expect(collectionDataLink('/x', 'orders', `name:${'a'.repeat(7000)}`)).toBeUndefined()
+  })
+})
+
+describe('readableRefs', () => {
+  const refs = [
+    { field: 'customerId', collection: 'customers', many: false },
+    { field: 'tagIds', collection: 'tags', many: true },
+    { field: 'ownerId', collection: 'users', many: false, database: 'other' },
+    { field: 'regionId', collection: 'regions', many: false, database: 'shop' },
+  ]
+  const canRead = (collection: string) => collection !== 'tags'
+
+  it('keeps the references whose target the user may read, in this database', () => {
+    expect(readableRefs(refs, canRead, 'shop').map(ref => ref.field)).toEqual(['customerId', 'regionId'])
+  })
+
+  it('takes nothing from a missing declaration', () => {
+    expect(readableRefs(undefined, canRead, 'shop')).toEqual([])
   })
 })
