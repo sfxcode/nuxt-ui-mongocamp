@@ -58,7 +58,8 @@
       "deleteUserTooltip": "Delete user",
       "errorAddUser": "Failed to add user",
       "errorEditUser": "Failed to update user",
-      "errorDelete": "Failed to delete user"
+      "errorDelete": "Failed to delete user",
+      "keyUserHint": "This is the user of the server's api key"
     },
     "roles": {
       "heading": "Roles",

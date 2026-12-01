@@ -75,8 +75,18 @@ vi.mock('../../src/runtime/composables/useMongocampAdmin', () => ({
 // the signed-in user — bulk delete must not let them select their own row
 mockNuxtImport('useMongocampStorage', () => () => ({ value: { profile: { user: 'alice@example.com' } } }))
 
+// "who am I": the signed-in user by default; the proxy-mode tests switch it to the api key's user
+const { self } = vi.hoisted(() => ({ self: { proxy: false, userId: 'alice@example.com', status: 'ready' } }))
+mockNuxtImport('useMongocampSelf', () => () => ({
+  userId: { get value() { return self.userId } },
+  status: { get value() { return self.status } },
+  load: async () => {},
+}))
+mockNuxtImport('useMongocampProxyMode', () => () => self.proxy)
+
 beforeEach(() => {
   vi.clearAllMocks()
+  Object.assign(self, { proxy: false, userId: 'alice@example.com', status: 'ready' })
   mockListUsers.mockResolvedValue([])
   mockListRoles.mockResolvedValue([])
 })
@@ -182,6 +192,50 @@ describe('MongocampUsers', () => {
       const component = await mountSuspended(withUApp(MongocampUsers), { route: '/' })
       await flushPromises()
       expect(component.findAll('button').some(b => b.text() === '2')).toBe(false)
+    })
+  })
+
+  describe('server proxy mode: the api key\'s own user', () => {
+    const users = [
+      { user: 'alice@example.com', isAdmin: true, roles: [] },
+      { user: 'key-user', isAdmin: true, roles: ['adminRole'] },
+    ]
+    const regenerate = (component: { findAll: (s: string) => { attributes: (n: string) => string | undefined }[] }) => component.findAll('[aria-label="Regenerate API key"]')
+
+    it('protects the key user\'s row: no delete, no new api key, not selectable — and says why', async () => {
+      Object.assign(self, { proxy: true, userId: 'key-user', status: 'ready' })
+      mockListUsers.mockResolvedValue(users)
+      const component = await mountSuspended(withUApp(MongocampUsers), { route: '/' })
+      await flushPromises()
+
+      const deletes = component.findAll('[aria-label="Delete user"]')
+      expect(deletes[0]!.attributes('disabled')).toBeUndefined()
+      expect(deletes[1]!.attributes('disabled')).toBeDefined()
+      expect(regenerate(component)).toHaveLength(1)
+      expect(component.findAll('[title="This is the user of the server\'s api key"]').length).toBeGreaterThan(0)
+      const checkboxes = component.findAll('tbody [role="checkbox"]')
+      expect(checkboxes[1]!.attributes('disabled')).toBeDefined()
+      expect(checkboxes[0]!.attributes('disabled')).toBeUndefined()
+    })
+
+    it('while the key user is not known yet, delete and new api key wait on every row', async () => {
+      Object.assign(self, { proxy: true, userId: '', status: 'loading' })
+      mockListUsers.mockResolvedValue(users)
+      const component = await mountSuspended(withUApp(MongocampUsers), { route: '/' })
+      await flushPromises()
+
+      for (const button of component.findAll('[aria-label="Delete user"]')) expect(button.attributes('disabled')).toBeDefined()
+      for (const button of regenerate(component)) expect(button.attributes('disabled')).toBeDefined()
+    })
+
+    it('when the key user cannot be found out, nothing is protected (as before — the proxy guide warns)', async () => {
+      Object.assign(self, { proxy: true, userId: '', status: 'failed' })
+      mockListUsers.mockResolvedValue(users)
+      const component = await mountSuspended(withUApp(MongocampUsers), { route: '/' })
+      await flushPromises()
+
+      for (const button of component.findAll('[aria-label="Delete user"]')) expect(button.attributes('disabled')).toBeUndefined()
+      expect(regenerate(component)).toHaveLength(2)
     })
   })
 

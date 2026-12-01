@@ -3,7 +3,7 @@ import { computed, h, reactive, ref, resolveComponent, watch } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import type { Column } from '@tanstack/vue-table'
 import type { Grant, UserProfile } from '@sfxcode/nuxt-mongocamp-server'
-import { useI18n, useMongocampError, useMongocampStorage, useToast } from '#imports'
+import { useI18n, useMongocampError, useMongocampProxyMode, useMongocampSelf, useToast } from '#imports'
 import useMongocampAdmin from '../composables/useMongocampAdmin'
 import { runBulkDelete } from '../utils/bulkDelete'
 import { createSelectColumn } from '../utils/createSelectColumn'
@@ -115,7 +115,13 @@ const editUserSchema = reactive([
 const loadError = ref<unknown>(null)
 
 const { describeError, describeServerError } = useMongocampError()
-const storage = useMongocampStorage()
+// "me": the signed-in user, or in server proxy mode the user that owns the api key — deleting it or giving it a new key
+// would end the own session / cut off the proxy
+const self = useMongocampSelf()
+const isProxyMode = useMongocampProxyMode()
+// proxy mode, the key's user not known yet: the destructive actions wait on every row
+const selfPending = computed(() => self.status.value === 'idle' || self.status.value === 'loading')
+const selfHint = computed(() => (isProxyMode ? t('nuxtUiMongocamp.users.keyUserHint') : t('nuxtUiMongocamp.bulk.cannotSelectSelf')))
 const rowSelection = ref<Record<string, boolean>>({})
 const selectedUserIds = computed(() => Object.keys(rowSelection.value).filter(id => rowSelection.value[id]))
 const bulkDeleting = ref(false)
@@ -124,12 +130,12 @@ const bulkError = ref('')
 // Deleting yourself would end your own session, so the signed-in user is protected everywhere a delete can
 // start: not selectable for bulk delete (not even via select-all) and no row delete button.
 function isSelf(userId: string): boolean {
-  const me = storage.value?.profile.user
-  return !!me && userId === me
+  const me = self.userId.value
+  return me !== '' && userId === me
 }
 
 function canSelectUser(row: { original: UserProfile }): boolean {
-  return !isSelf(row.original.user)
+  return !selfPending.value && !isSelf(row.original.user)
 }
 
 async function handleBulkDelete() {
@@ -270,7 +276,7 @@ function confirmRegenerateKey(userId: string) {
 }
 
 async function handleRegenerateKey() {
-  if (isSelf(keyUser.value) || keyBusy.value) return
+  if (selfPending.value || isSelf(keyUser.value) || keyBusy.value) return
   keyBusy.value = true
   keyError.value = ''
   try {
@@ -357,8 +363,9 @@ function deleteButton(userId: string) {
     'onClick': () => confirmDelete(userId),
   })
   if (isSelf(userId)) {
-    return h('span', { class: 'inline-flex', title: t('nuxtUiMongocamp.bulk.cannotSelectSelf') }, [button(true)])
+    return h('span', { class: 'inline-flex', title: selfHint.value }, [button(true)])
   }
+  if (selfPending.value) return button(true)
   return withTooltip(t('nuxtUiMongocamp.users.deleteUserTooltip'), button(false))
 }
 
@@ -366,7 +373,7 @@ const columns = computed<TableColumn<UserProfile>[]>(() => [
   createSelectColumn<UserProfile>(UCheckbox, {
     selectAll: t('nuxtUiMongocamp.bulk.selectAll'),
     selectRow: t('nuxtUiMongocamp.bulk.selectRow'),
-    unselectable: t('nuxtUiMongocamp.bulk.cannotSelectSelf'),
+    unselectable: selfHint.value,
   }),
   {
     accessorKey: 'user',
@@ -420,6 +427,7 @@ const columns = computed<TableColumn<UserProfile>[]>(() => [
               ...ui.value.iconButton,
               'color': 'warning',
               'aria-label': t('nuxtUiMongocamp.users.regenerateKeyTooltip'),
+              'disabled': selfPending.value,
               'onClick': () => confirmRegenerateKey(row.original.user),
             })),
         deleteButton(row.original.user),
@@ -430,6 +438,7 @@ const columns = computed<TableColumn<UserProfile>[]>(() => [
 if (!blocked.value) {
   fetchUsers()
   fetchRoles()
+  void self.load()
 }
 
 defineExpose({ refresh: fetchUsers })

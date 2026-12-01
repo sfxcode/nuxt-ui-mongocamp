@@ -58,7 +58,8 @@
       "deleteUserTooltip": "Benutzer löschen",
       "errorAddUser": "Benutzer konnte nicht hinzugefügt werden",
       "errorEditUser": "Benutzer konnte nicht aktualisiert werden",
-      "errorDelete": "Benutzer konnte nicht gelöscht werden"
+      "errorDelete": "Benutzer konnte nicht gelöscht werden",
+      "keyUserHint": "Dies ist der Benutzer des API-Schlüssels des Servers"
     },
     "roles": {
       "heading": "Rollen",
