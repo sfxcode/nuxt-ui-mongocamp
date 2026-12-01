@@ -1,6 +1,6 @@
 # Server 2.0
 
-The module needs **MongoCamp server 2.6** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^2.6.0) and `@sfxcode/nuxt-ui-formkit` ^1.6.0. It runs
+The module needs **MongoCamp server 2.6** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^2.6.0) and `@sfxcode/nuxt-ui-formkit` ^1.8.0. It runs
 **embedded** in your Nuxt app (`mongocamp.server.enabled`) or as the **standalone** image of the same package. The Scala
 `mongocamp-server` and the 1.x line are no longer supported, and there is no compatibility code for them.
 
@@ -96,7 +96,7 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 
 ## Updating from 2.5 to 2.6
 
-- Raise `@sfxcode/nuxt-mongocamp-server` to ^2.6.0 and `@sfxcode/nuxt-ui-formkit` to ^1.6.0; nothing else to change.
+- Raise `@sfxcode/nuxt-mongocamp-server` to ^2.6.0 and `@sfxcode/nuxt-ui-formkit` to ^1.8.0 (the reference picker needs 1.8: earlier FUSelectMenu versions empty the search box after every key); nothing else to change.
 - The edit form relies on nuxt-ui-formkit 1.6 for irregular documents: a field that is `null` where other rows hold an
   object opens as an empty group (its fields optional) and is saved as `null` again; system and protected fields use its
   `readonly` overrides.

@@ -691,11 +691,7 @@ async function runPickerSearch(ref: DeclaredRef, term: string) {
 }
 
 function onPickerSearch(ref: DeclaredRef, term: string) {
-  // nuxt-ui-formkit 1.6's FUSelectMenu always binds `search-term` from the node: unless the node holds what was typed, the
-  // search box is reset after every key (checked in the browser 2026-12-01) — so the typed term goes back into the node
-  useFormKitNodeById(pickerId(ref.field), (node) => {
-    node.props.searchTerm = term
-  })
+  // FUSelectMenu (nuxt-ui-formkit >= 1.8) keeps the typed term itself
   clearTimeout(pickerTimers.get(ref.field))
   pickerTimers.set(ref.field, setTimeout(() => void runPickerSearch(ref, term), 300))
 }
