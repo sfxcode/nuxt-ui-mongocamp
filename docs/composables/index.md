@@ -18,6 +18,7 @@ All composables are auto-imported.
 | [`useMongocampAdminGate`](/composables/use-mongocamp-admin-gate) | `blocked` / `message` for components that need an administrator: show "administrators only" without a request |
 | [`useMongocampFieldTypes`](/composables/use-mongocamp-field-types) | field paths with the types of their values for a collection (`fields/detail`, cached): filter fields, write hints |
 | [`useMongocampDeclaration`](/composables/use-mongocamp-declaration) | the declaration of a collection (server 2.3: behaviours, system/protected fields), cached per collection and user; 404 ⇒ `null` |
+| [`useMongocampSelf`](/composables/use-mongocamp-self) | who "I" am in both auth modes: the signed-in user, or in proxy mode the api key's user (asked once) |
 | [`useMongocampLimits`](/composables/use-mongocamp-limits) | the limits of the server (2.6: body, page rows, export documents, upload, import), cached per user; empty = unknown |
 | [`useMongocampReferenceOptions`](/composables/use-mongocamp-reference-options) | the reference picker's choices: search a declared reference's target by name, label ids (cached per user), read grant |
 | [`useMongocampHistory`](/composables/use-mongocamp-history) | audit records of a document or a collection (server 2.3), paged display rows, longs exact |
