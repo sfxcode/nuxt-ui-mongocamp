@@ -276,3 +276,28 @@ describe('wrapExtendedJson with type hints (insert, new fields)', () => {
     expect(wrapExtendedJson({ _id: '507f1f77bcf86cd799439011', n: 1 }, undefined, { _id: 'objectId', n: 'int' })).toEqual({ n: { $numberInt: '1' } })
   })
 })
+
+// FUAutoForm gives every ISO string a date-only input: editing it hands back `YYYY-MM-DD`. The server refuses a bare day
+// in `$date` (400), and the stored time of day would be lost — found in the browser, plan 34.
+describe('wrapExtendedJson: a date the form edited by day only', () => {
+  it('keeps the original time of day (relaxed original)', () => {
+    expect(wrapExtendedJson({ when: '2026-11-29' }, { when: { $date: '2026-11-30T10:15:00Z' } })).toEqual({ when: { $date: '2026-11-29T10:15:00.000Z' } })
+  })
+
+  it('keeps the original time of day (canonical original)', () => {
+    const ms = Date.parse('2026-11-30T10:15:30.250Z')
+    expect(wrapExtendedJson({ when: '2026-11-29' }, { when: { $date: { $numberLong: String(ms) } } })).toEqual({ when: { $date: '2026-11-29T10:15:30.250Z' } })
+  })
+
+  it('the same day gives back the original instant', () => {
+    expect(wrapExtendedJson({ when: '2026-11-30' }, { when: { $date: '2026-11-30T10:15:00Z' } })).toEqual({ when: { $date: '2026-11-30T10:15:00.000Z' } })
+  })
+
+  it('a day without an original date is midnight UTC, written as a full instant', () => {
+    expect(wrapExtendedJson({ when: '2026-11-29' })).toEqual({ when: { $date: '2026-11-29T00:00:00.000Z' } })
+  })
+
+  it('a full instant from the form is sent as it is', () => {
+    expect(wrapExtendedJson({ when: '2026-11-29T08:00:00Z' }, { when: { $date: '2026-11-30T10:15:00Z' } })).toEqual({ when: { $date: '2026-11-29T08:00:00Z' } })
+  })
+})

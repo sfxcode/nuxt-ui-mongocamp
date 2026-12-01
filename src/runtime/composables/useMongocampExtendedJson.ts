@@ -77,6 +77,18 @@ function isWrapper(value: unknown): value is Record<string, unknown> {
 
 const joinKey = (path: string, key: string) => (path === '' ? key : `${path}.${key}`)
 
+const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/
+
+// FUAutoForm edits every ISO value with a date-only input, which hands back `YYYY-MM-DD`: the server refuses a bare day in
+// `$date` (400) and the stored time of day would be lost. A day keeps the original's time of day (UTC), a day without a
+// date original is midnight UTC — always a full instant. A full instant from the form is sent as it is.
+function dateWireText(value: string, originalValue: unknown): string {
+  if (!DAY_ONLY.test(value)) return value
+  const original = isPlainObject(originalValue) && '$date' in originalValue ? unwrapDateTime(originalValue) : undefined
+  const time = typeof original === 'string' && !Number.isNaN(Date.parse(original)) ? original.slice(10) : 'T00:00:00.000Z'
+  return new Date(`${value}${time}`).toISOString()
+}
+
 function rewrapValue(value: unknown, originalValue: unknown, path: string, hints?: TypeHints): unknown {
   // a hint types a scalar that has no typed original (insert, a new field of an edit); a typed original always wins
   const hint = hints?.[path]
@@ -94,7 +106,7 @@ function rewrapValue(value: unknown, originalValue: unknown, path: string, hints
     return { $string: value }
   }
   if (typeof value === 'string' && isIsoDateTimeString(value)) {
-    return { $date: value }
+    return { $date: dateWireText(value, originalValue) }
   }
   if (typeof value === 'string' && isPlainObject(originalValue) && typeof originalValue.$oid === 'string') {
     return { $oid: value }
