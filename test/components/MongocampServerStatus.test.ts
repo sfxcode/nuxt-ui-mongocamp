@@ -8,7 +8,7 @@ const { getServerInfo, getStats, getCapabilities, storage } = vi.hoisted(() => (
   getServerInfo: vi.fn(),
   getStats: vi.fn(),
   getCapabilities: vi.fn(),
-  storage: { value: { profile: { isAdmin: true } } as { profile?: { isAdmin?: boolean } } | undefined },
+  storage: { value: { token: 't', profile: { isAdmin: true } } as { token?: string, profile?: { isAdmin?: boolean, user?: string } } | undefined },
 }))
 
 mockNuxtImport('useMongocampSystem', () => () => ({ getServerInfo, getStats, getCapabilities }))
@@ -20,7 +20,7 @@ const status = (component: Awaited<ReturnType<typeof mount>>) => component.find(
 
 beforeEach(() => {
   vi.clearAllMocks()
-  storage.value = { profile: { isAdmin: true } }
+  storage.value = { token: 't', profile: { isAdmin: true } }
   getServerInfo.mockResolvedValue({ mongoDbVersion: '9.0.4', mongoDbVersionArray: [9, 0, 4, 0] })
   getStats.mockResolvedValue({ uptimeSeconds: 3 * 86400 + 4 * 3600, connections: { current: 25, available: 75 } })
   getCapabilities.mockResolvedValue({ serverVersion: '2.0.0', mongoDbMajor: 9, features: [] })
@@ -44,7 +44,7 @@ describe('MongocampServerStatus', () => {
   })
 
   it('asks a known non-administrator neither for the load nor for /system/info (admin-only on 2.0), shows the major version, no link, and is ok', async () => {
-    storage.value = { profile: { isAdmin: false } }
+    storage.value = { token: 't', profile: { isAdmin: false } }
     const component = await mount()
     await vi.waitFor(() => expect(component.text()).toContain('MongoDB 9'))
 
@@ -84,6 +84,16 @@ describe('MongocampServerStatus', () => {
     await vi.waitFor(() => expect(status(component).attributes('data-health')).toBe('down'))
 
     expect(component.text()).toContain('Server not reachable')
+  })
+
+  it('asks nothing after a logout (the session keeps a blank profile and an empty token)', async () => {
+    storage.value = { token: '', profile: { user: '', isAdmin: false } }
+    await mount()
+    await new Promise(resolve => setTimeout(resolve, 30))
+
+    expect(getServerInfo).not.toHaveBeenCalled()
+    expect(getCapabilities).not.toHaveBeenCalled()
+    expect(getStats).not.toHaveBeenCalled()
   })
 
   it('asks nothing without a session', async () => {

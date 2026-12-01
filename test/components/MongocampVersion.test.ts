@@ -5,7 +5,7 @@ import MongocampVersion from '../../src/runtime/components/MongocampVersion.vue'
 const { getServerInfo, getCapabilities, storage } = vi.hoisted(() => ({
   getServerInfo: vi.fn(),
   getCapabilities: vi.fn(),
-  storage: { value: { profile: { isAdmin: true } } as { profile?: unknown } | undefined },
+  storage: { value: { token: 't', profile: { isAdmin: true } } as { token?: string, profile?: unknown } | undefined },
 }))
 
 mockNuxtImport('useMongocampSystem', () => () => ({ getServerInfo, getCapabilities }))
@@ -13,7 +13,7 @@ mockNuxtImport('useMongocampStorage', () => () => storage)
 
 beforeEach(() => {
   vi.clearAllMocks()
-  storage.value = { profile: { isAdmin: true } }
+  storage.value = { token: 't', profile: { isAdmin: true } }
 })
 
 describe('MongocampVersion', () => {
@@ -29,6 +29,15 @@ describe('MongocampVersion', () => {
     await vi.waitFor(() => expect(component.text()).toContain('MongoDB 9.0.4'))
   })
 
+  it('asks nothing after a logout (the session keeps a blank profile and an empty token)', async () => {
+    storage.value = { token: '', profile: { user: '', isAdmin: false } }
+    const component = await mountSuspended(MongocampVersion)
+    await new Promise(resolve => setTimeout(resolve, 30))
+    expect(getServerInfo).not.toHaveBeenCalled()
+    expect(getCapabilities).not.toHaveBeenCalled()
+    expect(component.text()).not.toContain('MongoDB')
+  })
+
   it('asks nothing without a session', async () => {
     storage.value = undefined
     const component = await mountSuspended(MongocampVersion)
@@ -37,7 +46,7 @@ describe('MongocampVersion', () => {
   })
 
   it('shows a non-admin the major version from the capabilities, without asking the admin-only route', async () => {
-    storage.value = { profile: { isAdmin: false } }
+    storage.value = { token: 't', profile: { isAdmin: false } }
     getCapabilities.mockResolvedValue({ serverVersion: '2.0.0', mongoDbMajor: 7, features: [] })
     const component = await mountSuspended(MongocampVersion)
     await vi.waitFor(() => expect(component.text()).toContain('MongoDB 7'))

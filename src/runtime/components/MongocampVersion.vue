@@ -23,7 +23,8 @@ const version = computed(() => $mongocampVersion.value)
 // never show an error. `GET /system/info` (the full version) is for administrators; everybody else gets the major
 // version from `GET /system/capabilities`.
 const mongoDbVersion = ref<string | null>(null)
-const canAsk = computed(() => !props.hideDatabase && (isProxyMode || !!state.value?.profile))
+// a token, not a profile: a logout blanks the session and keeps an empty profile
+const canAsk = computed(() => !props.hideDatabase && (isProxyMode || !!state.value?.token))
 
 async function loadDatabaseVersion(): Promise<string | null> {
   if (isProxyMode || state.value?.profile?.isAdmin === true) {

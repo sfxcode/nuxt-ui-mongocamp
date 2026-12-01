@@ -37,7 +37,8 @@ const outcome = ref<{ info: Outcome, stats: Outcome }>({ info: 'skipped', stats:
 
 // both requests need a login. `/system/info` and the load (`/system/stats`) are for administrators on server 2.0: a known
 // non-administrator is asked for the capabilities instead (every user may read them; they carry the MongoDB major version)
-const canAskInfo = computed(() => isProxyMode || !!state.value?.profile)
+// a token, not a profile: a logout blanks the session and keeps an empty profile
+const canAskInfo = computed(() => isProxyMode || !!state.value?.token)
 const canAskStats = computed(() => canAskInfo.value && !blocked.value)
 
 async function databaseInfo(): Promise<{ mongoDbVersion?: string }> {
