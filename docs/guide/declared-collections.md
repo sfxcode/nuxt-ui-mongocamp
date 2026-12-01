@@ -22,7 +22,7 @@ as before; a failed request is treated like "not declared", and a write is never
 | `audit` | a **History** row action opens [`MongocampDocumentHistory`](/components/mongocamp-document-history); the info page has a [`MongocampCollectionHistory`](/components/mongocamp-collection-history) card |
 | `owner` | nothing extra: the server hides other users' documents (404), so the table simply shows what the user may see |
 | `indexes` (2.4) | the card lists them (2.6: with *sparse*, the behaviour that asked for one, the soft-delete partial filter); [`MongocampIndexes`](/components/mongocamp-indexes#declared-collections) marks them *declared* (2.6: *for owner* …), warns that a dropped one comes back at the next start, and notes that lasting indexes belong in the declaration |
-| `refs` (2.4) | the card links each reference to its target; the data table's **References** menu expands them on the page read (≤ 5) — see [references](#references) |
+| `refs` (2.4) | the card links each reference to its target; the data table's **References** menu expands them on the page read (≤ 5); the edit form picks them by name; lookups both ways (2.6) — see [references](#references) |
 
 ## Version conflicts
 
@@ -51,6 +51,28 @@ Expanding is display only: edits, bulk edits, compare, counts and charts read th
 fields come from the rows with references as ids again, and the page export writes ids. The view drawer's **Show
 references** reads one document with `expand`; **Export all matching** can expand for JSON and NDJSON (CSV cannot — the
 server answers 400). Such a file is for reading: a re-import would store the documents as they are.
+
+### Picking a reference
+
+In the edit and insert form a declared reference is a **picker** over the target: it shows the chosen document by name,
+searches the target's `name` / `title` / `label` / `email` (and the start of an id) as you type — at most 20 matches,
+case-insensitive — and a reference that holds an array (`many`) picks several. The value stays the id; it is saved as an
+ObjectId (`{ $oid }`), on an insert too. A reference the user cannot read keeps its id, marked *not readable*. Without a read
+grant on the target the field is the id as text, checked to be 24 hex characters. Bulk edit does not offer references.
+The picker is built on [`useMongocampReferenceOptions`](/composables/use-mongocamp-reference-options).
+
+### Lookups
+
+Server 2.6 filters a declared reference by an id (`customerId:<hex>`). The module uses it in three places:
+
+- next to a reference in a cell, the filter button narrows the table to the rows with that document (AND the filter on
+  screen); the referenced document's drawer offers the same and **Open in &lt;collection&gt;**;
+- the drawer of a row of a referenced collection (`customers`) lists **Referenced by** links — `orders · customerId` opens
+  the orders data page filtered to this customer (only collections the user may read);
+- the declaration card lists **Referenced by** with links to those collections.
+
+The links open a data page with `?filter=…` — the page hands it to `MongocampCollectionData` as `initialFilter` (see
+[the data table](/components/mongocamp-collection-data#initial-filter)).
 
 ## Grants
 

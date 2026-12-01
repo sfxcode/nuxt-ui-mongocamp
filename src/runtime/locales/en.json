@@ -235,7 +235,8 @@
         "systemFields": "Written by the server:",
         "protectedFields": "Protected:",
         "indexes": "Indexes:",
-        "refs": "References:"
+        "refs": "References:",
+        "referencedBy": "Referenced by:"
       }
     },
     "collectionData": {
@@ -308,6 +309,14 @@
       "exportCsvSafe": "Export page as CSV for spreadsheets",
       "referencedTitle": "Referenced document in {collection}",
       "refUnreadable": "not readable",
+      "pickerPlaceholder": "Choose from {collection}",
+      "pickerSearch": "Search by name or id",
+      "pickerNoGrant": "The id of a document in {collection} — you cannot search {collection} here.",
+      "pickerIdInvalid": "An id has 24 characters 0–9 and a–f.",
+      "onlyThisReference": "Only rows with {name}",
+      "onlyThisReferenceShort": "Only rows of {collection} with this one",
+      "openInCollection": "Open in {collection}",
+      "referencedBy": "Referenced by",
       "refUnreadableHint": "The referenced document is missing, or you may not read it.",
       "showReferences": "Show references"
     },

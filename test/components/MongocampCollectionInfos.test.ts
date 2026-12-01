@@ -141,6 +141,26 @@ describe('MongocampCollectionInfos — declared collection (server 2.3)', () => 
     ])
   })
 
+  it('server 2.6: names who references the collection, and labels indexes with sparse, origin and partial filter', async () => {
+    mockGetDeclarationRaw.mockResolvedValue({ raw: new Response(JSON.stringify({
+      ...ORDERS,
+      indexes: [
+        { name: 'mongocamp_idx_number_1', key: { number: 1 }, unique: true, sparse: false, origin: 'declaration', partialFilterExpression: { deletedAt: null }, partialFilterFrom: 'softDelete' },
+        { name: 'mongocamp_idx_createdBy_1', key: { createdBy: 1 }, unique: false, sparse: false, origin: 'owner' },
+        { name: 'mongocamp_idx_email_1', key: { email: 1 }, unique: true, sparse: true, origin: 'declaration' },
+      ],
+      referencedBy: [{ collection: 'invoices', database: 'db', field: 'orderId', many: false }],
+    })) })
+    const component = await mountInfos()
+    const indexes = card(component).find('[data-test="declaration-indexes"]').text()
+    expect(indexes).toContain('number ↑ · unique · partial: softDelete')
+    expect(indexes).toContain('createdBy ↑ · owner')
+    expect(indexes).toContain('email ↑ · unique · sparse')
+    const by = card(component).find('[data-test="declaration-referenced-by"]')
+    expect(by.text()).toContain('invoices.orderId')
+    expect(by.find('a').attributes('href')).toBe('/secured/admin/collections/invoices')
+  })
+
   it('says so when a declaration switches no behaviour on', async () => {
     mockGetDeclarationRaw.mockResolvedValue({ raw: new Response(JSON.stringify({ name: 'people', validation: 'error', systemFields: [], protectedFields: [] })) })
     const component = await mountInfos()

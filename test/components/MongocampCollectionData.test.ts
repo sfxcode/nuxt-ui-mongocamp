@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { DOMWrapper, enableAutoUnmount } from '@vue/test-utils'
+import type { VueWrapper } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { clearNuxtState } from '#imports'
-import { UApp, USelect } from '#components'
+import { UApp, USelect, USelectMenu } from '#components'
 import MongocampCollectionData from '../../src/runtime/components/MongocampCollectionData.vue'
 import MongocampCollectionCharts from '../../src/runtime/components/MongocampCollectionCharts.vue'
 import MongocampQueryBar from '../../src/runtime/components/MongocampQueryBar.vue'
@@ -146,6 +147,7 @@ beforeEach(() => {
   clearNuxtState('mongocamp-permissions') // answers of one test must not answer the next
   clearNuxtState('mongocamp-declarations')
   clearNuxtState('mongocamp-limits')
+  clearNuxtState('mongocamp-reference-labels')
   mockCapabilities.mockResolvedValue({ serverVersion: '2.6.0', limits: { importMaxBytes: 1073741824, bodyMaxBytes: 67108864, pagingMaxRows: 0, exportMaxDocuments: 0, gridfsUploadMaxBytes: 0, grantDeniedStatus: 403 } })
   mockGetDeclarationRaw.mockReset()
   mockGetDeclarationRaw.mockImplementation(notDeclared)
@@ -2699,8 +2701,30 @@ describe('MongocampCollectionData', () => {
     })
   })
 
+  describe('initialFilter (plan 32: lookup links)', () => {
+    it('opens filtered: the first read carries the filter, the query bar shows it as one removable chip', async () => {
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers', initialFilter: 'customerId:6b0dfe9486b3e443811024ef' } })
+      await wait()
+      expect(mockListDocumentsRaw.mock.calls[0]![0]).toMatchObject({ filter: 'customerId:6b0dfe9486b3e443811024ef' })
+      expect(component.findComponent(MongocampQueryBar).props('modelValue')).toMatchObject({ lucene: 'customerId:6b0dfe9486b3e443811024ef', matchCase: false })
+    })
+
+    it('a new filter from the page replaces the one on screen and starts at page 1; nothing is remembered', async () => {
+      const Host = defineComponent({
+        props: { filter: { type: String, default: 'status:open' } },
+        setup: hostProps => () => h(UApp, () => h(MongocampCollectionData, { collectionName: 'customers', initialFilter: hostProps.filter })),
+      })
+      const component = await mountSuspended(Host, { route: '/' })
+      await wait()
+      await component.setProps({ filter: 'status:paid' })
+      await wait()
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).toMatchObject({ filter: 'status:paid' })
+      expect(localStorage.getItem('nuxt-ui-mongocamp:collectionData:customers') ?? '').not.toContain('status')
+    })
+  })
+
   describe('references (server 2.4 expand)', () => {
-    const REFS = { systemFields: [], refs: [{ field: 'customerId', collection: 'people' }, { field: 'tagIds', collection: 'tags' }] }
+    const REFS = { systemFields: [], refs: [{ field: 'customerId', collection: 'people', many: false }, { field: 'tagIds', collection: 'tags', many: true }] }
     const ORDER = { _id: { $oid: 'a'.repeat(24) }, name: 'o1', customerId: { $oid: 'c'.repeat(24) }, tagIds: [{ $oid: 'd'.repeat(24) }] }
 
     async function mountOrders() {
@@ -2755,21 +2779,162 @@ describe('MongocampCollectionData', () => {
       expect(component.find('[data-test="ref-unreadable"]').text()).toBe('not readable')
     })
 
-    it('edits from the typed document: the reference is an id field, not a nested form', async () => {
-      const component = await mountExpanded([{ ...ORDER, customerId: ADA }])
+    // plan 32: a declared ref is a picker over the target (`people`); the page and the picker share the mocked search
+    const GRACE = { _id: { $oid: 'f'.repeat(24) }, name: 'Grace', email: 'grace@example.com' }
+    const RED = { _id: { $oid: 'd'.repeat(24) }, name: 'red' }
+    function serveTargets(pageRows: unknown[], people = [ADA, GRACE]) {
+      mockListDocumentsRaw.mockImplementation(async (request: { collectionName: string, filter?: string }) => {
+        if (request.collectionName === 'people') {
+          const rows = people.filter(row => !request.filter?.startsWith('_id:') || request.filter.includes(row._id.$oid))
+          return mockRawResponse(rows, String(rows.length))
+        }
+        if (request.collectionName === 'tags') return mockRawResponse([RED], '1')
+        return mockRawResponse(pageRows, String(pageRows.length))
+      })
+    }
+    async function openOrderEdit(pageRows: unknown[], people = [ADA, GRACE]) {
+      const component = await mountExpanded(pageRows)
+      serveTargets(pageRows, people)
       serveTyped(ORDER)
       await component.find('[aria-label="Edit document"]').trigger('click')
-      await wait()
-      expect((findInputByLabel(modal(), 'Customer Id').element as HTMLInputElement).value).toBe('c'.repeat(24))
+      await wait(400)
+      return component
+    }
+    const picker = (component: Awaited<ReturnType<typeof mountExpanded>>, index = 0) => component.findAllComponents(USelectMenu)[index]! as unknown as VueWrapper
+    type PickerProps = { modelValue?: unknown, items?: unknown, multiple?: boolean, searchTerm?: unknown }
+    const pickerProps = (select: VueWrapper) => select.props() as PickerProps
+
+    it('edits a reference with a picker over the target: the chosen document by name, the id as the value', async () => {
+      const component = await openOrderEdit([{ ...ORDER, customerId: ADA }])
+      const select = picker(component)
+      expect(pickerProps(select).modelValue).toBe('c'.repeat(24))
+      expect(pickerProps(select).items).toEqual(expect.arrayContaining([
+        { value: 'c'.repeat(24), label: 'Ada', description: 'c'.repeat(24) },
+        { value: 'f'.repeat(24), label: 'Grace', description: 'f'.repeat(24) },
+      ]))
+      // the name was looked up by id in the target, and the first choices listed without a filter
+      const targetReads = mockListDocumentsRaw.mock.calls.filter(call => (call[0] as { collectionName: string }).collectionName === 'people').map(call => (call[0] as { filter?: string }).filter)
+      expect(targetReads).toEqual(expect.arrayContaining([`_id:${'c'.repeat(24)}`, undefined]))
       expect(modal().text()).not.toContain('ada@example.com')
     })
 
-    it('keeps the input of a reference that is unreadable (null) in every page row, from the edited document', async () => {
-      const component = await mountExpanded([{ ...ORDER, customerId: null }])
-      serveTyped(ORDER)
-      await component.find('[aria-label="Edit document"]').trigger('click')
+    it('searches the target for what the user types, case-insensitive, after a short pause', async () => {
+      const component = await openOrderEdit([{ ...ORDER, customerId: ADA }])
+      mockListDocumentsRaw.mockClear()
+      picker(component).vm.$emit('update:searchTerm', 'gra')
+      await wait(450)
+      // FUSelectMenu binds `search-term` from the node: it must hold what was typed, or the box empties after every key
+      expect(pickerProps(picker(component)).searchTerm).toBe('gra')
+      const search = mockListDocumentsRaw.mock.calls.find(call => (call[0] as { collectionName: string }).collectionName === 'people')![0] as Record<string, unknown>
+      expect(search).toMatchObject({ filter: '(name:*gra* OR title:*gra* OR label:*gra* OR email:*gra*)', filterCaseInsensitive: true, rowsPerPage: 20 })
+    })
+
+    it('saves a picked document as an ObjectId with a partial update', async () => {
+      const component = await openOrderEdit([{ ...ORDER, customerId: ADA }])
+      picker(component).vm.$emit('update:modelValue', 'f'.repeat(24))
       await wait()
-      expect((findInputByLabel(modal(), 'Customer Id').element as HTMLInputElement).value).toBe('c'.repeat(24))
+      await modal().find('button[type="submit"]').trigger('click')
+      await wait()
+      const { requestBody } = mockUpdatePartial.mock.calls[0]![0]
+      expect(requestBody.customerId).toEqual({ $oid: 'f'.repeat(24) })
+      expect(requestBody).not.toHaveProperty('tagIds')
+    })
+
+    it('an array reference is a multiple picker; an added id is written as an ObjectId too', async () => {
+      const component = await openOrderEdit([{ ...ORDER, customerId: ADA }])
+      const tags = picker(component, 1)
+      expect(pickerProps(tags).multiple).toBe(true)
+      expect(pickerProps(tags).modelValue).toEqual(['d'.repeat(24)])
+      tags.vm.$emit('update:modelValue', ['d'.repeat(24), 'e'.repeat(24)])
+      await wait()
+      await modal().find('button[type="submit"]').trigger('click')
+      await wait()
+      expect(mockUpdatePartial.mock.calls[0]![0].requestBody.tagIds).toEqual([{ $oid: 'd'.repeat(24) }, { $oid: 'e'.repeat(24) }])
+    })
+
+    it('without a read grant on the target: the id as text, with a note, checked to be 24 hex characters', async () => {
+      session.grants = [{ name: 'customers', read: true, write: true, administrate: false }, { name: 'tags', read: true, write: false, administrate: false }]
+      const component = await openOrderEdit([{ ...ORDER, customerId: ADA }])
+      // customerId (people: no grant) is a text input now; tagIds (tags: readable) keeps its picker
+      expect(component.findAllComponents(USelectMenu)).toHaveLength(1)
+      const input = findInputByLabel(modal(), 'Customer Id')
+      expect((input.element as HTMLInputElement).value).toBe('c'.repeat(24))
+      expect(modal().text()).toContain('you cannot search people here')
+      await input.setValue('not-an-id')
+      await input.trigger('blur')
+      await modal().find('button[type="submit"]').trigger('click')
+      await wait()
+      expect(modal().text()).toContain('An id has 24 characters')
+      expect(mockUpdatePartial).not.toHaveBeenCalled()
+    })
+
+    it('an insert writes the picked document as an ObjectId (the declaration types it, there is no original)', async () => {
+      const component = await mountExpanded([{ ...ORDER, customerId: ADA }])
+      serveTargets([{ ...ORDER, customerId: ADA }])
+      await component.find('[aria-label="Insert document"]').trigger('click')
+      await wait(400)
+      await findInputByLabel(modal(), 'Name').setValue('o9')
+      picker(component).vm.$emit('update:modelValue', 'f'.repeat(24))
+      await wait()
+      await modal().find('button[type="submit"]').trigger('click')
+      await wait()
+      expect(mockInsert.mock.calls[0]![0].requestBody.customerId).toEqual({ $oid: 'f'.repeat(24) })
+    })
+
+    it('keeps a reference the user cannot read: its id, marked not readable, and saves nothing for it', async () => {
+      // the target answers no document for the id (missing, or hidden by the owner behaviour)
+      const component = await openOrderEdit([{ ...ORDER, customerId: null }], [GRACE])
+      const select = picker(component)
+      expect(pickerProps(select).modelValue).toBe('c'.repeat(24))
+      expect(pickerProps(select).items).toEqual(expect.arrayContaining([{ value: 'c'.repeat(24), label: 'c'.repeat(24), description: 'not readable' }]))
+      await findInputByLabel(modal(), 'Name').setValue('o2')
+      await wait()
+      await modal().find('button[type="submit"]').trigger('click')
+      await wait()
+      expect(mockUpdatePartial.mock.calls[0]![0].requestBody).toEqual(expect.not.objectContaining({ customerId: expect.anything() }))
+    })
+
+    it('narrows the table to the rows with one reference, AND the filter on screen (server 2.6 ref filter)', async () => {
+      const component = await mountExpanded([{ ...ORDER, customerId: ADA }])
+      component.findComponent(MongocampQueryBar).vm.$emit('apply', { ...emptyQueryState(), lucene: 'status:open', expand: ['customerId'] })
+      await wait()
+      await component.find('[data-test="ref-only"]').trigger('click')
+      await wait()
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).toMatchObject({ filter: `(status:open AND customerId:${'c'.repeat(24)})`, after: '' })
+    })
+
+    it('the drawer of a referenced document offers the same, and opens it in its own collection', async () => {
+      const component = await mountExpanded([{ ...ORDER, customerId: ADA }])
+      await component.find('[data-test="ref-cell"]').trigger('click')
+      await wait()
+      expect(modal().find('[data-test="reference-open"]').attributes('href')).toBe(`/secured/admin/collections/people/data?filter=_id%3A${'c'.repeat(24)}`)
+      await modal().find('[data-test="reference-only"]').trigger('click')
+      await wait()
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).toMatchObject({ filter: `customerId:${'c'.repeat(24)}` })
+    })
+
+    it('the drawer of a row of the table has no reference actions', async () => {
+      const component = await mountOrders()
+      serveTyped(ORDER)
+      await component.find('[aria-label="View document"]').trigger('click')
+      await wait()
+      expect(modal().find('[data-test="reference-actions"]').exists()).toBe(false)
+    })
+
+    it('a row of a referenced collection links to the rows that point to it (referencedBy, server 2.6)', async () => {
+      declare({ systemFields: [], refs: [], referencedBy: [{ collection: 'orders', field: 'customerId', many: false }, { collection: 'secret', field: 'ownerId', many: false }] })
+      session.grants = [{ name: 'customers', read: true, write: true, administrate: false }, { name: 'orders', read: true, write: false, administrate: false }]
+      mockListDocumentsRaw.mockResolvedValue(mockRawResponse([ADA], '1'))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+      serveTyped(ADA)
+      await component.find('[aria-label="View document"]').trigger('click')
+      await wait()
+      const links = modal().find('[data-test="referenced-by"]').findAll('a')
+      // `secret` is not readable for this user: no link
+      expect(links.map(link => [link.text(), link.attributes('href')])).toEqual([
+        ['orders · customerId', `/secured/admin/collections/orders/data?filter=customerId%3A${'c'.repeat(24)}`],
+      ])
     })
 
     it('exports the page with references as ids again', async () => {

@@ -29,6 +29,10 @@ import { useMongocampBulkByFilter } from '../composables/useMongocampBulkByFilte
 import { useMongocampFieldTypes } from '../composables/useMongocampFieldTypes'
 import { useMongocampDeclaration } from '../composables/useMongocampDeclaration'
 import { useMongocampLimits } from '../composables/useMongocampLimits'
+import { useMongocampReferenceOptions } from '../composables/useMongocampReferenceOptions'
+import type { DeclaredRef } from '../utils/declaration'
+import type { ReferenceOption } from '../utils/references'
+import { useFormKitNodeById } from '@formkit/vue'
 import { useMongocampSoftDelete } from '../composables/useMongocampSoftDelete'
 import { declaredPartialBody, versionedReplaceBody, withoutServerOwnedChanges, withoutServerOwnedFields } from '../utils/declaredWrite'
 import { deletedMarkOf, isServerOwnedField } from '../utils/declaration'
@@ -48,7 +52,7 @@ import { applyChanges, rebaseChanges } from '../utils/versionConflict'
 import type { RebaseResult } from '../utils/versionConflict'
 import { cursorFor, emptyCursorMemory, rememberNext, stableSort } from '../utils/cursorPaging'
 import { effectiveRowsPerPage, sizesUnderCap } from '../utils/pagingHeaders'
-import { collapseRefs, refLabel, refState } from '../utils/references'
+import { collapseRefs, collectionDataLink, referencesTo, refFilter, refLabel, refState } from '../utils/references'
 import { sensitiveFieldsOf, withoutSensitiveFields } from '../utils/sensitiveFields'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
@@ -72,6 +76,10 @@ const props = withDefaults(defineProps<{
   pageSizes?: number[]
   // the size a collection opens with until its own size is remembered; one of `pageSizes`, else the second offered
   defaultPageSize?: number
+  // a Lucene filter the table opens with (e.g. from the page URL `?filter=`), shown as a removable chip; never remembered
+  initialFilter?: string
+  // with `initialFilter`: match the case of its wildcard terms
+  initialMatchCase?: boolean
 }>(), {
   hideRefresh: false,
   pageSizes: () => [10, 20, 50, 100],
@@ -108,7 +116,7 @@ const { createIndexForField } = useMongocampIndex()
 const { isManager } = useMongocampRoles()
 // Without a write grant the table is read-only: no insert, import, edit, delete or selection. UI-level only (the server
 // refuses a write without a grant anyway); it shows everything when the grants are unknown (utils/grantMatching.ts).
-const { canWrite, canAdminister, load: loadPermissions } = useMongocampPermissions()
+const { canRead, canWrite, canAdminister, load: loadPermissions } = useMongocampPermissions()
 watch(() => props.collectionName, name => loadPermissions(name), { immediate: true })
 // `mc_users`: the password hash and API key are never shown, and the collection is read-only here (users are managed on the
 // users page; an edit would send the hidden fields back as removed) — utils/sensitiveFields.ts
@@ -168,10 +176,11 @@ const originalRow = ref<Row | undefined>(undefined)
 const serverOwnedFields = computed(() => [...(declaration.value?.systemFields ?? []), ...(declaration.value?.protectedFields ?? [])])
 // A `readonly` override (nuxt-ui-formkit 1.6) disables the inferred input and never adds one for a path the form does not
 // have; `false` leaves the field out of an insert.
-const editOverrides = computed<Record<string, false | { readonly: true, help: string }> | undefined>(() => {
-  if (serverOwnedFields.value.length === 0) return undefined
+const editOverrides = computed<Record<string, false | Record<string, unknown>> | undefined>(() => {
   const readonly = { readonly: true as const, help: t('nuxtUiMongocamp.collectionData.serverOwnedHelp') }
-  return Object.fromEntries(serverOwnedFields.value.map(field => [field, editMode.value === 'insert' ? false : readonly]))
+  const owned = serverOwnedFields.value.map(field => [field, editMode.value === 'insert' ? false : readonly] as const)
+  const all = [...Object.entries(idOnlyOverrides.value), ...Object.entries(pickerOverrides.value), ...owned]
+  return all.length > 0 ? Object.fromEntries(all) : undefined
 })
 
 function omitId(row: Record<string, unknown>): Record<string, unknown> {
@@ -188,7 +197,8 @@ function getDocId(row: Row): string | undefined {
   return undefined
 }
 
-function openInsert() {
+async function openInsert() {
+  await loadPickerPermissions()
   editMode.value = 'insert'
   editDocId.value = undefined
   editError.value = ''
@@ -202,6 +212,7 @@ function openInsert() {
     editJson.value = '{}'
   }
   isEditModalOpen.value = true
+  if (editSamples.value.length > 0) void preparePickers()
 }
 
 // One document read with its real types: `extendedJson=canonical` (server 1.8.1) writes every value as the extended-JSON
@@ -222,7 +233,7 @@ async function openEdit(row: Row) {
   const projected = activeProjection.value.length > 0
   let source: Row
   try {
-    const typed = await loadTypedRow(row)
+    const [typed] = await Promise.all([loadTypedRow(row), loadPickerPermissions()])
     if (!typed) throw new Error('no id')
     source = typed
   }
@@ -247,6 +258,7 @@ async function openEdit(row: Row) {
     editJson.value = JSON.stringify(source, null, 2)
   }
   isEditModalOpen.value = true
+  if (editSamples.value.length > 0) void preparePickers()
 }
 
 function confirmDelete(row: Row) {
@@ -261,7 +273,7 @@ async function handleSave() {
   if (editSamples.value.length > 0) {
     // the v-model carries only the document (no FormKit `slots`, `null` groups as `null` — nuxt-ui-formkit 1.6); the
     // collection's field types type what has no typed original — an insert, or a field the edited document did not have
-    payload = wrapExtendedJson(editFormData.value, editMode.value === 'update' ? originalRow.value : undefined, fieldTypes.hints())
+    payload = wrapExtendedJson(editFormData.value, editMode.value === 'update' ? originalRow.value : undefined, { ...fieldTypes.hints(), ...refHints.value })
   }
   else {
     try {
@@ -606,27 +618,178 @@ const isDeletedRow = (row: Row) => softDeletes.value && deletedMarkOf(row, decla
 // Server 2.4: the declared references; the query bar turns `expand` on per field, the page read sends it (display only —
 // edits, bulk actions, counts and charts read the documents without it)
 const refFields = computed(() => (declaration.value?.refs ?? []).map(ref => ref.field))
+
+// ---- reference picker (plan 32, server 2.6): a declared ref field is a searchable select of the target's documents ----
+// The form value stays the id (hex); the save writes it back as `{ $oid }` (typed original, or the hints below). Options
+// are set on the FormKit node (`useFormKitNodeById`): a schema inside FUDataEdit cannot read outside state, and changing
+// the overrides would rebuild the form and drop the focus.
+const referenceOptions = useMongocampReferenceOptions()
+const pickerRefs = computed<DeclaredRef[]>(() => (declaration.value?.refs ?? []).filter(ref => referenceOptions.canPick(ref)))
+const pickerId = (field: string) => `mongocamp-ref-${props.collectionName}-${field}`.replace(/[^\w-]/g, '_')
+// every option seen per field, so the chosen documents keep their names when a new search comes back
+const pickerKnown = new Map<string, Map<string, ReferenceOption>>()
+const pickerTimers = new Map<string, ReturnType<typeof setTimeout>>()
+const pickerSearches = new Map<string, AbortController>()
+
+// a reference the user may not search (no read grant on the target, another database): the id as text, checked to be one
+const idOnlyOverrides = computed<Record<string, Record<string, unknown>>>(() => Object.fromEntries((declaration.value?.refs ?? [])
+  .filter(ref => !ref.many && !pickerRefs.value.includes(ref))
+  .map(ref => [ref.field, {
+    'validation': 'matches:/^[0-9a-fA-F]{24}$/',
+    'validation-messages': { matches: t('nuxtUiMongocamp.collectionData.pickerIdInvalid') },
+    'help': t('nuxtUiMongocamp.collectionData.pickerNoGrant', { collection: ref.collection }),
+  }])))
+
+const pickerOverrides = computed<Record<string, Record<string, unknown>>>(() => Object.fromEntries(pickerRefs.value.map(ref => [ref.field, {
+  '$formkit': 'nuxtUISelectMenu',
+  'id': pickerId(ref.field),
+  'options': [],
+  'valueKey': 'value',
+  'labelKey': 'label',
+  'descriptionKey': 'description',
+  'ignoreFilter': true,
+  'multiple': ref.many,
+  'placeholder': t('nuxtUiMongocamp.collectionData.pickerPlaceholder', { collection: ref.collection }),
+  'searchInput': { placeholder: t('nuxtUiMongocamp.collectionData.pickerSearch') },
+  'class': 'w-full',
+  'onUpdate:searchTerm': (term: string) => onPickerSearch(ref, term),
+}])))
+
+// an id with no other type yet (an insert, a new array element) is written as an ObjectId
+const refHints = computed(() => Object.fromEntries((declaration.value?.refs ?? []).map(ref => [ref.many ? `${ref.field}[]` : ref.field, 'objectId' as const])))
+
+function pickedIds(field: string): string[] {
+  const value = editFormData.value[field]
+  return (Array.isArray(value) ? value : [value]).filter((id): id is string => typeof id === 'string' && id !== '')
+}
+
+function showPickerOptions(ref: DeclaredRef, found: ReferenceOption[], loading = false) {
+  const known = pickerKnown.get(ref.field) ?? new Map<string, ReferenceOption>()
+  for (const option of found) known.set(option.value, option)
+  pickerKnown.set(ref.field, known)
+  const chosen = pickedIds(ref.field).map(id => known.get(id) ?? { value: id, label: id })
+  const options = [...new Map([...chosen, ...found].map(option => [option.value, option])).values()]
+  useFormKitNodeById(pickerId(ref.field), (node) => {
+    node.props.options = options
+    node.props.loading = loading
+  })
+}
+
+async function runPickerSearch(ref: DeclaredRef, term: string) {
+  pickerSearches.get(ref.field)?.abort()
+  const controller = new AbortController()
+  pickerSearches.set(ref.field, controller)
+  showPickerOptions(ref, [], true)
+  try {
+    const found = await referenceOptions.search(ref, term, { signal: controller.signal })
+    if (!controller.signal.aborted) showPickerOptions(ref, found)
+  }
+  catch {
+    // a failed or aborted search keeps the chosen documents; typing again searches again
+    if (!controller.signal.aborted) showPickerOptions(ref, [])
+  }
+}
+
+function onPickerSearch(ref: DeclaredRef, term: string) {
+  // nuxt-ui-formkit 1.6's FUSelectMenu always binds `search-term` from the node: unless the node holds what was typed, the
+  // search box is reset after every key (checked in the browser 2026-12-01) — so the typed term goes back into the node
+  useFormKitNodeById(pickerId(ref.field), (node) => {
+    node.props.searchTerm = term
+  })
+  clearTimeout(pickerTimers.get(ref.field))
+  pickerTimers.set(ref.field, setTimeout(() => void runPickerSearch(ref, term), 300))
+}
+
+// before the form is built: whether the user may read each target — a change afterwards would rebuild the form
+async function loadPickerPermissions() {
+  await Promise.all((declaration.value?.refs ?? []).map(ref => referenceOptions.loadPermission(ref)))
+}
+
+// on opening the form: the names of the ids the document holds, and a first page of choices
+async function preparePickers() {
+  pickerKnown.clear()
+  for (const ref of pickerRefs.value) {
+    const ids = pickedIds(ref.field)
+    const labels = await referenceOptions.label(ref, ids)
+    const known = new Map<string, ReferenceOption>()
+    for (const id of ids) {
+      const option = labels.get(id.toLowerCase())
+      known.set(id, option ? { ...option, value: id } : { value: id, label: id, ...(option === null ? { description: t('nuxtUiMongocamp.collectionData.refUnreadable') } : {}) })
+    }
+    pickerKnown.set(ref.field, known)
+    void runPickerSearch(ref, '')
+  }
+}
 // the references expanded in the rows on screen (what the last page read sent)
 const expandedFields = ref<string[]>([])
 const REF_CELL_ITEMS = 3
+
+// the referenced document the view drawer shows (plan 32: its lookup actions), `null` for a row of this table
+const viewReference = ref<{ field: string, id: string, collection: string } | null>(null)
 
 function openReferenced(field: string, document: Record<string, unknown>) {
   const target = declaration.value?.refs.find(ref => ref.field === field)?.collection ?? field
   viewTitle.value = t('nuxtUiMongocamp.collectionData.referencedTitle', { collection: target })
   viewDoc.value = document as Row
+  const id = idOf(document._id)
+  viewReference.value = id && isObjectIdHex(id) ? { field, id, collection: target } : null
   viewOpen.value = true
 }
+
+// "only rows with this customer": the declared ref filter (server 2.6) AND what the table shows now
+function filterByReference(field: string, id: string) {
+  const narrowed = and(query.value.lucene, refFilter(field, [id]))
+  query.value = { ...query.value, filterGroup: emptyGroup(), lucene: narrowed }
+  pagination.value.pageIndex = 1
+  viewOpen.value = false
+  void fetchDocuments()
+}
+
+// plan 32 "referenced by" (server 2.6): the declared references of other collections that point to this one — the drawer of a
+// row links to their data pages filtered to this row (`<collection>:<field> = this id`); not for a collection the user cannot read
+const viewRowId = ref<string | undefined>(undefined)
+const referencingLinks = computed(() => {
+  const id = viewRowId.value
+  if (!id || !isObjectIdHex(id) || viewReference.value) return []
+  const database = declaration.value?.database
+  return referencesTo(declaration.value)
+    .filter(ref => (!ref.database || ref.database === database) && canRead(ref.collection))
+    .flatMap((ref) => {
+      const to = collectionDataLink(props.infoPath ?? paths.collections, ref.collection, refFilter(ref.field, [id]))
+      return to ? [{ key: `${ref.collection}:${ref.field}`, label: `${ref.collection} · ${ref.field}`, to }] : []
+    })
+})
+
+// the referenced document on its own collection's data page (its `_id`)
+const referencedLink = computed(() => viewReference.value
+  ? collectionDataLink(props.infoPath ?? paths.collections, viewReference.value.collection, `_id:${viewReference.value.id}`)
+  : undefined)
 
 // An expanded reference shows the referenced document's name, opening it in the view drawer (no request: it is in the
 // row); an array shows the first few; `null` is a reference that is missing or not readable for this user.
 function referenceCell(field: string, value: unknown): ReturnType<typeof h> | undefined {
-  const button = (document: Record<string, unknown>) => h(UButton, {
-    'label': refLabel(document),
-    ...ui.value.compactButton,
-    'class': 'max-w-48 truncate',
-    'data-test': 'ref-cell',
-    'onClick': () => openReferenced(field, document),
-  })
+  const button = (document: Record<string, unknown>) => {
+    const id = idOf(document._id)
+    const open = h(UButton, {
+      'label': refLabel(document),
+      ...ui.value.compactButton,
+      'class': 'max-w-48 truncate',
+      'data-test': 'ref-cell',
+      'onClick': () => openReferenced(field, document),
+    })
+    if (!id || !isObjectIdHex(id)) return open
+    // narrow the table to the rows with this reference
+    const only = h(UButton, {
+      ...ui.value.iconButton,
+      'size': 'xs',
+      'icon': 'i-lucide-list-filter',
+      'aria-label': t('nuxtUiMongocamp.collectionData.onlyThisReference', { name: refLabel(document) }),
+      'title': t('nuxtUiMongocamp.collectionData.onlyThisReference', { name: refLabel(document) }),
+      'data-test': 'ref-only',
+      'onClick': () => filterByReference(field, id),
+    })
+    return h('span', { class: 'inline-flex items-center' }, [open, only])
+  }
   if (refState(value) === 'unreadable') {
     return h('span', { 'class': 'text-xs text-dimmed', 'title': t('nuxtUiMongocamp.collectionData.refUnreadableHint'), 'data-test': 'ref-unreadable' }, t('nuxtUiMongocamp.collectionData.refUnreadable'))
   }
@@ -747,6 +910,9 @@ watch(viewWithReferences, (on) => {
 
 function openView(row: Row) {
   viewTitle.value = ''
+  viewReference.value = null
+  viewRowId.value = getDocId(row)
+  for (const ref of referencesTo(declaration.value)) void loadPermissions(ref.collection)
   viewRow = row
   viewWithReferences.value = false
   viewDoc.value = row
@@ -1052,7 +1218,8 @@ async function handleBulkDelete() {
 // scalar fields of the loaded rows a bulk edit can write; `_id` and the metaData object are never offered
 const editableFields = computed<{ key: string, type: ImportColumnType, bson?: BsonType, mixed?: boolean }[]>(() =>
   filterFields.value
-    .filter(f => f.key !== 'metaData' && isEditableField(f.key) && !isServerOwnedField(declaration.value, f.key))
+    // a declared reference is not offered either: one id for many documents is rarely meant (plan 32)
+    .filter(f => f.key !== 'metaData' && isEditableField(f.key) && !isServerOwnedField(declaration.value, f.key) && !refFields.value.includes(f.key))
     .flatMap((f) => {
       if (f.type === 'objectId') return []
       // the field's real BSON type, when the server's field analysis is there: an int stays an int
@@ -1321,6 +1488,11 @@ async function onImported() {
   emit('changed')
 }
 
+// the filter a page hands in (plan 32): a raw Lucene string without a builder group — the query bar shows it as one chip
+function initialFilterState(): Pick<QueryState, 'lucene' | 'matchCase'> {
+  return { lucene: props.initialFilter?.trim() ?? '', matchCase: props.initialMatchCase === true }
+}
+
 async function init() {
   distinctCache = new Map()
   isInitializing.value = true
@@ -1337,7 +1509,7 @@ async function init() {
   void declarationState.load()
   void loadLimits()
   showDeleted.value = false
-  query.value = { ...emptyQueryState(), sort: sorting.value.map(e => (e.desc ? `-${e.id}` : e.id)) }
+  query.value = { ...emptyQueryState(), ...initialFilterState(), sort: sorting.value.map(e => (e.desc ? `-${e.id}` : e.id)) }
   queryBar.value?.closePanel()
   columnVisibility.value = Object.fromEntries(
     (Array.isArray(persisted.value.hidden) ? persisted.value.hidden : []).filter(k => typeof k === 'string').map(k => [k, false]),
@@ -1360,6 +1532,13 @@ watch(columnVisibility, (visibility) => {
 }, { deep: true })
 
 watch(() => props.collectionName, init, { immediate: true })
+// a new filter from the page (a lookup link to the same collection): replaces the filter, keeps sort and fields
+watch(() => [props.initialFilter, props.initialMatchCase] as const, () => {
+  if (isInitializing.value) return
+  query.value = { ...query.value, filterGroup: emptyGroup(), ...initialFilterState() }
+  pagination.value.pageIndex = 1
+  void fetchDocuments()
+})
 // "Show deleted" changes the list: back to its first page
 watch(showDeleted, () => {
   if (isInitializing.value) return
@@ -1701,6 +1880,42 @@ defineExpose({ refresh: init })
           :size="ui.controlSize"
           data-test="view-references"
         />
+        <div
+          v-if="viewReference"
+          class="mb-3 flex flex-wrap gap-2"
+          data-test="reference-actions"
+        >
+          <UButton
+            v-bind="ui.secondaryAction"
+            icon="i-lucide-list-filter"
+            :label="t('nuxtUiMongocamp.collectionData.onlyThisReferenceShort', { collection: collectionName })"
+            data-test="reference-only"
+            @click="filterByReference(viewReference.field, viewReference.id)"
+          />
+          <UButton
+            v-if="referencedLink"
+            v-bind="ui.secondaryAction"
+            icon="i-lucide-external-link"
+            :to="referencedLink"
+            :label="t('nuxtUiMongocamp.collectionData.openInCollection', { collection: viewReference.collection })"
+            data-test="reference-open"
+          />
+        </div>
+        <div
+          v-if="referencingLinks.length > 0"
+          class="mb-3 flex flex-wrap items-center gap-2"
+          data-test="referenced-by"
+        >
+          <span class="text-sm text-muted">{{ t('nuxtUiMongocamp.collectionData.referencedBy') }}</span>
+          <UButton
+            v-for="link in referencingLinks"
+            :key="link.key"
+            v-bind="ui.secondaryAction"
+            icon="i-lucide-arrow-up-right"
+            :to="link.to"
+            :label="link.label"
+          />
+        </div>
         <MongocampDocumentView :document="viewDoc" />
       </template>
     </USlideover>

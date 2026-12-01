@@ -555,6 +555,23 @@ defineExpose({ refresh: fetchInfo })
         </span>
       </div>
       <div
+        v-if="declaration.referencedBy.length > 0"
+        class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+        data-test="declaration-referenced-by"
+      >
+        <span class="text-muted">{{ t('nuxtUiMongocamp.collectionInfos.declaration.referencedBy') }}</span>
+        <span
+          v-for="reference in declaration.referencedBy"
+          :key="`${reference.collection}:${reference.field}`"
+          class="font-mono"
+        >
+          <ULink
+            :to="`${paths.collections}/${encodeURIComponent(reference.collection)}`"
+            class="text-primary"
+          >{{ reference.collection }}</ULink>.{{ reference.field }}
+        </span>
+      </div>
+      <div
         v-for="group in [
           { key: 'systemFields', fields: declaration.systemFields },
           { key: 'protectedFields', fields: declaration.protectedFields },

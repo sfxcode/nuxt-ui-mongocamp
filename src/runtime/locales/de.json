@@ -235,7 +235,8 @@
         "systemFields": "Vom Server geschrieben:",
         "protectedFields": "Geschützt:",
         "indexes": "Indizes:",
-        "refs": "Verweise:"
+        "refs": "Verweise:",
+        "referencedBy": "Verwiesen von:"
       }
     },
     "collectionData": {
@@ -308,6 +309,14 @@
       "exportCsvSafe": "Seite als CSV für Tabellenkalkulationen exportieren",
       "referencedTitle": "Verwiesenes Dokument in {collection}",
       "refUnreadable": "nicht lesbar",
+      "pickerPlaceholder": "Aus {collection} wählen",
+      "pickerSearch": "Nach Name oder ID suchen",
+      "pickerNoGrant": "Die ID eines Dokuments in {collection} — {collection} können Sie hier nicht durchsuchen.",
+      "pickerIdInvalid": "Eine ID hat 24 Zeichen 0–9 und a–f.",
+      "onlyThisReference": "Nur Zeilen mit {name}",
+      "onlyThisReferenceShort": "Nur Zeilen von {collection} mit diesem",
+      "openInCollection": "In {collection} öffnen",
+      "referencedBy": "Verwiesen von",
       "refUnreadableHint": "Das verwiesene Dokument fehlt, oder Sie dürfen es nicht lesen.",
       "showReferences": "Verweise zeigen"
     },

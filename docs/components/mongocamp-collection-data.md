@@ -24,6 +24,8 @@ Paginated, filterable, sortable document table for a collection, with insert/edi
 | `stickyId` | `boolean` | Keep the first data column (usually `_id`) fixed at the left edge while the table scrolls sideways. Default `false`. |
 | `pageSizes` | `number[]` | Page sizes offered in the size select. Default `[10, 20, 50, 100]`; non-positive or fractional entries and duplicates are dropped (an empty result falls back to the default). |
 | `defaultPageSize` | `number` | Size a collection opens with until a size is remembered for it. Default `20`; if it is not one of `pageSizes`, the second offered size is used. A remembered size counts only while it is still offered. |
+| `initialFilter` | `string` | A Lucene filter the table opens with — see [initial filter](#initial-filter). |
+| `initialMatchCase` | `boolean` | With `initialFilter`: match the case of its wildcard terms. |
 
 ## In a page with its own header
 
@@ -210,9 +212,22 @@ the declaration once ([`useMongocampDeclaration`](/composables/use-mongocamp-dec
 - **refs** (2.4): a **References** menu in the query bar expands references on the page read (at most 5; `QueryState.expand`,
   saved with a query). Cells show the referenced document by name and open it in the view drawer; *not readable* for one
   the user may not see. Edits, bulk actions and the page export use ids; the view has **Show references**, export-all can
-  expand JSON/NDJSON. See [Declared collections](/guide/declared-collections#references).
+  expand JSON/NDJSON. Server 2.6: the edit form **picks** a reference by name (a search over the target), the filter
+  button next to a reference narrows the table to its rows, and a row of a referenced collection links to the rows that
+  point to it (**Referenced by**). See [Declared collections](/guide/declared-collections#references).
 
 An undeclared collection behaves exactly as before.
+
+## Initial filter
+
+`initialFilter` (Lucene) opens the table already filtered — for a page that reads it from its URL, like the playground's
+data page (`?filter=…&matchCase=true`), which the module's lookup links open. The query bar shows it as one removable
+chip; sort, fields and page size stay as remembered, and the filter itself is never remembered. A new value replaces the
+filter on screen and starts at page 1. A filter the server refuses shows **Clear filters** like any other.
+
+```vue
+<MongocampCollectionData :collection-name="name" :initial-filter="route.query.filter" />
+```
 
 ## Irregular documents in the edit form
 

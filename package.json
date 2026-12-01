@@ -64,6 +64,7 @@
   },
   "dependencies": {
     "@formkit/nuxt": "^2.10.0",
+    "@formkit/vue": "^2.10.0",
     "@internationalized/date": "^3.12.4",
     "@nuxt/ui": "^4.13.1",
     "@nuxtjs/i18n": "^10.7.0",

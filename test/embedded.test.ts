@@ -2,6 +2,7 @@ import { connect } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
 import { setup, $fetch, fetch } from '@nuxt/test-utils/e2e'
+import { idsFilter, pickerQuery, refFilter } from '../src/runtime/utils/references'
 
 const host = process.env.CONNECTION_HOST ?? 'localhost'
 const port = Number(process.env.CONNECTION_PORT ?? 27017)
@@ -504,8 +505,8 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
       await insert('e2e_orders', { name: 'a2', number: 2, customerId: { $oid: ada } })
       await insert('e2e_orders', { name: 'b1', number: 3, customerId: { $oid: bob }, status: ada })
 
-      expect(await count(`customerId:${ada}`)).toBe(2)
-      expect(await count(`customerId:(${ada} OR ${bob})`)).toBe(3)
+      expect(await count(refFilter('customerId', [ada]))).toBe(2)
+      expect(await count(refFilter('customerId', [ada, bob]))).toBe(3)
       expect(await count(`-customerId:${ada}`)).toBe(1)
       expect(await count(`tagIds:${red}`)).toBe(1)
       // a field that is no declared ref matches the text only (b1 stores Ada's id as text in `status`)
@@ -517,6 +518,34 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
       expect(JSON.parse(ndjson.trim().split('\n').at(-1)!)).toEqual({ $end: true, count: 1 })
       const updated = await (await send(`${coll('e2e_orders')}/documents/many/update?filter=${encodeURIComponent(`customerId:${ada}`)}`, 'PATCH', { document: { $set: { status: 'open' } } })).json() as { modifiedCount: number }
       expect(updated.modifiedCount).toBe(2)
+    })
+
+    // plan 32: what the reference picker asks the target collection
+    it('picker: searches the target by label fields and id prefix, labels several ids at once, needs the read grant', async () => {
+      const search = async (body: unknown, query = '', headers = auth()) => fetch(`${coll('e2e_customers')}/documents/search?rowsPerPage=20${query}`, {
+        method: 'POST',
+        headers: { ...headers, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const projection = ['_id', 'name', 'title', 'label', 'email']
+      // the filters exactly as utils/references.ts builds them
+      const byName = await (await search({ filter: pickerQuery('AD'), projection }, '&filterCaseInsensitive=true')).json() as Array<Record<string, unknown>>
+      expect(byName).toEqual([{ _id: { $oid: ada }, name: 'Ada' }])
+      const byId = await (await search({ filter: `_id:${ada}*`, projection })).json() as Array<Record<string, unknown>>
+      expect(byId.map(row => row.name)).toEqual(['Ada'])
+      const labelled = await (await search({ filter: idsFilter([ada, bob]), projection, sort: ['name'] })).json() as Array<Record<string, unknown>>
+      expect(labelled.map(row => row.name)).toEqual(['Ada', 'Bob'])
+
+      await $fetch(`${base}/admin/roles`, { method: 'PUT', headers: auth(), body: { name: 'e2e-picker-role', isAdmin: false, collectionGrants: [{ name: 'e2e_orders', read: true, write: true, administrate: false, grantType: 'COLLECTION' }] } })
+      try {
+        await $fetch(`${base}/admin/users`, { method: 'PUT', headers: auth(), body: { userId: 'e2e-picker', password: 'e2e-picker-password', roles: ['e2e-picker-role'] } })
+        const login = await $fetch<{ authToken: string }>(`${base}/auth/login`, { method: 'POST', body: { userId: 'e2e-picker', password: 'e2e-picker-password' } })
+        expect((await search({ filter: 'name:*a*', projection }, '', { authorization: `Bearer ${login.authToken}` })).status).toBe(403)
+      }
+      finally {
+        await send(`${base}/admin/users/e2e-picker`, 'DELETE')
+        await send(`${base}/admin/roles/e2e-picker-role`, 'DELETE')
+      }
     })
 
     it('answers referencedBy on the targets and the origin of every declared index', async () => {

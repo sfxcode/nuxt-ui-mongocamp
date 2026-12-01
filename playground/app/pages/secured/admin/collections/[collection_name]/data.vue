@@ -1,6 +1,9 @@
 <script setup>
 const route = useRoute()
 const collectionName = route.params.collection_name
+// a lookup link ("orders of this customer") opens the table filtered: `?filter=<lucene>` (and `?matchCase=true`)
+const filter = computed(() => (typeof route.query.filter === 'string' && route.query.filter !== '' ? route.query.filter : undefined))
+const matchCase = computed(() => route.query.matchCase === 'true')
 
 definePageMeta({ layout: 'collection' })
 </script>
@@ -10,6 +13,8 @@ definePageMeta({ layout: 'collection' })
     <CollectionTabs :collection-name="collectionName" />
     <MongocampCollectionData
       :collection-name="collectionName"
+      :initial-filter="filter"
+      :initial-match-case="matchCase"
       aggregate-path="/secured/admin/collections"
     />
   </div>
