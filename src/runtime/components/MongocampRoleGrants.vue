@@ -384,7 +384,10 @@ defineExpose({ refresh: fetchRole })
       :loading="loading"
     >
       <template #empty>
-        <MongocampEmptyState :title="t('nuxtUiMongocamp.empty.grants')" />
+        <MongocampEmptyState
+          v-if="!loadError"
+          :title="t('nuxtUiMongocamp.empty.grants')"
+        />
       </template>
     </UTable>
 

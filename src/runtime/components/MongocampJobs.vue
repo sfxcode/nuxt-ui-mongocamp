@@ -410,7 +410,10 @@ defineExpose({ refresh: fetchJobs })
       :loading="loading"
     >
       <template #empty>
-        <MongocampEmptyState :title="t('nuxtUiMongocamp.empty.jobs')" />
+        <MongocampEmptyState
+          v-if="!loadError"
+          :title="t('nuxtUiMongocamp.empty.jobs')"
+        />
       </template>
     </UTable>
     <div

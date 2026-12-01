@@ -122,6 +122,7 @@ describe('MongocampRoles', () => {
 
     expect(component.text()).toContain('Failed to load data')
     expect(component.text()).not.toContain('The request failed')
+    expect(component.text()).not.toContain('No roles found')
 
     await component.findAll('button').find(b => b.text() === 'Retry')?.trigger('click')
     await flushPromises()

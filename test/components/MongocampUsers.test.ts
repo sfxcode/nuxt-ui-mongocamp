@@ -660,4 +660,12 @@ describe('user details drawer', () => {
 
     expect(row).toEqual(bob)
   })
+
+  it('a failed load shows the error alone, without "No users found"', async () => {
+    mockListUsers.mockRejectedValueOnce(Object.assign(new Error('The request failed'), { name: 'FetchError' }))
+    const component = await mountSuspended(withUApp(MongocampUsers), { route: '/' })
+    await flushPromises()
+    expect(component.find('[data-mongocamp-part="error"]').exists()).toBe(true)
+    expect(component.text()).not.toContain('No users found')
+  })
 })

@@ -167,4 +167,12 @@ describe('MongocampJobs', () => {
       expect(component.text()).toContain('CleanUp')
     })
   })
+
+  it('a failed load shows the error alone, without "No jobs found"', async () => {
+    mockListJobs.mockRejectedValueOnce(Object.assign(new Error('The request failed'), { name: 'FetchError' }))
+    const component = await mountSuspended(withUApp(MongocampJobs), { route: '/' })
+    await flushPromises()
+    expect(component.find('[data-mongocamp-part="error"]').exists()).toBe(true)
+    expect(component.text()).not.toContain('No jobs found')
+  })
 })

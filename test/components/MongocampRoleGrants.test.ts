@@ -106,6 +106,7 @@ describe('MongocampRoleGrants', () => {
     })
     await flushPromises()
     expect(component.text()).toContain('Failed to load data')
+    expect(component.text()).not.toContain('No grants yet')
 
     await component.findAll('button').find(b => b.text() === 'Retry')?.trigger('click')
     await flushPromises()

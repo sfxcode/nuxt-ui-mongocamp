@@ -524,7 +524,10 @@ defineExpose({ refresh: fetchUsers })
       :loading="loading"
     >
       <template #empty>
-        <MongocampEmptyState :title="t('nuxtUiMongocamp.empty.users')" />
+        <MongocampEmptyState
+          v-if="!loadError"
+          :title="t('nuxtUiMongocamp.empty.users')"
+        />
       </template>
     </UTable>
     <div
