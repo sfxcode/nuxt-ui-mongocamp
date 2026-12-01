@@ -1,15 +1,18 @@
 <script setup lang="ts">
 const { isLoggedIn } = useMongocampAuth()
+// proxy mode has no login: the server's api key decides, so the shell shows without a session
+const isProxyMode = useMongocampProxyMode()
+const hasShell = computed(() => isLoggedIn.value || isProxyMode)
 const items = useNavItems()
 const breadcrumbs = useMongocampBreadcrumbs()
 </script>
 
 <template>
   <div class="flex min-h-full">
-    <MongocampCommandPalette v-if="isLoggedIn" />
+    <MongocampCommandPalette v-if="hasShell" />
     <!-- below lg the nav lives in the header's mobile menu (AppHeader) instead -->
     <nav
-      v-if="isLoggedIn"
+      v-if="hasShell"
       class="sticky top-16 hidden h-[calc(100vh-4rem)] w-52 shrink-0 border-r border-(--ui-border) p-3 lg:block"
     >
       <UNavigationMenu
@@ -22,7 +25,7 @@ const breadcrumbs = useMongocampBreadcrumbs()
     <div class="flex-1 min-w-0">
       <UContainer>
         <UBreadcrumb
-          v-if="isLoggedIn"
+          v-if="hasShell"
           :items="breadcrumbs"
           class="pt-3"
         />

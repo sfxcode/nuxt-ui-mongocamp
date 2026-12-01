@@ -1,7 +1,8 @@
 <script setup>
 const { isLoggedIn } = useMongocampAuth()
 
-if (isLoggedIn.value) {
+// signed in, or proxy mode (no login at all): straight to the app
+if (isLoggedIn.value || useMongocampProxyMode()) {
   await navigateTo('/secured')
 }
 </script>

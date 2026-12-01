@@ -1,5 +1,8 @@
 <script setup lang="ts">
 const { isLoggedIn } = useMongocampAuth()
+// proxy mode has no login: the server's api key decides, so the shell shows without a session
+const isProxyMode = useMongocampProxyMode()
+const hasShell = computed(() => isLoggedIn.value || isProxyMode)
 const items = useNavItems()
 const { locale, setLocale } = useI18n()
 </script>
@@ -28,7 +31,7 @@ const { locale, setLocale } = useI18n()
 
     <template #body>
       <UNavigationMenu
-        v-if="isLoggedIn"
+        v-if="hasShell"
         orientation="vertical"
         :items="items"
         class="-mx-2.5"

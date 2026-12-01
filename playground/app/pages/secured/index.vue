@@ -1,12 +1,14 @@
 <script setup>
 const toast = useToast()
-const { isAdmin, isManager } = useMongocampRoles()
+const { isAdmin: isAdminUser, isManager, isProxyMode } = useMongocampRoles()
+// proxy mode has no profile: the api key decides, the playground shows the admin view (the server still checks)
+const isAdmin = computed(() => isProxyMode || isAdminUser.value)
 const state = useMongocampStorage()
 const dashboard = ref(null)
 
 const profile = computed(() => state.value?.profile)
 
-const roleLabel = computed(() => isAdmin.value ? 'Administrator' : isManager.value ? 'Manager' : 'Standard user')
+const roleLabel = computed(() => isProxyMode ? 'Server proxy mode' : isAdmin.value ? 'Administrator' : isManager.value ? 'Manager' : 'Standard user')
 
 const adminLinks = [
   { label: 'Overview', description: 'Storage, biggest collections, jobs', icon: 'i-lucide-gauge', to: '/secured/admin/overview' },
@@ -118,6 +120,7 @@ async function resetTestData() {
       <div class="flex flex-wrap items-center gap-2">
         <MongocampVersion />
         <UButton
+          v-if="!isProxyMode"
           label="Account"
           icon="i-lucide-user"
           to="/secured/account"

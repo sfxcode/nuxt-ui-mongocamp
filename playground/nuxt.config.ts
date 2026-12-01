@@ -52,7 +52,8 @@ export default defineNuxtConfig({
     refreshToken: true,
   },
   nuxtUiMongocamp: {
-    useGlobalAuthMiddleware: true,
+    // Proxy mode has no login, so the route guards could never unlock (docs/guide/server-proxy-auth.md) — off there
+    useGlobalAuthMiddleware: process.env.MONGOCAMP_USE_SERVER_PROXY !== 'true',
     notAllowedPath: '/',
     managerRoles: ['manager'],
     securedRouteParts: ['/secured/**'],
@@ -66,7 +67,7 @@ export default defineNuxtConfig({
     },
     // Session guard plus offline mode: an expired token is cleared only while the server can be reached
     // (docs/guide/session-handling.md#offline-apps)
-    sessionGuard: true,
+    sessionGuard: process.env.MONGOCAMP_USE_SERVER_PROXY !== 'true',
     offline: true,
     // Opt-in demo of server proxy auth mode — see docs/guide/server-proxy-auth.md and
     // server/plugins/mongocamp-proxy-guard.ts. Off by default so the playground's normal
