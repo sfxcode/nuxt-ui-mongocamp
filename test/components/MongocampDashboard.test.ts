@@ -3,7 +3,8 @@ import { defineComponent, h } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { UApp } from '#components'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { useRuntimeConfig } from '#imports'
+import { updateAppConfig, useAppConfig, useRuntimeConfig } from '#imports'
+import { DEFAULT_UI } from '../../src/runtime/utils/uiTheme'
 import MongocampDashboard from '../../src/runtime/components/MongocampDashboard.vue'
 
 // these components are for administrators: the gate (useMongocampAdminGate) lets an admin profile through
@@ -39,6 +40,21 @@ beforeEach(() => {
 })
 
 describe('MongocampDashboard', () => {
+  it('spaces its sections with the layout.sectionGap role (default gap-8), restyled from the app config', async () => {
+    const component = await mountSuspended(withUApp(MongocampDashboard), { route: '/' })
+    const root = () => component.find('.mongocamp-dashboard')
+    expect(root().classes()).toContain('gap-8')
+    try {
+      updateAppConfig({ nuxtUiMongocamp: { ui: { layout: { sectionGap: 'gap-4' } } } })
+      await flushPromises()
+      expect(root().classes()).toContain('gap-4')
+      expect(root().classes()).not.toContain('gap-8')
+    }
+    finally {
+      (useAppConfig() as { nuxtUiMongocamp?: unknown }).nuxtUiMongocamp = { ui: structuredClone(DEFAULT_UI) }
+    }
+  })
+
   it('hideRefresh removes the reload button; refresh() stays exposed', async () => {
     const exposed: { current: { refresh?: () => unknown } | null } = { current: null }
     const component = await mountSuspended(defineComponent({

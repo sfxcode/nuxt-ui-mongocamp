@@ -43,7 +43,15 @@ describe('resolveUi', () => {
 
 describe('uiClassNames', () => {
   it('lists the classes of the dialog roles once each, for the UnoCSS safelist', () => {
-    expect(uiClassNames(DEFAULT_UI)).toEqual(['sm:max-w-xl', 'sm:max-w-3xl', 'sm:max-w-5xl', 'justify-end'])
-    expect(uiClassNames({ ...DEFAULT_UI, modal: { md: 'a  b', lg: 'b', xl: 'c', footer: '' } })).toEqual(['a', 'b', 'c'])
+    expect(uiClassNames(DEFAULT_UI)).toEqual(['sm:max-w-xl', 'sm:max-w-3xl', 'sm:max-w-5xl', 'justify-end', 'gap-8'])
+    expect(uiClassNames({ ...DEFAULT_UI, modal: { md: 'a  b', lg: 'b', xl: 'c', footer: '' }, layout: { sectionGap: 'c d' } })).toEqual(['a', 'b', 'c', 'd'])
+  })
+})
+
+describe('layout role', () => {
+  it('defaults to the gap the dashboard always had, and takes an app value', () => {
+    expect(DEFAULT_UI.layout).toEqual({ sectionGap: 'gap-8' })
+    expect(resolveUi({ layout: { sectionGap: ' gap-4 ' } }).layout).toEqual({ sectionGap: 'gap-4' })
+    expect(resolveUi({ layout: { sectionGap: '' } }).layout).toEqual({ sectionGap: 'gap-8' })
   })
 })

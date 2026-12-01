@@ -40,6 +40,8 @@ export interface MongocampUiTheme {
   badge: { variant?: BadgeProps['variant'] }
   /** Widths of dialogs and drawers (`content` classes) and the footer layout. */
   modal: { md: string, lg: string, xl: string, footer: string }
+  /** Space between the sections of a page-sized component (`MongocampDashboard`'s cards, slot and links). */
+  layout: { sectionGap: string }
 }
 
 export type MongocampUiThemeInput = {
@@ -60,15 +62,16 @@ export const DEFAULT_UI: MongocampUiTheme = {
   alertAction: { variant: 'subtle' },
   badge: { variant: 'subtle' },
   modal: { md: 'sm:max-w-xl', lg: 'sm:max-w-3xl', xl: 'sm:max-w-5xl', footer: 'justify-end' },
+  layout: { sectionGap: 'gap-8' },
 }
 
 /**
- * The CSS classes the theme roles hold (the dialog widths and footer). UnoCSS scans `.vue` files and `app.config.ts`, never
+ * The CSS classes the theme roles hold (the dialog widths and footer, the layout gap). UnoCSS scans `.vue` files and `app.config.ts`, never
  * this file, so the module puts the defaults on its safelist — without that, `sm:max-w-xl` was never generated and every
  * drawer covered the whole window.
  */
 export function uiClassNames(theme: MongocampUiTheme): string[] {
-  return [...new Set(Object.values(theme.modal).flatMap(value => value.split(/\s+/)).filter(Boolean))]
+  return [...new Set([...Object.values(theme.modal), ...Object.values(theme.layout)].flatMap(value => value.split(/\s+/)).filter(Boolean))]
 }
 
 /** Values of `data-mongocamp-part`. Public API: a stylesheet can target them. */
@@ -98,7 +101,7 @@ export function resolveUi(input: unknown): MongocampUiTheme {
       continue
     }
     const base = fallback as Record<string, string | undefined>
-    const fields = key === 'modal' ? Object.keys(base) : roleFields(key)
+    const fields = key === 'modal' || key === 'layout' ? Object.keys(base) : roleFields(key)
     const merged: Record<string, string> = {}
     for (const field of fields) {
       const value = isRecord(given) ? given[field] : undefined

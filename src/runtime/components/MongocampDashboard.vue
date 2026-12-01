@@ -86,7 +86,7 @@ if (!blocked.value) refresh()
 </script>
 
 <template>
-  <div class="mongocamp-dashboard flex flex-col gap-8">
+  <div :class="['mongocamp-dashboard flex flex-col', ui.layout.sectionGap]">
     <div class="flex items-start justify-between">
       <div
         v-if="!hideHeading"

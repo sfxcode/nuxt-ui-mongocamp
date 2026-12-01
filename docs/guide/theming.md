@@ -96,6 +96,7 @@ export default defineAppConfig({
 | `alertAction` | `{ variant: 'subtle' }` | a button inside an alert (retry, log in again) |
 | `badge` | `{ variant: 'subtle' }` | every badge |
 | `modal` | `{ md: 'sm:max-w-xl', lg: 'sm:max-w-3xl', xl: 'sm:max-w-5xl', footer: 'justify-end' }` | dialog widths (classes of the dialog's `content`) and footer layout |
+| `layout` | `{ sectionGap: 'gap-8' }` | space between the sections of `MongocampDashboard` (stat cards, your slot content, links) — set e.g. `gap-4` instead of overriding the root with `!gap-4` |
 
 The keys are typed: a wrong role or value is an error in your editor. What stays fixed on purpose:
 
