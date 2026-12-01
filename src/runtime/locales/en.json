@@ -86,7 +86,9 @@
       "errorClone": "Failed to clone role",
       "errorAddRole": "Failed to add role",
       "errorEditRole": "Failed to update role",
-      "errorDelete": "Failed to delete role"
+      "errorDelete": "Failed to delete role",
+      "keyRoleHint": "The user of the server's api key has this role",
+      "keyRoleAdminLocked": "The user of the server's api key has this role, so it stays an admin role — otherwise this app could lose its access."
     },
     "roleGrants": {
       "heading": "Grants: {roleName}",

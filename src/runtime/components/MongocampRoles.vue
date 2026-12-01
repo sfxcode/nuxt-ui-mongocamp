@@ -3,7 +3,7 @@ import { computed, h, reactive, ref, resolveComponent } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import type { Column } from '@tanstack/vue-table'
 import type { Grant, Role } from '@sfxcode/nuxt-mongocamp-server'
-import { useI18n, useMongocampError, useMongocampPaths } from '#imports'
+import { useI18n, useMongocampError, useMongocampPaths, useMongocampProxyMode, useMongocampSelf } from '#imports'
 import useMongocampAdmin from '../composables/useMongocampAdmin'
 import { runBulkDelete } from '../utils/bulkDelete'
 import { createSelectColumn } from '../utils/createSelectColumn'
@@ -70,8 +70,23 @@ const editRoleSchema = reactive([
     $formkit: 'nuxtUISwitch',
     name: 'isAdmin',
     label: t('nuxtUiMongocamp.roles.adminRole'),
+    disabled: false,
+    help: undefined as string | undefined,
   },
 ])
+
+// Server proxy mode: everything the app may do comes from the api key's user. Deleting a role it holds, or turning off
+// Admin of such a role, could cut off the proxy — those roles keep their delete disabled and stay admin roles. Session mode
+// is unchanged (an administrator may change their own roles). Until the key's user is known, no role can be deleted.
+const isProxyMode = useMongocampProxyMode()
+const self = useMongocampSelf()
+const keyRolesPending = computed(() => isProxyMode && (self.status.value === 'idle' || self.status.value === 'loading'))
+function isKeyRole(roleName: string): boolean {
+  return isProxyMode && self.roles.value.includes(roleName)
+}
+function canSelectRole(row: { original: Role }): boolean {
+  return !keyRolesPending.value && !isKeyRole(row.original.name)
+}
 
 const cloneRoleSchema = reactive([
   {
@@ -154,7 +169,13 @@ async function handleAddRole() {
   }
 }
 
+// an admin role of the api key's user stays one (proxy mode)
+const adminLocked = ref(false)
+
 function openEdit(role: Role) {
+  adminLocked.value = isKeyRole(role.name) && role.isAdmin
+  editRoleSchema[0]!.disabled = adminLocked.value
+  editRoleSchema[0]!.help = adminLocked.value ? t('nuxtUiMongocamp.roles.keyRoleAdminLocked') : undefined
   editRole.value = { roleName: role.name, isAdmin: role.isAdmin }
   editGrants.value = (role.collectionGrants ?? []).map(g => ({ ...g }))
   isEditModalOpen.value = true
@@ -163,7 +184,7 @@ function openEdit(role: Role) {
 async function handleEditRole() {
   errorMessage.value = ''
   try {
-    await updateRole(editRole.value.roleName, editRole.value.isAdmin, editGrants.value)
+    await updateRole(editRole.value.roleName, adminLocked.value || editRole.value.isAdmin, editGrants.value)
     isEditModalOpen.value = false
     await fetchRoles()
     emit('changed')
@@ -203,6 +224,7 @@ const deleteError = ref('')
 const deleting = ref(false)
 
 function confirmDelete(roleName: string) {
+  if (keyRolesPending.value || isKeyRole(roleName)) return
   roleToDelete.value = roleName
   deleteError.value = ''
   isDeleteModalOpen.value = true
@@ -250,6 +272,21 @@ function withTooltip(text: string, node: ReturnType<typeof h>) {
   return h(UTooltip, { text }, { default: () => node })
 }
 
+// A disabled button swallows hover events, so for a role of the api key's user the reason sits on a wrapper (native title)
+function deleteButton(roleName: string) {
+  const button = (disabled: boolean) => h(UButton, {
+    'icon': 'i-lucide-trash-2',
+    ...ui.value.iconButton,
+    'color': 'error',
+    'aria-label': t('nuxtUiMongocamp.roles.deleteRoleTooltip'),
+    disabled,
+    'onClick': () => confirmDelete(roleName),
+  })
+  if (isKeyRole(roleName)) return h('span', { class: 'inline-flex', title: t('nuxtUiMongocamp.roles.keyRoleHint') }, [button(true)])
+  if (keyRolesPending.value) return button(true)
+  return withTooltip(t('nuxtUiMongocamp.roles.deleteRoleTooltip'), button(false))
+}
+
 function sortHeader(column: Column<Role>, label: string) {
   const isSorted = column.getIsSorted()
   return h(UButton, {
@@ -266,7 +303,7 @@ function sortHeader(column: Column<Role>, label: string) {
 }
 
 const columns = computed<TableColumn<Role>[]>(() => [
-  createSelectColumn<Role>(UCheckbox, { selectAll: t('nuxtUiMongocamp.bulk.selectAll'), selectRow: t('nuxtUiMongocamp.bulk.selectRow') }),
+  createSelectColumn<Role>(UCheckbox, { selectAll: t('nuxtUiMongocamp.bulk.selectAll'), selectRow: t('nuxtUiMongocamp.bulk.selectRow'), unselectable: t('nuxtUiMongocamp.roles.keyRoleHint') }),
   {
     accessorKey: 'name',
     header: ({ column }) => sortHeader(column, t('nuxtUiMongocamp.roles.columnRole')),
@@ -320,18 +357,15 @@ const columns = computed<TableColumn<Role>[]>(() => [
           'aria-label': t('nuxtUiMongocamp.roles.cloneRoleTooltip'),
           'onClick': () => openClone(row.original),
         })),
-        withTooltip(t('nuxtUiMongocamp.roles.deleteRoleTooltip'), h(UButton, {
-          'icon': 'i-lucide-trash-2',
-          ...ui.value.iconButton,
-          'color': 'error',
-          'aria-label': t('nuxtUiMongocamp.roles.deleteRoleTooltip'),
-          'onClick': () => confirmDelete(row.original.name),
-        })),
+        deleteButton(row.original.name),
       ]),
   },
 ])
 
-if (!blocked.value) fetchRoles()
+if (!blocked.value) {
+  fetchRoles()
+  void self.load()
+}
 
 defineExpose({ refresh: fetchRoles })
 </script>
@@ -410,6 +444,7 @@ defineExpose({ refresh: fetchRoles })
       data-mongocamp-part="table"
       :pagination-options="paginationOptions"
       :get-row-id="(row: Role) => row.name"
+      :row-selection-options="{ enableRowSelection: canSelectRole }"
       :data="roles"
       :columns="columns"
       :loading="loading"

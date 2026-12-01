@@ -213,6 +213,10 @@ describe('MongocampUsers', () => {
       expect(deletes[1]!.attributes('disabled')).toBeDefined()
       expect(regenerate(component)).toHaveLength(1)
       expect(component.findAll('[title="This is the user of the server\'s api key"]').length).toBeGreaterThan(0)
+      // its roles decide what the proxy may do: no edit either
+      const edits = component.findAll('[aria-label="Edit user"]')
+      expect(edits[0]!.attributes('disabled')).toBeUndefined()
+      expect(edits[1]!.attributes('disabled')).toBeDefined()
       const checkboxes = component.findAll('tbody [role="checkbox"]')
       expect(checkboxes[1]!.attributes('disabled')).toBeDefined()
       expect(checkboxes[0]!.attributes('disabled')).toBeUndefined()

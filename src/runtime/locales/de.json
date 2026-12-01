@@ -86,7 +86,9 @@
       "errorClone": "Rolle konnte nicht geklont werden",
       "errorAddRole": "Rolle konnte nicht hinzugefügt werden",
       "errorEditRole": "Rolle konnte nicht aktualisiert werden",
-      "errorDelete": "Rolle konnte nicht gelöscht werden"
+      "errorDelete": "Rolle konnte nicht gelöscht werden",
+      "keyRoleHint": "Der Benutzer des API-Schlüssels des Servers hat diese Rolle",
+      "keyRoleAdminLocked": "Der Benutzer des API-Schlüssels des Servers hat diese Rolle, daher bleibt sie eine Admin-Rolle — sonst könnte diese App ihren Zugriff verlieren."
     },
     "roleGrants": {
       "heading": "Berechtigungen: {roleName}",

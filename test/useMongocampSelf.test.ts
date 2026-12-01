@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 
 const mockUserProfile = vi.fn()
-const mockState = ref<{ token?: string, profile?: { user: string } }>({})
+const mockState = ref<{ token?: string, profile?: { user: string, roles?: string[] } }>({})
 const mockCache = ref<unknown>(undefined)
 let mockProxyMode = false
 
@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   mockCache.value = undefined
   mockProxyMode = false
-  mockState.value = { token: 't', profile: { user: 'carol' } }
+  mockState.value = { token: 't', profile: { user: 'carol', roles: ['support'] } }
   mockUserProfile.mockResolvedValue({ user: 'key-user', isAdmin: true, roles: ['adminRole'] })
 })
 
@@ -31,6 +31,7 @@ describe('useMongocampSelf', () => {
     const { userId, status, load } = useMongocampSelf()
     await load()
     expect(userId.value).toBe('carol')
+    expect(useMongocampSelf().roles.value).toEqual(['support'])
     expect(status.value).toBe('ready')
     expect(mockUserProfile).not.toHaveBeenCalled()
   })
@@ -50,6 +51,7 @@ describe('useMongocampSelf', () => {
     await a.load()
     expect(mockUserProfile).toHaveBeenCalledTimes(1)
     expect(b.userId.value).toBe('key-user')
+    expect(b.roles.value).toEqual(['adminRole'])
     expect(a.status.value).toBe('ready')
   })
 
@@ -60,6 +62,7 @@ describe('useMongocampSelf', () => {
     await expect(load()).resolves.toBeUndefined()
     expect(status.value).toBe('failed')
     expect(userId.value).toBe('')
+    expect(useMongocampSelf().roles.value).toEqual([])
   })
 
   it('proxy mode: loading while the answer is pending', async () => {

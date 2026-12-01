@@ -369,6 +369,19 @@ function deleteButton(userId: string) {
   return withTooltip(t('nuxtUiMongocamp.users.deleteUserTooltip'), button(false))
 }
 
+// Proxy mode: the roles of the api key's user decide what the app may do — its row has no edit (session mode: unchanged)
+function editButton(user: UserProfile) {
+  const button = (disabled: boolean) => h(UButton, {
+    'icon': 'i-lucide-pencil',
+    ...ui.value.iconButton,
+    'aria-label': t('nuxtUiMongocamp.users.editUserTooltip'),
+    disabled,
+    'onClick': () => openEdit(user),
+  })
+  if (isProxyMode && isSelf(user.user)) return h('span', { class: 'inline-flex', title: selfHint.value }, [button(true)])
+  return withTooltip(t('nuxtUiMongocamp.users.editUserTooltip'), button(false))
+}
+
 const columns = computed<TableColumn<UserProfile>[]>(() => [
   createSelectColumn<UserProfile>(UCheckbox, {
     selectAll: t('nuxtUiMongocamp.bulk.selectAll'),
@@ -414,12 +427,7 @@ const columns = computed<TableColumn<UserProfile>[]>(() => [
           'aria-label': t('nuxtUiMongocamp.users.detailsTooltip'),
           'onClick': () => openDetail(row.original),
         })),
-        withTooltip(t('nuxtUiMongocamp.users.editUserTooltip'), h(UButton, {
-          'icon': 'i-lucide-pencil',
-          ...ui.value.iconButton,
-          'aria-label': t('nuxtUiMongocamp.users.editUserTooltip'),
-          'onClick': () => openEdit(row.original),
-        })),
+        editButton(row.original),
         isSelf(row.original.user)
           ? null
           : withTooltip(t('nuxtUiMongocamp.users.regenerateKeyTooltip'), h(UButton, {

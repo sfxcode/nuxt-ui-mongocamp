@@ -64,8 +64,19 @@ vi.mock('../../src/runtime/composables/useMongocampAdmin', () => ({
   }),
 }))
 
+// "who am I": in the proxy-mode tests the api key's user and its roles
+const { self } = vi.hoisted(() => ({ self: { proxy: false, roles: [] as string[], status: 'ready' } }))
+mockNuxtImport('useMongocampSelf', () => () => ({
+  userId: { get value() { return self.proxy ? 'key-user' : 'admin@example.com' } },
+  roles: { get value() { return self.roles } },
+  status: { get value() { return self.status } },
+  load: async () => {},
+}))
+mockNuxtImport('useMongocampProxyMode', () => () => self.proxy)
+
 beforeEach(() => {
   vi.clearAllMocks()
+  Object.assign(self, { proxy: false, roles: [], status: 'ready' })
   mockListRoles.mockResolvedValue([])
 })
 
@@ -419,5 +430,59 @@ describe('role details drawer', () => {
     await open([row])
 
     expect(row).toEqual(support)
+  })
+
+  describe('server proxy mode: the roles of the api key\'s user', () => {
+    const roles = [
+      { name: 'adminRole', isAdmin: true, collectionGrants: [] },
+      { name: 'support', isAdmin: false, collectionGrants: [] },
+    ]
+    const hint = 'The user of the server\'s api key has this role'
+
+    it('a role the key user holds cannot be deleted or selected, and says why; other roles can', async () => {
+      Object.assign(self, { proxy: true, roles: ['adminRole'] })
+      mockListRoles.mockResolvedValue(roles)
+      const component = await mountSuspended(withUApp(MongocampRoles), { route: '/' })
+      await flushPromises()
+
+      const deletes = component.findAll('[aria-label="Delete role"]')
+      expect(deletes[0]!.attributes('disabled')).toBeDefined()
+      expect(deletes[1]!.attributes('disabled')).toBeUndefined()
+      expect(component.findAll(`[title="${hint}"]`).length).toBeGreaterThan(0)
+      const checkboxes = component.findAll('tbody [role="checkbox"]')
+      expect(checkboxes[0]!.attributes('disabled')).toBeDefined()
+      expect(checkboxes[1]!.attributes('disabled')).toBeUndefined()
+    })
+
+    it('editing an admin role the key user holds keeps it an admin role', async () => {
+      Object.assign(self, { proxy: true, roles: ['adminRole'] })
+      mockListRoles.mockResolvedValue(roles)
+      const component = await mountSuspended(withUApp(MongocampRoles), { route: '/' })
+      await flushPromises()
+
+      await component.findAll('[aria-label="Edit role"]')[0]!.trigger('click')
+      await wait()
+      expect(modal().find('[role="switch"]').attributes('disabled')).toBeDefined()
+      expect(modal().text()).toContain('stays an admin role')
+      await modal().find('button[type="submit"]').trigger('click')
+      await flushPromises()
+      expect(mockUpdateRole).toHaveBeenCalledWith('adminRole', true, [])
+    })
+
+    it('while the key user is not known yet, no role can be deleted', async () => {
+      Object.assign(self, { proxy: true, roles: [], status: 'loading' })
+      mockListRoles.mockResolvedValue(roles)
+      const component = await mountSuspended(withUApp(MongocampRoles), { route: '/' })
+      await flushPromises()
+      for (const button of component.findAll('[aria-label="Delete role"]')) expect(button.attributes('disabled')).toBeDefined()
+    })
+
+    it('session mode is unchanged: the signed-in user\'s roles stay deletable', async () => {
+      Object.assign(self, { proxy: false, roles: ['adminRole'] })
+      mockListRoles.mockResolvedValue(roles)
+      const component = await mountSuspended(withUApp(MongocampRoles), { route: '/' })
+      await flushPromises()
+      for (const button of component.findAll('[aria-label="Delete role"]')) expect(button.attributes('disabled')).toBeUndefined()
+    })
   })
 })
