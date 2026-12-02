@@ -61,7 +61,7 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 | Server feature | Where you see it |
 |---|---|
 | `count=none` | samples, `$indexStats` and stage previews skip the count (`runAggregation(…, { skipCount: true })`) |
-| cursor paging (`after=` / `x-pagination-next`) | `useMongocampFetchAll` pages by cursor; the data table steps next/previous by cursor and sorts by a total order (the chosen sort, then `_id`) |
+| cursor paging (`after=` / `x-pagination-next`) | `useMongocampFetchAll` pages by cursor; the data table steps next/previous by cursor and sorts by a total order (the chosen sort, then `_id`). Through CORS (an external server on another origin) the browser can only read `x-pagination-next` when `CORS_HEADERS_EXPOSED` lists it: a database first started before 2.7.1 stored a list without it, and cursor reads silently stopped after the first page — server 2.7.1 upgrades such a stored list once |
 | `filterCaseInsensitive` | quick search, filter builder, select-all-matching, export, charts, aggregation, copy |
 | `GET /system/capabilities` (every user) | the **MongoDB** badge of [`MongocampVersion`](/components/mongocamp-version) for non-administrators; `/system/info` and `/system/stats` are for administrators |
 | schema analysis `sampleSize` | full analysis up to 1 000 000 documents (the server reads ~86 000 per second) |

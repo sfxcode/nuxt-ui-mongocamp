@@ -101,6 +101,8 @@ export function useMongocampBucket() {
     const bucketName = bucketNameFor(collectionName)
     uploading.value = true
     try {
+      // `fileName` must stay: the server's multipart parser reads the part's file name as latin1 (2.8: `Übersicht` is stored
+      // `Ãbersicht`), the query parameter keeps it (brain/project/mongocamp-server-2-8-behavior.md)
       await fileApi.insertFile({ bucketName, file, fileName: file.name, metaData: '{}' })
       toast.add({ title: t('nuxtUiMongocamp.bucket.uploadedTitle'), description: t('nuxtUiMongocamp.bucket.uploadedDescription', { fileName: file.name }), color: 'success' })
       return true
@@ -147,6 +149,7 @@ export function useMongocampBucket() {
           continue
         }
         try {
+          // `fileName` must stay (see uploadFile): it is the only way a non-ASCII name arrives intact
           await fileApi.insertFile({ bucketName, file, fileName: file.name, metaData: '{}' })
           uploaded.push(file.name)
         }

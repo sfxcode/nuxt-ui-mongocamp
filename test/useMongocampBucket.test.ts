@@ -439,6 +439,17 @@ describe('uploadFiles', () => {
     expect(mockToastAdd).not.toHaveBeenCalled()
   })
 
+  // server 2.8 stores a multipart file name garbled (latin1); only the `fileName` query parameter keeps it (plan 37 phase 1)
+  it('sends a non-ASCII file name as fileName, from both upload paths', async () => {
+    mockFileApi.insertFile.mockResolvedValue({})
+    const file = new File(['x'], 'Übersicht – März.pdf')
+    const { uploadFile, uploadFiles } = useMongocampBucket()
+    await uploadFile('pics.files', file)
+    await uploadFiles('pics', [file])
+
+    expect(mockFileApi.insertFile.mock.calls.map(call => call[0].fileName)).toEqual(['Übersicht – März.pdf', 'Übersicht – März.pdf'])
+  })
+
   it('names the server limit for a file over GRIDFS_UPLOAD_MAX_BYTES (413, server 2.5)', async () => {
     mockFileApi.insertFile.mockRejectedValueOnce(Object.assign(new Error('Response returned an error code'), {
       name: 'ResponseError',

@@ -23,7 +23,8 @@ export const FORBIDDEN_OPERATORS = [
   '$indexStats',
 ] as const
 
-// The only deny-listed operators an internal call may opt into (`runAggregation(..., { allowStatsStages: true })`);
+// The only deny-listed operators a caller may opt into (`runAggregation(..., { allowStatsStages: true })`, deprecated: the
+// server refuses them too unless its `AGGREGATION_STAGES_DENIED` was changed);
 // everything else on the list stays refused for every caller.
 export const STATS_OPERATORS = ['$collStats', '$indexStats'] as const
 

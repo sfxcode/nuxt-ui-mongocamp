@@ -40,7 +40,8 @@ export interface AggregationOptions {
    * Lets the pipeline use `$collStats` / `$indexStats` (storage and index-usage numbers) — and nothing else from the
    * deny-list. Their results carry the database server's address, so `host` and `ns` are removed from every row.
    * The aggregation builder never sets it.
-   * @deprecated A stock MongoCamp 2.0 server refuses both stages (`AGGREGATION_STAGES_DENIED`); index usage comes from
+   * @deprecated A stock MongoCamp 2.0 server refuses both stages (`AGGREGATION_STAGES_DENIED`; 2.7.2 also upgrades an older
+   * stored list that allowed them) — useful only where an administrator allows them again. Index usage comes from
    * `useMongocampCollectionStats().getIndexUsage` (`GET …/index/stats`), storage numbers from `getStorage`.
    */
   allowStatsStages?: boolean
