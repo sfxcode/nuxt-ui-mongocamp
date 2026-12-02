@@ -437,7 +437,26 @@
       "empty": "No settings found",
       "grantHintTitle": "A missing grant is answered with 401",
       "grantHint": "AUTH_GRANT_DENIED_STATUS is set to 401. The generated client treats a 401 as a dead session, so this module turns that answer into a 403 itself and nobody is logged out. Set AUTH_GRANT_DENIED_STATUS to 403 (the default) on the server to make 403 the server's own answer.",
-      "configurationsLabel": "Server configuration"
+      "configurationsLabel": "Server configuration",
+      "columnSource": "Source",
+      "defaultValue": "Default: {value}",
+      "onlyNonDefault": "Only values that differ from the default",
+      "defaultsHintTitle": "Stored values that differ from the default",
+      "defaultsHint": "Nobody changed these settings, but their stored value is not the current default — an older server stored it at its first start, or it was set before server 2.6: {keys}. Check whether you want them; DELETE /system/configurations/KEY sets the default again.",
+      "source": {
+        "env": "env",
+        "option": "option",
+        "patched": "changed",
+        "stored": "stored",
+        "default": "default"
+      },
+      "sourceHint": {
+        "env": "Set by an environment variable — it wins over everything stored",
+        "option": "Set by an option of the server in the application",
+        "patched": "Changed by an administrator",
+        "stored": "Stored in the database without anybody changing it",
+        "default": "Nothing stored: the default applies"
+      }
     },
     "databases": {
       "heading": "Databases",

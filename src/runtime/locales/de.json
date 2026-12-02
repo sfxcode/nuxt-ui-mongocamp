@@ -437,7 +437,26 @@
       "empty": "Keine Einstellungen gefunden",
       "grantHintTitle": "Ein fehlendes Recht wird mit 401 beantwortet",
       "grantHint": "AUTH_GRANT_DENIED_STATUS ist auf 401 gesetzt. Der generierte Client hält ein 401 für eine abgelaufene Sitzung, deshalb macht dieses Modul daraus selbst ein 403 und niemand wird abgemeldet. Mit AUTH_GRANT_DENIED_STATUS=403 (dem Standard) am Server wird 403 die eigene Antwort des Servers.",
-      "configurationsLabel": "Serverkonfiguration"
+      "configurationsLabel": "Serverkonfiguration",
+      "columnSource": "Quelle",
+      "defaultValue": "Standard: {value}",
+      "onlyNonDefault": "Nur Werte, die vom Standard abweichen",
+      "defaultsHintTitle": "Gespeicherte Werte, die vom Standard abweichen",
+      "defaultsHint": "Niemand hat diese Einstellungen geändert, aber ihr gespeicherter Wert ist nicht der aktuelle Standard — ein älterer Server hat ihn beim ersten Start gespeichert, oder er wurde vor Server 2.6 gesetzt: {keys}. Prüfen Sie, ob Sie sie wollen; DELETE /system/configurations/KEY setzt den Standard wieder.",
+      "source": {
+        "env": "env",
+        "option": "Option",
+        "patched": "geändert",
+        "stored": "gespeichert",
+        "default": "Standard"
+      },
+      "sourceHint": {
+        "env": "Durch eine Umgebungsvariable gesetzt — sie hat Vorrang vor allem Gespeicherten",
+        "option": "Durch eine Option des Servers in der Anwendung gesetzt",
+        "patched": "Von einem Administrator geändert",
+        "stored": "In der Datenbank gespeichert, ohne dass jemand ihn geändert hat",
+        "default": "Nichts gespeichert: der Standard gilt"
+      }
     },
     "databases": {
       "heading": "Datenbanken",

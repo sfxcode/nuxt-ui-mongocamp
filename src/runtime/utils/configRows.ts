@@ -10,6 +10,14 @@
 export const MASKED_VALUE = '••••••••'
 const EMPTY_VALUE = '—'
 
+/**
+ * Server 2.8: where the active value comes from — the env, an option of the server, an administrator's update
+ * (`patched`), a value stored without update (`stored`, e.g. the default an older server wrote at its first start), or
+ * the default.
+ */
+export type ConfigSource = 'env' | 'option' | 'patched' | 'stored' | 'default'
+const CONFIG_SOURCES: readonly ConfigSource[] = ['env', 'option', 'patched', 'stored', 'default']
+
 export interface ConfigRow {
   key: string
   // what is shown: the formatted value, or `MASKED_VALUE`
@@ -18,6 +26,15 @@ export interface ConfigRow {
   configType: string
   needsRestart: boolean
   comment: string
+  /** Server 2.8; absent when the server did not say. */
+  source?: ConfigSource
+  /** Server 2.8: the value is the current default; absent when the server did not say. */
+  isDefault?: boolean
+  /**
+   * Server 2.8: the current default, formatted like `value` and masked by the same rule; absent for a generated default
+   * (`AUTH_SECRET`) or when the server did not say.
+   */
+  defaultValue?: string
 }
 
 // Credentials and internal addresses. `AUTH_APIKEYLENGTH` is only a number and stays visible.
@@ -72,6 +89,7 @@ export function buildConfigRows(configurations: unknown): ConfigRow[] {
   for (const item of configurations) {
     if (!isPlainRecord(item) || typeof item.key !== 'string' || item.key === '') continue
     const masked = isSecretConfigKey(item.key) && isMaskable(item.value)
+    const source = CONFIG_SOURCES.find(entry => entry === item.source)
     rows.push({
       key: item.key,
       value: masked ? MASKED_VALUE : formatValue(item.value),
@@ -79,6 +97,12 @@ export function buildConfigRows(configurations: unknown): ConfigRow[] {
       configType: typeof item.configType === 'string' ? item.configType : '',
       needsRestart: item.needsRestartForActivation === true,
       comment: typeof item.comment === 'string' ? item.comment : '',
+      ...(source ? { source } : {}),
+      ...(typeof item.isDefault === 'boolean' ? { isDefault: item.isDefault } : {}),
+      // the default of a secret key is masked by the same rule as its value — the server masks only its own two secrets
+      ...('defaultValue' in item && item.defaultValue !== undefined
+        ? { defaultValue: isSecretConfigKey(item.key) && isMaskable(item.defaultValue) ? MASKED_VALUE : formatValue(item.defaultValue) }
+        : {}),
     })
   }
   return rows.sort((a, b) => a.key.localeCompare(b.key))
@@ -94,4 +118,13 @@ export const GRANT_STATUS_KEY = 'AUTH_GRANT_DENIED_STATUS'
  */
 export function grantStatusHint(rows: readonly ConfigRow[]): boolean {
   return rows.find(row => row.key === GRANT_STATUS_KEY)?.value.trim() === '401'
+}
+
+/**
+ * Server 2.8: the keys whose stored value nobody set (`source: 'stored'`) and that differ from the current default —
+ * written as the default by an older server at its first start, or set before 2.6. The server warns about them at the
+ * start; `DELETE /system/configurations/{key}` resets one. Sorted.
+ */
+export function unmarkedNonDefaults(rows: readonly ConfigRow[]): string[] {
+  return rows.filter(row => row.source === 'stored' && row.isDefault === false).map(row => row.key).sort((a, b) => a.localeCompare(b))
 }

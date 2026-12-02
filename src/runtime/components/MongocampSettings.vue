@@ -3,8 +3,8 @@ import { computed, h, ref, resolveComponent, watch } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import { useI18n, useMongocampRoles, useMongocampSystem } from '#imports'
 import type { ServerCluster } from '../composables/useMongocampSystem'
-import { grantStatusHint, MASKED_VALUE } from '../utils/configRows'
-import type { ConfigRow } from '../utils/configRows'
+import { grantStatusHint, MASKED_VALUE, unmarkedNonDefaults } from '../utils/configRows'
+import type { ConfigRow, ConfigSource } from '../utils/configRows'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
 const PAGE_SIZE = 10
@@ -24,6 +24,8 @@ const props = withDefaults(defineProps<{
   hideMaskedNote?: boolean
   /** Hide the hint that the server answers a missing grant with 401 (`AUTH_GRANT_DENIED_STATUS`). */
   hideGrantHint?: boolean
+  /** Hide the hint listing stored values nobody changed that differ from the default (server 2.8). */
+  hideDefaultsHint?: boolean
 }>(), {
   hideHeading: false,
   hideRefresh: false,
@@ -32,6 +34,7 @@ const props = withDefaults(defineProps<{
   hideSearch: false,
   hideMaskedNote: false,
   hideGrantHint: false,
+  hideDefaultsHint: false,
 })
 
 const { t } = useI18n()
@@ -47,6 +50,18 @@ const loading = ref(false)
 const loadError = ref<unknown>(null)
 const search = ref('')
 const showGrantHint = computed(() => grantStatusHint(configurations.value))
+// server 2.8: values an older server stored as its default (or set before 2.6) that nobody changed since
+const staleDefaults = computed(() => unmarkedNonDefaults(configurations.value))
+const onlyNonDefault = ref(false)
+
+const SOURCE_COLORS: Record<ConfigSource, 'primary' | 'info' | 'warning' | 'neutral'> = { patched: 'primary', env: 'info', option: 'info', stored: 'neutral', default: 'neutral' }
+function sourceLabel(source: ConfigSource | undefined): string {
+  return source ? t(`nuxtUiMongocamp.settings.source.${source}`) : ''
+}
+// a stored value that is not the default (an older server's default) is the one to look at
+function sourceColor(row: ConfigRow) {
+  return row.source === 'stored' && row.isDefault === false ? 'warning' : SOURCE_COLORS[row.source!]
+}
 const page = ref(1)
 
 async function fetchSettings() {
@@ -74,9 +89,11 @@ async function fetchSettings() {
 
 const filteredRows = computed(() => {
   const needle = search.value.trim().toLowerCase()
-  if (!needle) return configurations.value
-  return configurations.value.filter(row =>
-    [row.key, row.value, row.comment, row.configType].some(text => text.toLowerCase().includes(needle)),
+  const rows = onlyNonDefault.value ? configurations.value.filter(row => row.isDefault === false) : configurations.value
+  if (!needle) return rows
+  // the default is already masked for a secret key (utils/configRows.ts), so searching it reveals nothing
+  return rows.filter(row =>
+    [row.key, row.value, row.comment, row.configType, sourceLabel(row.source), row.defaultValue ?? ''].some(text => text.toLowerCase().includes(needle)),
   )
 })
 
@@ -103,7 +120,19 @@ const columns = computed<TableColumn<ConfigRow>[]>(() => [
     header: t('nuxtUiMongocamp.settings.columnValue'),
     cell: ({ row }) => row.original.masked
       ? h(UBadge, { label: MASKED_VALUE, color: 'neutral', variant: ui.value.badge.variant, title: t('nuxtUiMongocamp.settings.maskedHint') })
-      : h('span', { class: 'font-mono text-xs break-all' }, row.original.value),
+      : h('div', { class: 'flex flex-col' }, [
+          h('span', { class: 'font-mono text-xs break-all' }, row.original.value),
+          row.original.isDefault === false && row.original.defaultValue !== undefined
+            ? h('span', { 'class': 'text-xs text-dimmed break-all', 'data-test': 'config-default' }, t('nuxtUiMongocamp.settings.defaultValue', { value: row.original.defaultValue }))
+            : null,
+        ]),
+  },
+  {
+    accessorKey: 'source',
+    header: t('nuxtUiMongocamp.settings.columnSource'),
+    cell: ({ row }) => row.original.source
+      ? h(UBadge, { 'label': sourceLabel(row.original.source), 'color': sourceColor(row.original), 'variant': ui.value.badge.variant, 'title': t(`nuxtUiMongocamp.settings.sourceHint.${row.original.source}`), 'data-test': 'config-source' })
+      : h('span', { class: 'text-dimmed' }, '—'),
   },
   { accessorKey: 'configType', header: t('nuxtUiMongocamp.settings.columnType') },
   {
@@ -207,6 +236,12 @@ defineExpose({ refresh: fetchSettings })
           :size="ui.controlSize"
           class="w-full max-w-xs"
         />
+        <USwitch
+          v-model="onlyNonDefault"
+          :label="t('nuxtUiMongocamp.settings.onlyNonDefault')"
+          :size="ui.controlSize"
+          data-test="only-non-default"
+        />
         <p
           v-if="!hideMaskedNote"
           class="text-xs text-dimmed"
@@ -223,6 +258,16 @@ defineExpose({ refresh: fetchSettings })
         :title="t('nuxtUiMongocamp.settings.grantHintTitle')"
         :description="t('nuxtUiMongocamp.settings.grantHint')"
         data-test="grant-hint"
+      />
+
+      <UAlert
+        v-if="!hideConfigurations && !hideDefaultsHint && staleDefaults.length > 0"
+        color="warning"
+        :variant="ui.alert.variant"
+        icon="i-lucide-history"
+        :title="t('nuxtUiMongocamp.settings.defaultsHintTitle')"
+        :description="t('nuxtUiMongocamp.settings.defaultsHint', { keys: staleDefaults.join(', ') })"
+        data-test="defaults-hint"
       />
 
       <!-- Long values make it scroll sideways: focusable and named so a keyboard can scroll it too -->

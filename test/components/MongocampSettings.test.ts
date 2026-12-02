@@ -309,3 +309,74 @@ describe('MongocampSettings', () => {
     expect(mockUpdateConfiguration).not.toHaveBeenCalled()
   })
 })
+
+// server 2.8: source, default and the values an older server stored (plan 37 phase 5)
+describe('MongocampSettings — source and default (server 2.8)', () => {
+  const sourced = [
+    { key: 'AUTH_GRANT_DENIED_STATUS', value: 403, configType: 'Long', needsRestartForActivation: false, comment: '', source: 'stored', isDefault: true, defaultValue: 403 },
+    { key: 'CONNECTION_DATABASE', value: 'shop', configType: 'String', needsRestartForActivation: true, comment: '', source: 'option', isDefault: false, defaultValue: 'mongocamp' },
+    { key: 'CONNECTION_HOST', value: SECRETS[3], configType: 'String', needsRestartForActivation: true, comment: '', source: 'env', isDefault: false, defaultValue: 'secret-default-host' },
+    { key: 'CORS_HEADERS_EXPOSED', value: ['Content-Type'], configType: 'List[String]', needsRestartForActivation: false, comment: '', source: 'stored', isDefault: false, defaultValue: ['Content-Type', 'x-pagination-next'] },
+    { key: 'DOCS_SWAGGER', value: true, configType: 'Boolean', needsRestartForActivation: true, comment: '', source: 'stored', isDefault: false, defaultValue: false },
+    { key: 'EXPORT_MAX_DOCUMENTS', value: 5, configType: 'Long', needsRestartForActivation: false, comment: '', source: 'patched', isDefault: false, defaultValue: 0 },
+    { key: 'SERVER_PORT', value: 8080, configType: 'Long', needsRestartForActivation: true, comment: '', source: 'default', isDefault: true, defaultValue: 8080 },
+  ]
+  const rowOf = (component: Mounted, key: string) => bodyRows(component).find(tr => tr.text().includes(key))!
+
+  beforeEach(() => {
+    mockListConfigurations.mockResolvedValue(sourced)
+  })
+
+  it('names where each value comes from', async () => {
+    const component = await mountSettings()
+    const source = (key: string) => rowOf(component, key).find('[data-test="config-source"]').text()
+
+    expect(source('EXPORT_MAX_DOCUMENTS')).toBe('changed')
+    expect(source('CONNECTION_HOST')).toBe('env')
+    expect(source('CONNECTION_DATABASE')).toBe('option')
+    expect(source('CORS_HEADERS_EXPOSED')).toBe('stored')
+    expect(source('SERVER_PORT')).toBe('default')
+  })
+
+  it('shows the default under a value that differs from it, never under a default or a secret', async () => {
+    const component = await mountSettings()
+
+    expect(rowOf(component, 'EXPORT_MAX_DOCUMENTS').find('[data-test="config-default"]').text()).toBe('Default: 0')
+    expect(rowOf(component, 'CORS_HEADERS_EXPOSED').find('[data-test="config-default"]').text()).toBe('Default: Content-Type, x-pagination-next')
+    expect(rowOf(component, 'SERVER_PORT').find('[data-test="config-default"]').exists()).toBe(false)
+    expect(rowOf(component, 'CONNECTION_HOST').find('[data-test="config-default"]').exists()).toBe(false)
+    expect(component.html() + document.body.innerHTML).not.toContain('secret-default-host')
+  })
+
+  it('shows only the values that differ from the default when asked', async () => {
+    const component = await mountSettings()
+    await component.find('[data-test="only-non-default"]').trigger('click')
+    await flushPromises()
+
+    expect(keys(component)).toEqual(['CONNECTION_DATABASE', 'CONNECTION_HOST', 'CORS_HEADERS_EXPOSED', 'DOCS_SWAGGER', 'EXPORT_MAX_DOCUMENTS'])
+  })
+
+  it('finds a row by its source', async () => {
+    const component = await mountSettings()
+    await component.find('input').setValue('changed')
+    await flushPromises()
+
+    expect(keys(component)).toEqual(['EXPORT_MAX_DOCUMENTS'])
+  })
+
+  it('lists the stored values nobody changed that differ from the default; hideDefaultsHint hides that', async () => {
+    const component = await mountSettings()
+    const hint = component.find('[data-test="defaults-hint"]')
+    expect(hint.text()).toContain('CORS_HEADERS_EXPOSED, DOCS_SWAGGER')
+    expect(hint.text()).not.toContain('EXPORT_MAX_DOCUMENTS')
+
+    const hidden = await mountSettings({ hideDefaultsHint: true })
+    expect(hidden.find('[data-test="defaults-hint"]').exists()).toBe(false)
+  })
+
+  it('shows no such hint when every stored value is the default', async () => {
+    mockListConfigurations.mockResolvedValue(sourced.filter(item => item.source !== 'stored' || item.isDefault))
+    const component = await mountSettings()
+    expect(component.find('[data-test="defaults-hint"]').exists()).toBe(false)
+  })
+})

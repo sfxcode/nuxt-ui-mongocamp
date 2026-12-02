@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildConfigRows, grantStatusHint, isSecretConfigKey, MASKED_VALUE } from '../src/runtime/utils/configRows'
+import { buildConfigRows, grantStatusHint, isSecretConfigKey, MASKED_VALUE, unmarkedNonDefaults } from '../src/runtime/utils/configRows'
 
 // shaped like the real MongoCamp 1.5.10 payload (checked live): Option[String] values arrive as `{ value }`,
 // the generated client type claims `value: number`, lists are arrays, unset lists are null
@@ -110,6 +110,53 @@ describe('buildConfigRows', () => {
     const rows = buildConfigRows([{ key: 'B', value: 1 }, { key: 'A', value: 2 }])
 
     expect(rows.map(r => r.key)).toEqual(['A', 'B'])
+  })
+})
+
+// server 2.8: where the value comes from and what the default is (recorded from the embedded server, plan 37 phase 1)
+describe('buildConfigRows — source and default (server 2.8)', () => {
+  const item = (extra: Record<string, unknown>) => ({ key: 'EXPORT_MAX_DOCUMENTS', value: 5, configType: 'Long', needsRestartForActivation: false, comment: '', ...extra })
+
+  it('keeps source, isDefault and the formatted default', () => {
+    const [row] = buildConfigRows([item({ source: 'patched', isDefault: false, defaultValue: 0 })])
+    expect(row).toMatchObject({ source: 'patched', isDefault: false, defaultValue: '0' })
+    const [list] = buildConfigRows([item({ key: 'CORS_HEADERS_EXPOSED', value: ['a'], source: 'stored', isDefault: false, defaultValue: ['a', 'x-pagination-next'] })])
+    expect(list!.defaultValue).toBe('a, x-pagination-next')
+  })
+
+  it('leaves out what the server did not say or said wrongly (a generated default has no defaultValue)', () => {
+    const [row] = buildConfigRows([item({ key: 'AUTH_SECRET', value: '********', source: 'somewhere', isDefault: 'yes' })])
+    expect(row).not.toHaveProperty('source')
+    expect(row).not.toHaveProperty('isDefault')
+    expect(row).not.toHaveProperty('defaultValue')
+    const [none] = buildConfigRows([item({ source: 'default', isDefault: true, defaultValue: null })])
+    expect(none!.defaultValue).toBe('—')
+  })
+
+  it('masks the default of a secret key like the value, and never lets it into a row', () => {
+    const rows = buildConfigRows([
+      item({ key: 'CONNECTION_HOST', value: 'db.internal', source: 'env', isDefault: false, defaultValue: 'localhost-default-host' }),
+      item({ key: 'CONNECTION_PASSWORD', value: null, source: 'default', isDefault: true, defaultValue: null }),
+    ])
+    expect(rows[0]).toMatchObject({ masked: true, defaultValue: MASKED_VALUE })
+    expect(JSON.stringify(rows)).not.toContain('localhost-default-host')
+    // an empty default of a secret key is nothing to hide
+    expect(rows[1]!.defaultValue).toBe('—')
+  })
+})
+
+describe('unmarkedNonDefaults', () => {
+  it('lists the keys an older server stored that nobody changed and that differ from the default, sorted', () => {
+    const rows = buildConfigRows([
+      { key: 'B_STORED_OLD', value: 1, source: 'stored', isDefault: false, defaultValue: 2 },
+      { key: 'A_STORED_OLD', value: 1, source: 'stored', isDefault: false, defaultValue: 2 },
+      { key: 'STORED_DEFAULT', value: 2, source: 'stored', isDefault: true, defaultValue: 2 },
+      { key: 'PATCHED', value: 1, source: 'patched', isDefault: false, defaultValue: 2 },
+      { key: 'ENV', value: 1, source: 'env', isDefault: false, defaultValue: 2 },
+      { key: 'UNKNOWN', value: 1 },
+    ])
+    expect(unmarkedNonDefaults(rows)).toEqual(['A_STORED_OLD', 'B_STORED_OLD'])
+    expect(unmarkedNonDefaults([])).toEqual([])
   })
 })
 

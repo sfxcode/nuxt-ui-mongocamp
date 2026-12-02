@@ -25,7 +25,7 @@ The server's settings and configuration payloads contain real secrets (the auth 
 
 - `getCluster()` returns the server's cluster view (`systemApi.viewCluster`, 15 s timeout): the `coordinator` and the `members` (`name`, `coordinator`, `siteMaster`, …). `members` is optional in the API type; when absent or empty it falls back to `[coordinator]`. On a single node there is one member whose name is an opaque container id plus port.
 - There is no `getSettings()` any more: since server 2.2 `GET /system/settings` holds only the configuration map, secrets included, so the composable never calls it (the plugin lists it used to return are gone with the server's plugin model).
-- `listConfigurations()` and `getConfig(key)` return `ConfigRow`s — `{ key, value, masked, configType, needsRestart, comment }` — in which a secret's `value` is already `"••••••••"` and the original was never copied. See [`MongocampSettings`](/components/mongocamp-settings) for the masking rule. `getConfig` throws if the server answers with something that is not a configuration.
+- `listConfigurations()` and `getConfig(key)` return `ConfigRow`s — `{ key, value, masked, configType, needsRestart, comment, source?, isDefault?, defaultValue? }` (the last three since server 2.8; `defaultValue` formatted and masked like `value`) — in which a secret's `value` is already `"••••••••"` and the original was never copied. See [`MongocampSettings`](/components/mongocamp-settings) for the masking rule. `getConfig` throws if the server answers with something that is not a configuration.
 
 Values are normalised on the way in: the generated client types a configuration's `value` as a number, but real values are numbers, booleans, strings, lists, `null` and Option values wrapped as `{ value }`.
 
