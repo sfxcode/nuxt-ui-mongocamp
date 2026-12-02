@@ -25,7 +25,16 @@ describe('copyCollection', () => {
 
     expect(mockCollectionApi.copyCollection).toHaveBeenCalledTimes(1)
     expect(mockCollectionApi.copyCollection).toHaveBeenCalledWith({ collectionName: 'orders', copyRequest: { target: 'orders_copy', filter: 'status:open', withIndexes: true } }, undefined)
-    expect(result).toEqual({ target: 'orders_copy', count: 7, indexes: 1 })
+    expect(result).toEqual({ target: 'orders_copy', count: 7, indexes: 1, skippedIndexes: 0 })
+  })
+
+  it('reports the declared indexes the server left out (server 2.8 `skippedIndexes`); a missing or bad count is 0', async () => {
+    mockCollectionApi.copyCollection.mockResolvedValueOnce({ name: 'c1', count: 7, indexes: 0, skippedIndexes: 3 })
+    expect(await useMongocampCollectionCopy().copyCollection({ source: 'orders', target: 'c1', withIndexes: true })).toMatchObject({ indexes: 0, skippedIndexes: 3 })
+    for (const skippedIndexes of [undefined, -1, 1.5, '2']) {
+      mockCollectionApi.copyCollection.mockResolvedValueOnce({ name: 'c2', count: 7, indexes: 1, skippedIndexes })
+      expect((await useMongocampCollectionCopy().copyCollection({ source: 'orders', target: 'c2', withIndexes: true })).skippedIndexes).toBe(0)
+    }
   })
 
   it('sends no filter for a blank one and no indexes unless asked', async () => {

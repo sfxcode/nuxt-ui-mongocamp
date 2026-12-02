@@ -82,5 +82,5 @@ says that it comes back, and the create dialog notes that lasting indexes belong
 are left alone, by the server and here.
 
 On a collection that is **not** declared, a `mongocamp_idx_*` index (typically copied from a declared collection with
-**Also create the same indexes**) is marked *not managed here*: the server only syncs declared collections, so it keeps such
+**Also create the same indexes** before server 2.8, which leaves them out) is marked *not managed here*: the server only syncs declared collections, so it keeps such
 an index as an ordinary one — until a declaration for this collection is added that does not list it.

@@ -938,7 +938,7 @@
       "dropDeclared": "Er ist Teil der Deklaration der Sammlung, daher legt der nächste Start des Servers ihn wieder an — ändern Sie die Deklaration, um ihn dauerhaft zu entfernen.",
       "createDeclaredNote": "Diese Sammlung ist deklariert: Hier angelegte Indizes bleiben, aber dauerhafte Indizes gehören in ihre Deklaration (indexes), die der Server abgleicht.",
       "unmanaged": "hier nicht verwaltet",
-      "unmanagedHint": "Benannt wie ein Index, den der Server für eine deklarierte Collection verwaltet (von einer kopiert?). Diese Collection ist nicht deklariert, daher behält der Server ihn als gewöhnlichen Index. Eine später hinzugefügte Deklaration für diese Collection entfernt ihn beim nächsten Start, sofern sie ihn nicht deklariert."
+      "unmanagedHint": "Benannt wie ein Index, den der Server für eine deklarierte Collection verwaltet (vor Server 2.8 von einer kopiert; seither werden sie ausgelassen). Diese Collection ist nicht deklariert, daher behält der Server ihn als gewöhnlichen Index. Eine später hinzugefügte Deklaration für diese Collection entfernt ihn beim nächsten Start, sofern sie ihn nicht deklariert."
     },
     "collectionCopy": {
       "title": "Sammlung {source} kopieren",
@@ -965,9 +965,10 @@
       "quickBackup": "Schnelle Sicherung",
       "quickBackupHint": "Kopiert sofort alles in eine neue Sammlung namens {name}, ohne nach einem Namen zu fragen.",
       "withIndexes": "Auch dieselben Indizes anlegen",
-      "withIndexesHelp": "Der Server legt dieselben Indizes auf der neuen Sammlung aus den echten Indexdefinitionen an.",
+      "withIndexesHelp": "Der Server legt dieselben Indizes auf der neuen Sammlung aus den echten Indexdefinitionen an — die Indizes einer Deklaration nur, wenn auch die neue Sammlung deklariert ist.",
       "indexesCopied": "Angelegte Indizes: {count}",
       "indexesNone": "Die Quelle hat außer dem Standardindex keine Indizes.",
+      "indexesSkipped": "{count} Index der Deklaration wurde ausgelassen: Die neue Collection ist nicht deklariert, der Server würde ihn dort nicht verwalten. | {count} Indizes der Deklaration wurden ausgelassen: Die neue Collection ist nicht deklariert, der Server würde sie dort nicht verwalten.",
       "running": "{count} Dokument wird in der Datenbank kopiert … | {count} Dokumente werden in der Datenbank kopiert …"
     },
     "collectionRename": {

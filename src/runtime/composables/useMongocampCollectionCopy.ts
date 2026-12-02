@@ -25,6 +25,11 @@ export interface CopyResult {
   count: number
   /** How many indexes (besides `_id_`) were created on it. */
   indexes: number
+  /**
+   * Server 2.8: how many indexes of the source's declaration (`mongocamp_idx_*`) were not created, because the target is not
+   * declared and the server would not manage them there. 0 when none were left out (or the server did not say).
+   */
+  skippedIndexes: number
 }
 
 export interface BackupOptions extends Omit<CopyOptions, 'target'> {
@@ -38,6 +43,10 @@ export interface RenameResult {
   refused?: CopyRefusal
   /** The collection's new name. */
   target: string
+}
+
+function countOf(value: unknown): number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : 0
 }
 
 // the server answers 409 (code 4091, "send dropTarget true to replace it") for a target that exists
@@ -69,10 +78,10 @@ export function useMongocampCollectionCopy() {
         copyRequest: { target, filter: lucene, withIndexes: withIndexes ?? false },
         filterCaseInsensitive: lucene ? filterCaseInsensitive : undefined,
       }, signal ? { signal } : undefined)
-      return { target: response.name, count: response.count, indexes: response.indexes }
+      return { target: response.name, count: response.count, indexes: response.indexes, skippedIndexes: countOf(response.skippedIndexes) }
     }
     catch (error) {
-      if (isTargetExists(error)) return { refused: 'target-exists', target, count: 0, indexes: 0 }
+      if (isTargetExists(error)) return { refused: 'target-exists', target, count: 0, indexes: 0, skippedIndexes: 0 }
       throw error
     }
   }

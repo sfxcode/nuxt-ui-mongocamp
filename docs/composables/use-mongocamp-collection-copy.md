@@ -6,7 +6,7 @@ Copy a collection into a new one, make a quick timestamped backup, and rename a 
 const { copyCollection, backupCollection, renameCollection, listCollectionNames, countDocuments } = useMongocampCollectionCopy()
 
 const result = await copyCollection({ source: 'orders', target: 'orders_2025', filter: 'year:2025', withIndexes: true, signal })
-// → { target: 'orders_2025', count: 1834, indexes: 2 }
+// → { target: 'orders_2025', count: 1834, indexes: 2, skippedIndexes: 0 }
 const backup = await backupCollection({ source: 'orders', withIndexes: true })   // backup.target === 'orders_backup_20261104_153045'
 await renameCollection('orders_2025', 'orders_archive')                           // → { target: 'orders_archive' }
 ```
@@ -15,7 +15,7 @@ await renameCollection('orders_2025', 'orders_archive')                         
 
 One request. The server copies with its own checks — no cap, nothing held in the browser, and the copy is a snapshot taken by the server. `filter` is a Lucene filter (only matching documents are copied); `filterCaseInsensitive: true` matches its wildcards without regard to case (sent only with a filter). With `withIndexes` the server recreates every index except `_id_` from the **real index specifications** (compound order, unique, expiry, partial filter, text weights, collation) — nothing is skipped or approximated any more. Grants, the schema and GridFS files are not copied.
 
-Returns `{ target, count, indexes }` (documents in the new collection, indexes created). A target that exists (`409`, code `4091`) is returned as `{ refused: 'target-exists', target, count: 0, indexes: 0 }`; every other refusal (a reserved name: `400`, code `4007`) is thrown so the caller can show the server's message.
+Returns `{ target, count, indexes, skippedIndexes }` (documents in the new collection, indexes created, and — server 2.8 — indexes of the source's declaration that were not created because the target is not declared; `0` when none). A target that exists (`409`, code `4091`) is returned as `{ refused: 'target-exists', target, count: 0, indexes: 0, skippedIndexes: 0 }`; every other refusal (a reserved name: `400`, code `4007`) is thrown so the caller can show the server's message.
 
 ## `backupCollection(options)`
 

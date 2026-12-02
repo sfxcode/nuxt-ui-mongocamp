@@ -125,6 +125,28 @@ describe('MongocampCollectionCopy — copying', () => {
     expect(done).toEqual([{ target: 'orders_copy', copied: 3 }])
   })
 
+  it('says how many declared indexes were left out because the new collection is not declared', async () => {
+    mockCopyCollection.mockResolvedValueOnce({ name: 'orders_copy', count: 3, indexes: 1, skippedIndexes: 4 })
+    await mountCopy()
+    await type('orders_copy')
+    await button('Copy').trigger('click')
+    await wait()
+
+    expect(modal().find('[data-test="copy-indexes"]').text()).toBe('Indexes created: 1')
+    expect(modal().find('[data-test="copy-skipped-indexes"]').text()).toBe('4 indexes of the declaration were left out: the new collection is not declared, so the server would not manage them there.')
+  })
+
+  it('shows no skipped line when nothing was left out', async () => {
+    mockCopyCollection.mockResolvedValueOnce({ name: 'orders_copy', count: 3, indexes: 0, skippedIndexes: 0 })
+    await mountCopy()
+    await type('orders_copy')
+    await button('Copy').trigger('click')
+    await wait()
+
+    expect(modal().find('[data-test="copy-indexes"]').text()).toBe('The source has no indexes besides the default one.')
+    expect(modal().find('[data-test="copy-skipped-indexes"]').exists()).toBe(false)
+  })
+
   it('copies only the matching documents of a filtered dialog, and without indexes when unticked', async () => {
     await mountCopy({ filter: 'status:open' })
     await type('open_orders')

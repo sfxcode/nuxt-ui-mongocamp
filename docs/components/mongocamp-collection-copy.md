@@ -30,7 +30,7 @@ const open = ref(false)
 1. **Copy** — type the name of the new collection (letters, digits and `_ - .`, at most 100 characters; not `mc_*`, `*.files`, `*.chunks`, `system.*`, the source itself or any collection that exists, ignoring case; the form says which rule fails).
 2. **Quick backup** — one click, no name: the new collection is called `<source>_backup_<yyyymmdd>_<hhmmss>` (local time; `_2`, `_3`, … when that name exists). Odd characters in the source name become `_` and a long name is shortened.
 3. **One request.** The server copies the documents (the count is shown beforehand; a filtered dialog copies only the matches). While it runs the dialog shows a progress bar without numbers and **cannot be dismissed**, because the work happens on the server.
-4. **Also create the same indexes** (a checkbox, on by default; it applies to the copy and to the quick backup): the server recreates every index except `_id_` from the real index definitions — compound order, unique, expiry, partial filters, text weights, collations. The result says how many were created.
+4. **Also create the same indexes** (a checkbox, on by default; it applies to the copy and to the quick backup): the server recreates every index except `_id_` from the real index definitions — compound order, unique, expiry, partial filters, text weights, collations. The result says how many were created. Since server 2.8 the indexes a declaration manages (`mongocamp_idx_*`) are only created when the new collection is declared too; otherwise the result says how many were left out (`skippedIndexes`).
 
 ::: warning What is not copied
 Grants, the schema and the files of a GridFS bucket are never copied — only documents and, if ticked, indexes.

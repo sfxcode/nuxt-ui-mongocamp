@@ -938,7 +938,7 @@
       "dropDeclared": "It is part of the collection's declaration, so the next start of the server creates it again — change the declaration to remove it for good.",
       "createDeclaredNote": "This collection is declared: indexes you add here stay, but the place for lasting indexes is its declaration (indexes), which the server keeps in sync.",
       "unmanaged": "not managed here",
-      "unmanagedHint": "Named like an index the server manages for a declared collection (copied from one?). This collection is not declared, so the server keeps it as an ordinary index. A declaration added for this collection later drops it at the next start unless it declares it."
+      "unmanagedHint": "Named like an index the server manages for a declared collection (copied from one before server 2.8, which leaves them out). This collection is not declared, so the server keeps it as an ordinary index. A declaration added for this collection later drops it at the next start unless it declares it."
     },
     "collectionCopy": {
       "title": "Copy collection {source}",
@@ -965,9 +965,10 @@
       "quickBackup": "Quick backup",
       "quickBackupHint": "Copies everything now into a new collection named {name}, without asking for a name.",
       "withIndexes": "Also create the same indexes",
-      "withIndexesHelp": "The server creates the same indexes on the new collection from the real index definitions.",
+      "withIndexesHelp": "The server creates the same indexes on the new collection from the real index definitions — the indexes of a declaration only when the new collection is declared too.",
       "indexesCopied": "Indexes created: {count}",
       "indexesNone": "The source has no indexes besides the default one.",
+      "indexesSkipped": "{count} index of the declaration was left out: the new collection is not declared, so the server would not manage it there. | {count} indexes of the declaration were left out: the new collection is not declared, so the server would not manage them there.",
       "running": "Copying {count} document inside the database… | Copying {count} documents inside the database…"
     },
     "collectionRename": {

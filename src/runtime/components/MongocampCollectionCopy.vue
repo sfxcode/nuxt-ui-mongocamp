@@ -191,7 +191,14 @@ async function start(quick = false) {
           class="text-sm"
           data-test="copy-indexes"
         >
-          {{ (result?.indexes ?? 0) > 0 ? t('nuxtUiMongocamp.collectionCopy.indexesCopied', { count: result?.indexes ?? 0 }) : t('nuxtUiMongocamp.collectionCopy.indexesNone') }}
+          {{ (result?.indexes ?? 0) > 0 || (result?.skippedIndexes ?? 0) > 0 ? t('nuxtUiMongocamp.collectionCopy.indexesCopied', { count: result?.indexes ?? 0 }) : t('nuxtUiMongocamp.collectionCopy.indexesNone') }}
+        </p>
+        <p
+          v-if="withIndexes && (result?.skippedIndexes ?? 0) > 0"
+          class="text-sm text-muted"
+          data-test="copy-skipped-indexes"
+        >
+          {{ t('nuxtUiMongocamp.collectionCopy.indexesSkipped', { count: result?.skippedIndexes ?? 0 }, result?.skippedIndexes ?? 0) }}
         </p>
       </div>
     </template>
