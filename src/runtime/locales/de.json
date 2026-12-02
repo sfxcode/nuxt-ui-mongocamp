@@ -233,8 +233,11 @@
         },
         "noBehaviours": "Keine Verhaltensweisen eingeschaltet.",
         "timestamps": "Zeitstempel",
+        "timestampsInsertKeeps": "das Einfügen durch einen Administrator behält die gesendeten Werte",
+        "timestampsUpdateKeeps": "eine Änderung durch einen Administrator behält {fields}, wenn sie es verlangt",
         "owner": "Besitzer",
         "ownerDetail": "Feld {field}, lesen: {read}",
+        "ownerInsertKeeps": "das Einfügen durch einen Administrator behält den gesendeten Eigentümer",
         "ownerRead": {
           "own": "nur eigene Dokumente",
           "all": "alle mit Leserecht",

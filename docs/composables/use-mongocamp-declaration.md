@@ -23,7 +23,7 @@ changed is dropped. Works in proxy mode.
 `protectedFields` and, when on, `timestamps` (`createdAt`, `updatedAt`, `createdBy?`, `updatedBy?`), `owner` (`field`,
 `read`: `own` / `all` / `custom`), `softDelete` (`field`, `purgeAfterDays?`), `versioned` (`mode`, `field`, `required`) and
 `audit` (`retentionDays`). The server sends them resolved; anything garbled turns that behaviour off. Helpers in the same
-file: `behavioursOf`, `isSystemField`, `isProtectedField`, `isServerOwnedField`, `versionOf`, `deletedMarkOf`.
+file: `behavioursOf`, `isSystemField`, `isProtectedField`, `isServerOwnedField`, `versionOf`, `deletedMarkOf`, `preservedOnInsert` (server 2.7: the fields an administrator's insert keeps; `timestamps.preserveOnInsert`/`preserveOnUpdate` and `owner.preserveOnInsert` are kept on the declaration only when `true`).
 
 Server 2.4 adds `indexes` (`DeclaredIndex`: `name`, `keys` in index order with direction `1` / `-1` / `text`, `unique`) and
 `refs` (`DeclaredRef`: `field`, `collection` as the routes name it, `database` for another database). Helpers:

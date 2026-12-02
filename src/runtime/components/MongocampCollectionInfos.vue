@@ -113,11 +113,18 @@ const declarationRows = computed<DeclarationRow[]>(() => {
   const rows: DeclarationRow[] = []
   const d = (key: string, params?: Record<string, unknown>) => t(`nuxtUiMongocamp.collectionInfos.declaration.${key}`, params ?? {})
   if (declared.timestamps) {
-    const { createdAt, updatedAt, createdBy, updatedBy } = declared.timestamps
-    rows.push({ key: 'timestamps', label: d('timestamps'), detail: [createdAt, updatedAt, createdBy, updatedBy].filter(Boolean).join(', ') })
+    const { createdAt, updatedAt, createdBy, updatedBy, preserveOnInsert, preserveOnUpdate } = declared.timestamps
+    // server 2.7/2.8: what an administrator's write may keep of these fields
+    const detail = [
+      [createdAt, updatedAt, createdBy, updatedBy].filter(Boolean).join(', '),
+      preserveOnInsert ? d('timestampsInsertKeeps') : '',
+      preserveOnUpdate ? d('timestampsUpdateKeeps', { fields: [updatedAt, updatedBy].filter(Boolean).join(', ') }) : '',
+    ]
+    rows.push({ key: 'timestamps', label: d('timestamps'), detail: detail.filter(Boolean).join(' · ') })
   }
   if (declared.owner) {
-    rows.push({ key: 'owner', label: d('owner'), detail: d('ownerDetail', { field: declared.owner.field, read: d(`ownerRead.${declared.owner.read}`) }) })
+    const base = d('ownerDetail', { field: declared.owner.field, read: d(`ownerRead.${declared.owner.read}`) })
+    rows.push({ key: 'owner', label: d('owner'), detail: declared.owner.preserveOnInsert ? `${base} · ${d('ownerInsertKeeps')}` : base })
   }
   if (declared.softDelete) {
     const { field, purgeAfterDays } = declared.softDelete

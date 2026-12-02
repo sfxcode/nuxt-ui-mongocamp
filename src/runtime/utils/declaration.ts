@@ -11,12 +11,18 @@ export interface TimestampsSpec {
   updatedAt: string
   createdBy?: string
   updatedBy?: string
+  /** Server 2.7: an administrator's insert (also one acting for a user) keeps the values it sends for these fields. */
+  preserveOnInsert?: true
+  /** Server 2.8: an administrator's update keeps the `updatedAt`/`updatedBy` it sends with `X-MONGOCAMP-KEEP-TIMESTAMPS`. */
+  preserveOnUpdate?: true
 }
 
 export interface OwnerSpec {
   field: string
   /** `own`, `all`, or `custom` for a read rule written as a function (it cannot be sent). */
   read: 'own' | 'all' | 'custom'
+  /** Server 2.7: an administrator's insert keeps the owner it sends. (2.8 honours it but does not answer it yet.) */
+  preserveOnInsert?: true
 }
 
 export interface SoftDeleteSpec {
@@ -136,6 +142,8 @@ function timestampsOf(value: unknown): TimestampsSpec | undefined {
     updatedAt,
     ...(text(value.createdBy) ? { createdBy: text(value.createdBy) } : {}),
     ...(text(value.updatedBy) ? { updatedBy: text(value.updatedBy) } : {}),
+    ...(value.preserveOnInsert === true ? { preserveOnInsert: true as const } : {}),
+    ...(value.preserveOnUpdate === true ? { preserveOnUpdate: true as const } : {}),
   }
 }
 
@@ -144,7 +152,7 @@ function ownerOf(value: unknown): OwnerSpec | undefined {
   const field = text(value.field)
   if (!field) return undefined
   const read = value.read === 'own' || value.read === 'all' ? value.read : 'custom'
-  return { field, read }
+  return { field, read, ...(value.preserveOnInsert === true ? { preserveOnInsert: true as const } : {}) }
 }
 
 function softDeleteOf(value: unknown): SoftDeleteSpec | undefined {
@@ -239,6 +247,20 @@ export function normalizeDeclaration(raw: unknown): Declaration | null {
   if (versioned) declaration.versioned = versioned
   if (audit) declaration.audit = audit
   return declaration
+}
+
+/**
+ * The fields an administrator's insert keeps when it sends them (server 2.7 `preserveOnInsert`): the timestamp fields, and
+ * the owner field when the declaration says so. Every other caller's values for them are replaced by the server. `[]` for
+ * none or no declaration.
+ */
+export function preservedOnInsert(declaration: Declaration | null | undefined): string[] {
+  const timestamps = declaration?.timestamps
+  const owner = declaration?.owner
+  return [
+    ...(timestamps?.preserveOnInsert ? [timestamps.createdAt, timestamps.updatedAt, timestamps.createdBy, timestamps.updatedBy].filter((path): path is string => Boolean(path)) : []),
+    ...(owner?.preserveOnInsert ? [owner.field] : []),
+  ]
 }
 
 /** Which behaviours are on; all `false` for no declaration. */

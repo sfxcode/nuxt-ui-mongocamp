@@ -32,8 +32,9 @@ A collection that does not exist (any more) answers `404`: instead of an empty p
 ## Declared collection
 
 For a collection declared on the server (2.3, see [Declared collections](/guide/declared-collections)) a card shows the
-validation mode (*off* / *warn* / *error*), one row per behaviour that is on — timestamps (the fields), owner (field and
-who reads), soft delete (field, purge days), versioned (counter field or update time, *every change must send it*),
+validation mode (*off* / *warn* / *error*), one row per behaviour that is on — timestamps (the fields; server 2.7/2.8: whether an administrator's insert keeps the
+values it sends, `preserveOnInsert`, and an update keeps the change fields when asked, `preserveOnUpdate`), owner (field and
+who reads, and whether an administrator's insert keeps the owner it sends), soft delete (field, purge days), versioned (counter field or update time, *every change must send it*),
 audit history (days kept) — and the fields the server writes or protects. Server 2.4/2.6: the declared indexes (with
 *unique*, *sparse*, the behaviour that asked for one and the soft-delete partial filter), the references linking their
 targets, and **Referenced by** linking the collections whose references point here. An undeclared collection (404) shows nothing.

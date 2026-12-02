@@ -6,6 +6,7 @@ import {
   isServerOwnedField,
   isSystemField,
   normalizeDeclaration,
+  preservedOnInsert,
   versionOf,
   declaredIndexNamed,
   isManagedIndexName,
@@ -195,5 +196,31 @@ describe('declared indexes and references (server 2.4)', () => {
     expect(isManagedIndexName('mongocamp_idx_status_1')).toBe(true)
     expect(isManagedIndexName('status_1')).toBe(false)
     expect(isManagedIndexName('_id_')).toBe(false)
+  })
+})
+
+// server 2.7/2.8 (plan 37 phase 7): what an administrator's write may keep; the raw answer recorded in phase 1
+describe('preserve flags', () => {
+  const PRESERVED = {
+    name: 'e2e_preserved', database: 'db', validation: 'warn', systemFields: ['createdAt', 'updatedAt', 'createdBy', 'updatedBy', 'owner'], protectedFields: [],
+    indexes: [], refs: [], referencedBy: [],
+    timestamps: { createdAt: 'createdAt', updatedAt: 'updatedAt', createdBy: 'createdBy', updatedBy: 'updatedBy', preserveOnInsert: true, preserveOnUpdate: true },
+    owner: { field: 'owner', read: 'all' },
+  }
+
+  it('keeps the flags that are true, and only those', () => {
+    const declaration = normalizeDeclaration(PRESERVED)!
+    expect(declaration.timestamps).toEqual({ createdAt: 'createdAt', updatedAt: 'updatedAt', createdBy: 'createdBy', updatedBy: 'updatedBy', preserveOnInsert: true, preserveOnUpdate: true })
+    expect(declaration.owner).toEqual({ field: 'owner', read: 'all' })
+    const odd = normalizeDeclaration({ ...PRESERVED, timestamps: { createdAt: 'c', updatedAt: 'u', preserveOnInsert: 'yes', preserveOnUpdate: false }, owner: { field: 'o', read: 'own', preserveOnInsert: true } })!
+    expect(odd.timestamps).toEqual({ createdAt: 'c', updatedAt: 'u' })
+    expect(odd.owner).toEqual({ field: 'o', read: 'own', preserveOnInsert: true })
+  })
+
+  it('preservedOnInsert: the timestamp fields (and the owner when the server says so) an administrator\'s insert keeps', () => {
+    expect(preservedOnInsert(normalizeDeclaration(PRESERVED))).toEqual(['createdAt', 'updatedAt', 'createdBy', 'updatedBy'])
+    expect(preservedOnInsert(normalizeDeclaration({ ...PRESERVED, owner: { field: 'owner', read: 'all', preserveOnInsert: true } }))).toEqual(['createdAt', 'updatedAt', 'createdBy', 'updatedBy', 'owner'])
+    expect(preservedOnInsert(normalizeDeclaration({ ...PRESERVED, timestamps: { createdAt: 'c', updatedAt: 'u' } }))).toEqual([])
+    expect(preservedOnInsert(null)).toEqual([])
   })
 })

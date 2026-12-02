@@ -233,8 +233,11 @@
         },
         "noBehaviours": "No behaviours switched on.",
         "timestamps": "Timestamps",
+        "timestampsInsertKeeps": "an administrator's insert keeps the values it sends",
+        "timestampsUpdateKeeps": "an administrator's update keeps {fields} when asked",
         "owner": "Owner",
         "ownerDetail": "Field {field}, reads: {read}",
+        "ownerInsertKeeps": "an administrator's insert keeps the owner it sends",
         "ownerRead": {
           "own": "own documents only",
           "all": "everyone with the read grant",

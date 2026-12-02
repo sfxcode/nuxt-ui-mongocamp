@@ -125,6 +125,20 @@ describe('MongocampCollectionInfos — declared collection (server 2.3)', () => 
     expect(card(component).find('[data-test="declaration-protectedFields"]').text()).toContain('approved')
   })
 
+  it('says what an administrator\'s writes may keep (server 2.7/2.8 preserve flags)', async () => {
+    mockGetDeclarationRaw.mockResolvedValue({ raw: new Response(JSON.stringify({
+      ...ORDERS,
+      timestamps: { ...ORDERS.timestamps, preserveOnInsert: true, preserveOnUpdate: true },
+      owner: { field: 'owner', read: 'all', preserveOnInsert: true },
+    })) })
+    const component = await mountInfos()
+    const rows = card(component).findAll('dt').map(dt => `${dt.text()} = ${dt.element.nextElementSibling?.textContent?.trim()}`)
+    expect(rows.slice(0, 2)).toEqual([
+      'Timestamps = createdAt, updatedAt, createdBy, updatedBy · an administrator\'s insert keeps the values it sends · an administrator\'s update keeps updatedAt, updatedBy when asked',
+      'Owner = Field owner, reads: everyone with the read grant · an administrator\'s insert keeps the owner it sends',
+    ])
+  })
+
   it('lists the declared indexes and links each reference to its target (server 2.4)', async () => {
     mockGetDeclarationRaw.mockResolvedValue({ raw: new Response(JSON.stringify({
       ...ORDERS,
