@@ -346,6 +346,21 @@ describe('MongocampIndexes — drop', () => {
     expect(c.findComponent(MongocampIndexes).emitted('changed')).toHaveLength(1)
   })
 
+  it('takes an index that is already gone (404) as dropped: closes, reloads, says so, emits changed', async () => {
+    mockDeleteIndex.mockRejectedValueOnce(Object.assign(new Error('Response returned an error code'), { name: 'ResponseError', response: new Response('{"code":27,"msg":"index not found with name [name_1]"}', { status: 404 }) }))
+    const c = await mountIndexes()
+    await openDrop(c, 'name_1')
+    await modal().find('input').setValue('name_1')
+    await wait()
+    await confirm().trigger('click')
+    await wait()
+
+    expect(modal().text()).not.toContain('index not found')
+    expect(modal().text()).toContain('Index name_1 no longer existed')
+    expect(mockListIndices).toHaveBeenCalledTimes(2)
+    expect(c.findComponent(MongocampIndexes).emitted('changed')).toHaveLength(1)
+  })
+
   it('keeps the dialog open with the server message when the drop fails', async () => {
     mockDeleteIndex.mockRejectedValueOnce(new Error('index not found with name [name_1]'))
     const c = await mountIndexes()

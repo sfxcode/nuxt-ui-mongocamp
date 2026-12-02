@@ -139,6 +139,14 @@ describe('deleteIndex', () => {
     expect(mockIndexApi.deleteIndex).toHaveBeenCalledWith({ collectionName: 'users', indexName: 'email_1' })
     expect(result).toEqual({ dropped: true })
   })
+
+  it('resolves undefined when the index is already gone (server 2.8: 404, code 27) and rejects every other failure', async () => {
+    const failure = (status: number) => Object.assign(new Error('Response returned an error code'), { name: 'ResponseError', response: new Response('{}', { status }) })
+    mockIndexApi.deleteIndex.mockRejectedValueOnce(failure(404))
+    await expect(useMongocampIndex().deleteIndex('users', 'email_1')).resolves.toBeUndefined()
+    mockIndexApi.deleteIndex.mockRejectedValueOnce(failure(500))
+    await expect(useMongocampIndex().deleteIndex('users', 'email_1')).rejects.toThrow()
+  })
 })
 
 describe('createIndexForField', () => {

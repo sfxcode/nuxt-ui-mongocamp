@@ -1,4 +1,5 @@
 import { useMongocampClientApi } from '#imports'
+import { ignoringNotFound } from '../utils/serverError'
 import type { IndexCreateResponse, IndexDropResponse, IndexInfo, IndexOptionsRequest, MongoIndex } from '@sfxcode/nuxt-mongocamp-server'
 
 const REQUEST_TIMEOUT_MS = 15000
@@ -57,8 +58,12 @@ export function useMongocampIndex() {
     return indexApi.createExpiringIndex({ collectionName, fieldName, duration })
   }
 
-  async function deleteIndex(collectionName: string, indexName: string): Promise<IndexDropResponse> {
-    return indexApi.deleteIndex({ collectionName, indexName })
+  /**
+   * Drops an index. `undefined` when it was already gone (server 2.8 answers 404, code 27 — someone else dropped it, or the
+   * server removed a declared one at start); like the module's other deletes, that counts as done. Other failures reject.
+   */
+  async function deleteIndex(collectionName: string, indexName: string): Promise<IndexDropResponse | undefined> {
+    return ignoringNotFound(() => indexApi.deleteIndex({ collectionName, indexName }))
   }
 
   return { listIndexes, listIndexDetails, createIndex, createOrderedIndex, createIndexForField, createUniqueIndex, createTextIndex, createExpiringIndex, deleteIndex }

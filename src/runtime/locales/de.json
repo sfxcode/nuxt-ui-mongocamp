@@ -913,6 +913,7 @@
       "errorEmptyKeys": "Geben Sie mindestens ein Feld an",
       "created": "Index {name} erstellt",
       "dropped": "Index {name} gelöscht",
+      "alreadyGone": "Index {name} existierte nicht mehr — die Liste ist jetzt aktuell",
       "dropTitle": "Index löschen",
       "dropDescription": "Löscht den Index {name}. Abfragen, die ihn genutzt haben, werden langsamer. Das kann nicht rückgängig gemacht werden.",
       "dropConfirm": "Index löschen",

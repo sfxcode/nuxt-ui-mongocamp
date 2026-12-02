@@ -913,6 +913,7 @@
       "errorEmptyKeys": "Enter at least one field",
       "created": "Index {name} created",
       "dropped": "Index {name} dropped",
+      "alreadyGone": "Index {name} no longer existed — the list is up to date now",
       "dropTitle": "Delete index",
       "dropDescription": "Deletes the index {name}. Queries that used it get slower. This cannot be undone.",
       "dropConfirm": "Delete index",

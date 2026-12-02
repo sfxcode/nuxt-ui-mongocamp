@@ -16,7 +16,7 @@ const {
   createUniqueIndex,     // (collectionName: string, fieldName: string, sortAscending?: boolean) => Promise<IndexCreateResponse>
   createTextIndex,       // (collectionName: string, fieldName: string) => Promise<IndexCreateResponse>
   createExpiringIndex,   // (collectionName: string, fieldName: string, duration: string) => Promise<IndexCreateResponse>
-  deleteIndex,           // (collectionName: string, indexName: string) => Promise<IndexDropResponse>
+  deleteIndex,           // (collectionName: string, indexName: string) => Promise<IndexDropResponse | undefined> — undefined: already gone (404)
 } = useMongocampIndex()
 ```
 

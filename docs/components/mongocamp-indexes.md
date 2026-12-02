@@ -70,7 +70,7 @@ Every kind but expiring can get a **name**, be **sparse** (only documents that h
 
 ## Dropping
 
-The trash button asks for the **index name** (the same typed confirmation as dropping a collection, [`MongocampConfirmByName`](/components/mongocamp-confirm-by-name)). The `_id_` index has no drop button and the component refuses it as well.
+The trash button asks for the **index name** (the same typed confirmation as dropping a collection, [`MongocampConfirmByName`](/components/mongocamp-confirm-by-name)). The `_id_` index has no drop button and the component refuses it as well. An index that is already gone (server 2.8 answers `404`, code `27` — dropped elsewhere meanwhile) counts as dropped: the dialog closes, an info toast says so, the list reloads and `changed` is emitted.
 
 ## Declared collections
 

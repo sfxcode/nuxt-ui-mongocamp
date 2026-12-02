@@ -332,8 +332,10 @@ function askDrop(name: string) {
 
 async function runDrop() {
   if (!canDropIndex(dropName.value)) return
-  await deleteIndex(props.collectionName, dropName.value)
-  toast.add({ title: t('nuxtUiMongocamp.indexes.dropped', { name: dropName.value }), color: 'success' })
+  const dropped = await deleteIndex(props.collectionName, dropName.value)
+  toast.add(dropped
+    ? { title: t('nuxtUiMongocamp.indexes.dropped', { name: dropName.value }), color: 'success' }
+    : { title: t('nuxtUiMongocamp.indexes.alreadyGone', { name: dropName.value }), color: 'info' })
   await load()
   emit('changed')
 }
