@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { DOMWrapper, enableAutoUnmount } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { clearNuxtState } from '#imports'
 import { UApp, USelect } from '#components'
 import MongocampImport from '../../src/runtime/components/MongocampImport.vue'
 
@@ -31,14 +32,23 @@ function button(label: string) {
 
 const mockInsertMany = vi.fn()
 const mockImportDocuments = vi.fn()
+// server 2.3: the collection's declaration; none by default (404)
+const mockGetDeclarationRaw = vi.fn()
+const session = vi.hoisted(() => ({ isAdmin: true, proxy: false }))
 
 mockNuxtImport('useMongocampApi', () => {
-  return () => ({ documentApi: { insertMany: mockInsertMany, importDocuments: mockImportDocuments } })
+  return () => ({ documentApi: { insertMany: mockInsertMany, importDocuments: mockImportDocuments }, collectionApi: { getCollectionDeclarationRaw: mockGetDeclarationRaw } })
 })
+mockNuxtImport('useMongocampStorage', () => () => ({ value: { token: 't', profile: { user: 'importer', isAdmin: session.isAdmin, roles: [] } } }))
+mockNuxtImport('useMongocampProxyMode', () => () => session.proxy)
 
 beforeEach(() => {
   vi.clearAllMocks()
+  session.isAdmin = true
+  session.proxy = false
+  clearNuxtState('mongocamp-declarations')
   mockInsertMany.mockResolvedValue({ wasAcknowledged: true })
+  mockGetDeclarationRaw.mockRejectedValue(Object.assign(new Error('x'), { response: new Response('{}', { status: 404 }) }))
 })
 
 async function mountAndOpen() {
@@ -280,5 +290,80 @@ describe('MongocampImport', () => {
       slice.mockRestore()
       whole.mockRestore()
     })
+  })
+})
+
+// plan 37 phase 8: a declared collection with timestamps (server 2.3) gets its times from the server — no metaData stamp of
+// the module; server 2.7 `preserveOnInsert` keeps the file's values for an administrator's import
+describe('MongocampImport — declared timestamps', () => {
+  // the playground's `notes` (nested timestamps)
+  const NOTES = {
+    name: 'people', database: 'db', validation: 'warn', protectedFields: [], indexes: [], refs: [], referencedBy: [],
+    systemFields: ['metaData.created', 'metaData.updated', 'metaData.createdBy', 'metaData.updatedBy'],
+    timestamps: { createdAt: 'metaData.created', updatedAt: 'metaData.updated', createdBy: 'metaData.createdBy', updatedBy: 'metaData.updatedBy', preserveOnInsert: true },
+  }
+  const exported = '[{"name":"n1","metaData":{"created":{"$date":"2001-02-03T04:05:06Z"},"updated":{"$date":"2002-03-04T05:06:07Z"},"createdBy":"ann","updatedBy":"bob"}}]'
+  const declare = (declaration: Record<string, unknown>) => mockGetDeclarationRaw.mockResolvedValue({ raw: new Response(JSON.stringify(declaration)) })
+  const note = () => modal().find('[data-test="import-server-fields"]')
+  // the file's times and users go out unchanged — nothing of the module's stamp ("now", the importer) in between
+  function expectFileTimes(metaData: unknown) {
+    const sent = metaData as Record<string, unknown>
+    expect(Object.keys(sent).sort()).toEqual(['created', 'createdBy', 'updated', 'updatedBy'])
+    expect(sent).toMatchObject({ createdBy: 'ann', updatedBy: 'bob' })
+    expect(new Date(String(sent.created)).toISOString()).toBe('2001-02-03T04:05:06.000Z')
+    expect(new Date(String(sent.updated)).toISOString()).toBe('2002-03-04T05:06:07.000Z')
+  }
+
+  it('keeps the file\'s times for an administrator, says so, and adds no metaData stamp of its own', async () => {
+    declare(NOTES)
+    await mountAndOpen()
+    await chooseFile('notes.json', exported)
+
+    expect(note().text()).toBe('This collection keeps metaData.created, metaData.updated, metaData.createdBy, metaData.updatedBy from the file for an administrator\'s import.')
+    expect(modal().text()).not.toContain('Add created/updated information')
+    await button('Import 1 row')?.trigger('click')
+    await wait()
+    expectFileTimes(sentRows()[0]!.metaData)
+  })
+
+  it('tells a non-administrator that the server sets them', async () => {
+    session.isAdmin = false
+    declare(NOTES)
+    await mountAndOpen()
+    await chooseFile('notes.json', exported)
+    expect(note().text()).toBe('The server sets metaData.created, metaData.updated, metaData.createdBy, metaData.updatedBy itself — values in the file are replaced.')
+  })
+
+  it('says the same without preserveOnInsert, also to an administrator', async () => {
+    declare({ ...NOTES, timestamps: { createdAt: 'createdAt', updatedAt: 'updatedAt' } })
+    await mountAndOpen()
+    await chooseFile('notes.json', exported)
+    expect(note().text()).toBe('The server sets createdAt, updatedAt itself — values in the file are replaced.')
+    await button('Import 1 row')?.trigger('click')
+    await wait()
+    // no stray metaData stamp either (the file's own metaData goes as it is)
+    expectFileTimes(sentRows()[0]!.metaData)
+  })
+
+  it('cannot tell in proxy mode: kept only when the api key belongs to an administrator', async () => {
+    session.proxy = true
+    declare(NOTES)
+    await mountAndOpen()
+    await chooseFile('notes.json', exported)
+    expect(note().text()).toBe('This collection keeps metaData.created, metaData.updated, metaData.createdBy, metaData.updatedBy from the file only when the api key belongs to an administrator; otherwise the server sets them.')
+  })
+
+  it('shows the note for a NDJSON file too', async () => {
+    declare(NOTES)
+    await mountAndOpen()
+    await chooseFile('notes.ndjson', '{"name":"n1"}\n')
+    expect(modal().find('[data-test="ndjson-preview"]').find('[data-test="import-server-fields"]').exists()).toBe(true)
+  })
+
+  it('keeps the stamp switch and shows no note for an undeclared collection', async () => {
+    await mountAndOpen()
+    await chooseFile('notes.json', exported)
+    expect(note().exists()).toBe(false)
+    expect(modal().text()).toContain('Add created/updated information')
   })
 })

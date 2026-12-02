@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useI18n, useMongocampError } from '#imports'
+import { useI18n, useMongocampError, useMongocampProxyMode, useMongocampRoles } from '#imports'
 import { useMongocampImport } from '../composables/useMongocampImport'
 import { DEFAULT_IMPORT_LIMITS } from '../utils/importRows'
 import type { ImportColumnType, ImportError } from '../utils/importRows'
@@ -9,6 +9,7 @@ import type { ImportFormat } from '../utils/importPipeline'
 import { formatBytes } from '../utils/formatBytes'
 import type { ImportResponse } from '@sfxcode/nuxt-mongocamp-server'
 import { useMongocampUi } from '../composables/useMongocampUi'
+import { useMongocampDeclaration } from '../composables/useMongocampDeclaration'
 
 const props = defineProps<{
   collectionName: string
@@ -37,6 +38,22 @@ const { t } = useI18n()
 const ui = useMongocampUi()
 const { describeServerError } = useMongocampError()
 const { importRows, importNdjson } = useMongocampImport()
+const { isAdmin } = useMongocampRoles()
+const isProxyMode = useMongocampProxyMode()
+
+// Server 2.3: a declared collection with `timestamps` gets its times from the server — like the edit form, no metaData stamp
+// of the module (it would be a second, stray set, or — with `preserveOnInsert` — overwrite the file's times). Server 2.7
+// `preserveOnInsert`: an administrator's insert keeps the values the file has for them (an export imported again).
+const { declaration, load: loadDeclaration } = useMongocampDeclaration(() => props.collectionName)
+const serverTimestamps = computed(() => declaration.value?.timestamps)
+const timestampNote = computed(() => {
+  const timestamps = serverTimestamps.value
+  if (!timestamps) return null
+  const fields = [timestamps.createdAt, timestamps.updatedAt, timestamps.createdBy, timestamps.updatedBy].filter(Boolean).join(', ')
+  // proxy mode cannot tell whether the api key's user is an administrator
+  const key = !timestamps.preserveOnInsert ? 'timestampsReplaced' : isProxyMode ? 'timestampsKeptForAdminKey' : isAdmin.value ? 'timestampsKept' : 'timestampsReplaced'
+  return t(`nuxtUiMongocamp.import.${key}`, { fields })
+})
 
 const isOpen = ref(false)
 const step = ref<Step>('select')
@@ -153,7 +170,8 @@ function openModal() {
 }
 
 watch(isOpen, (open) => {
-  if (!open) resetState()
+  if (open) void loadDeclaration()
+  else resetState()
 })
 
 function openFilePicker() {
@@ -288,7 +306,7 @@ async function runImport(rows: Record<string, unknown>[], sources: number[]) {
 
   const result = await importRows(props.collectionName, rows, {
     signal: run.signal,
-    stampMetadata: stampMetadata.value,
+    stampMetadata: stampMetadata.value && !serverTimestamps.value,
     onProgress: (p) => {
       progress.value = p
     },
@@ -399,6 +417,13 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
           icon="i-lucide-info"
           :description="t('nuxtUiMongocamp.import.ndjsonNote')"
         />
+        <p
+          v-if="timestampNote"
+          class="text-sm text-muted"
+          data-test="import-server-fields"
+        >
+          {{ timestampNote }}
+        </p>
         <UAlert
           v-if="serverPreview.unreadable > 0"
           color="warning"
@@ -532,7 +557,15 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
             />
           </div>
 
+          <p
+            v-if="timestampNote"
+            class="text-sm text-muted"
+            data-test="import-server-fields"
+          >
+            {{ timestampNote }}
+          </p>
           <USwitch
+            v-else
             v-model="stampMetadata"
             :label="t('nuxtUiMongocamp.import.stampMetadata')"
           />
