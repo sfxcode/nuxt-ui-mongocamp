@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { useNuxtApp } from '#app'
 import { UApp } from '#components'
 import MongocampServerInfo from '../../src/runtime/components/MongocampServerInfo.vue'
 
@@ -94,5 +95,30 @@ describe('MongocampServerInfo', () => {
 
     expect(getStats).not.toHaveBeenCalled()
     expect(getCapabilities).not.toHaveBeenCalled()
+  })
+})
+
+// server 2.8: the version answer names the server core (plan 37 phase 6)
+describe('MongocampServerInfo — server core', () => {
+  let before: unknown
+  beforeEach(() => {
+    before = useNuxtApp().$mongocampVersion.value
+  })
+  afterEach(() => {
+    useNuxtApp().$mongocampVersion.value = before as never
+  })
+  async function mountWith(version: Record<string, unknown> | null) {
+    useNuxtApp().$mongocampVersion.value = version as never
+    return mountInfo()
+  }
+
+  it('lists the server core under the MongoCamp version', async () => {
+    const c = await mountWith({ name: 'mongocamp-nitro-server', version: '2.8.0', core: { name: '@sfxcode/mongocamp-server-core', version: '2.8.0' } })
+    expect(c.find('[data-testid="core-version"]').text()).toBe('@sfxcode/mongocamp-server-core v2.8.0')
+  })
+
+  it('has no such row when the server does not name its core', async () => {
+    const c = await mountWith({ name: 'mongocamp-nitro-server', version: '2.8.0' })
+    expect(c.find('[data-testid="core-version"]').exists()).toBe(false)
   })
 })

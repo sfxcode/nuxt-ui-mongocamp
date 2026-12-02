@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n, useMongocampProxyMode, useMongocampStorage, useMongocampSystem } from '#imports'
 import { useNuxtApp } from '#app'
 import { useMongocampUi } from '../composables/useMongocampUi'
+import { coreVersionOf } from '../utils/serverInfo'
 
 const props = withDefaults(defineProps<{
   /** Hide the MongoDB version badge (it is also hidden while the server cannot tell, e.g. before login). */
@@ -18,6 +19,8 @@ const isProxyMode = useMongocampProxyMode()
 
 // `$mongocampVersion` is provided by the module's runtime plugin as a Ref
 const version = computed(() => $mongocampVersion.value)
+// server 2.8: the core that runs; in the badge only when its version is not the application's, always in the tooltip
+const core = computed(() => coreVersionOf(version.value))
 
 // Both routes need a login (the version endpoint does not), so ask only once there is a session or in proxy mode, and
 // never show an error. `GET /system/info` (the full version) is for administrators; everybody else gets the major
@@ -57,8 +60,12 @@ watch(canAsk, async (ask) => {
       color="primary"
       :variant="ui.badge.variant"
       icon="i-lucide-database"
+      :title="core ? t('nuxtUiMongocamp.version.core', { name: core.name, version: core.version }) : undefined"
+      data-testid="mongocamp-version"
     >
-      {{ version.name }} v{{ version.version }}
+      {{ version.name }} v{{ version.version }}<template v-if="core?.differs">
+        · core v{{ core.version }}
+      </template>
     </UBadge>
     <UBadge
       v-else

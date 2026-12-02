@@ -28,3 +28,24 @@ export function connectionUsage(current: number | null | undefined, available: n
 
 export const OP_COUNTER_KEYS = ['insert', 'query', 'update', 'delete', 'getmore', 'command'] as const
 export type OpCounterKey = typeof OP_COUNTER_KEYS[number]
+
+export interface CoreVersion {
+  name: string
+  version: string
+  /** The core's version is not the application's (an application that embeds the core under its own name and version). */
+  differs: boolean
+}
+
+/**
+ * The server core named by `GET /version` (server 2.8 `core: { name, version }`), or `null` when the answer has none or an
+ * unusable one. `differs` compares the versions only — the stock server is `mongocamp-nitro-server` on
+ * `@sfxcode/mongocamp-server-core` of the same version.
+ */
+export function coreVersionOf(version: unknown): CoreVersion | null {
+  if (typeof version !== 'object' || version === null) return null
+  const { core, version: appVersion } = version as { core?: unknown, version?: unknown }
+  if (typeof core !== 'object' || core === null) return null
+  const { name, version: coreVersion } = core as { name?: unknown, version?: unknown }
+  if (typeof name !== 'string' || name === '' || typeof coreVersion !== 'string' || coreVersion === '') return null
+  return { name, version: coreVersion, differs: coreVersion !== appVersion }
+}

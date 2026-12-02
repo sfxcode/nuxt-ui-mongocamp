@@ -5,7 +5,7 @@ import { useNuxtApp } from '#app'
 import type { Capabilities, SystemStats } from '@sfxcode/nuxt-mongocamp-server'
 import { useMongocampAutoRefresh } from '../composables/useMongocampAutoRefresh'
 import { formatBytes } from '../utils/formatBytes'
-import { connectionUsage, formatCount, formatUptime, OP_COUNTER_KEYS } from '../utils/serverInfo'
+import { connectionUsage, coreVersionOf, formatCount, formatUptime, OP_COUNTER_KEYS } from '../utils/serverInfo'
 import { normalizeLimits } from '../utils/serverLimits'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
@@ -47,6 +47,8 @@ const extraLimits = computed(() => {
 
 // `$mongocampVersion` is provided by the module's runtime plugin as a Ref
 const version = computed(() => $mongocampVersion.value)
+// server 2.8: the server core that runs under the application
+const core = computed(() => coreVersionOf(version.value))
 
 const mongoDbVersion = ref<string | null>(null)
 const stats = ref<SystemStats | null>(null)
@@ -175,6 +177,17 @@ defineExpose({ refresh })
           </dt>
           <dd data-testid="mongocamp-version">
             {{ version ? `${version.name} v${version.version}` : '-' }}
+          </dd>
+        </div>
+        <div
+          v-if="core"
+          class="flex justify-between gap-4"
+        >
+          <dt class="text-dimmed">
+            {{ t('nuxtUiMongocamp.serverInfo.coreVersion') }}
+          </dt>
+          <dd data-testid="core-version">
+            {{ core.name }} v{{ core.version }}
           </dd>
         </div>
         <div class="flex justify-between gap-4">

@@ -474,6 +474,7 @@
       "heading": "Server information",
       "serverHeading": "Server",
       "mongocampVersion": "MongoCamp",
+      "coreVersion": "Server core",
       "mongoDbVersion": "MongoDB",
       "mongoDbMajor": "MongoDB major version",
       "uptime": "Uptime (database)",
@@ -510,7 +511,8 @@
       "op_command": "command"
     },
     "version": {
-      "unavailable": "MongoCamp unavailable"
+      "unavailable": "MongoCamp unavailable",
+      "core": "Server core: {name} v{version}"
     },
     "bucket": {
       "filterTooLong": "The filter is too long for the server (more than {max} characters once encoded). Please shorten it.",
