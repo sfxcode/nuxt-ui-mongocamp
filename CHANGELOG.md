@@ -1,6 +1,40 @@
 # Changelog
 
 
+## v2.5.0
+
+[compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v2.4.0...v2.5.0)
+
+### 🚀 Enhancements
+
+- **collection-copy:** Report declared indexes the server left out (server 2.8 skippedIndexes) ([25006f6](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/25006f6))
+- **indexes:** An index that is already gone (server 2.8 404) counts as dropped ([1d7005b](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/1d7005b))
+- **collection-data:** Ask the version-conflict document canonical (server 2.8 extendedJson on updates) ([4eb0ff7](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/4eb0ff7))
+- **settings:** Show where each configuration comes from, its default, and stored old defaults (server 2.8) ([48e4b52](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/48e4b52))
+- **version:** Name the server core that runs (server 2.8 version.core) ([b5ae8f1](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/b5ae8f1))
+- **declaration:** Read and show the preserve flags of timestamps and owner (server 2.7/2.8) ([7f56cbc](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/7f56cbc))
+
+### 🩹 Fixes
+
+- **import:** No metaData stamp on a declared collection with timestamps; say whether the file's times are kept (server 2.7 preserveOnInsert) ([2debbaf](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/2debbaf))
+
+### 📖 Documentation
+
+- Server 2.7/2.8 notes — stats stages denied by default, CORS cursor header, useMongocampEventApi; pin fileName on uploads ([628b44c](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/628b44c))
+- Server baseline 2.8 — consumer upgrade notes and CLAUDE.md ([6fa2b7c](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/6fa2b7c))
+
+### 🏡 Chore
+
+- **dependencies:** Update nuxt-mongocamp-server to v2.8.0 and devDependencies ([909a566](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/909a566))
+
+### ✅ Tests
+
+- **embedded:** Server 2.8 contract — copy skippedIndexes, index drop 404, configuration source/default, core version, preserve flags, act-as, file names ([73945bf](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/73945bf))
+
+### ❤️ Contributors
+
+- Sfxcode ([@sfxcode](https://github.com/sfxcode))
+
 ## v2.4.0
 
 [compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v2.3.0...v2.4.0)
