@@ -19,7 +19,7 @@ someone saved the document while it was being edited. Presentational — the par
 
 | Prop | Description |
 |---|---|
-| `stored` | The document as it is stored now (the 409's `current`) |
+| `stored` | The document as it is stored now (the 409's `current`; canonical when the write asked `extendedJson: 'canonical'`, as `MongocampCollectionData` does) |
 | `merged` | The stored document with the user's changes applied — what **Apply** will store |
 | `conflicts` | Paths both sides changed; applying keeps the user's value there |
 | `saving` | Apply is running: buttons disabled, the dialog cannot be dismissed |

@@ -10,6 +10,7 @@ import MongocampCollectionCharts from '../../src/runtime/components/MongocampCol
 import MongocampQueryBar from '../../src/runtime/components/MongocampQueryBar.vue'
 import MongocampExportAll from '../../src/runtime/components/MongocampExportAll.vue'
 import MongocampBulkEdit from '../../src/runtime/components/MongocampBulkEdit.vue'
+import MongocampVersionConflict from '../../src/runtime/components/MongocampVersionConflict.vue'
 import { emptyQueryState } from '../../src/runtime/utils/queryState'
 
 // UModal's close transition is timer-based, so a stale modal from a previous test can still
@@ -1424,6 +1425,27 @@ describe('MongocampCollectionData', () => {
           expect(mockUpdatePartial.mock.calls[2]![0].requestBody).not.toHaveProperty('city')
         })
 
+        // plan 37 phase 4 (server 2.8: `extendedJson` on the update calls): the conflict document arrives canonical
+        it('asks the stored document canonical with every edit write, and the apply too', async () => {
+          await editAndConflict({ _id: { $oid: 'doc-1' }, name: 'Alicia', city: 'Rome', _v: { $numberInt: '5' } })
+          await modal().find('[data-test="conflict-apply"]').trigger('click')
+          await wait()
+
+          expect(mockUpdatePartial.mock.calls.map(call => call[0].extendedJson)).toEqual(['canonical', 'canonical'])
+        })
+
+        it('keeps the canonical types of the stored document: an exact long in the dialog, the typed version in the apply', async () => {
+          const component = await editAndConflict({ _id: { $oid: 'doc-1' }, name: 'Alicia', city: 'Rome', big: { $numberLong: '9007199254740993' }, _v: { $numberInt: '5' } })
+          const dialog = component.findComponent(MongocampVersionConflict)
+          expect(dialog.props('stored')).toMatchObject({ big: { $numberLong: '9007199254740993' }, _v: { $numberInt: '5' } })
+          expect(dialog.props('merged')).toMatchObject({ name: 'Alice 2', big: { $numberLong: '9007199254740993' }, _v: { $numberInt: '5' } })
+
+          await modal().find('[data-test="conflict-apply"]').trigger('click')
+          await wait()
+          expect(mockUpdatePartial.mock.calls[1]![0].requestBody).toMatchObject({ name: 'Alice 2', _v: { $numberInt: '5' } })
+          expect(mockUpdatePartial.mock.calls[1]![0].requestBody).not.toHaveProperty('big')
+        })
+
         it('discard closes everything and reloads without writing', async () => {
           await editAndConflict({ _id: { $oid: 'doc-1' }, name: 'Alicia', city: 'Rome', _v: 5 })
           const reloadsBefore = mockListDocumentsRaw.mock.calls.length
@@ -1443,6 +1465,17 @@ describe('MongocampCollectionData', () => {
           expect(conflictDialog().exists()).toBe(false)
           expect((findInputByLabel(modal(), 'Name').element as HTMLInputElement).value).toBe('Alice 2')
         })
+      })
+
+      it('a full update (a key the partial update cannot address) asks the conflict document canonical too', async () => {
+        declare(VERSIONED)
+        await openEdit([{ '_id': { $oid: 'doc-1' }, 'name': 'Alice', 'a.b': 'x', '_v': { $numberInt: '3' } }])
+        await findInputByLabel(modal(), 'Name').setValue('Alice 2')
+        await wait()
+        await submit()
+
+        expect(mockUpdatePartial).not.toHaveBeenCalled()
+        expect(mockUpdate.mock.calls[0]![0]).toMatchObject({ documentId: 'doc-1', extendedJson: 'canonical', requestBody: { name: 'Alice 2', _v: { $numberInt: '3' } } })
       })
 
       it('explains a 428 (the version was not sent) instead of the raw server text', async () => {

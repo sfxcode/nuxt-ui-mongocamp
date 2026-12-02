@@ -649,6 +649,25 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
       expect(((await stale.json()) as { current: Record<string, unknown> }).current).toMatchObject({ _id: { $oid: id }, qty: { $numberInt: '1' }, _v: { $numberInt: '0' } })
     })
 
+    // plan 37 phase 4: the merge sends the version exactly as the canonical `current` holds it
+    it('takes the version of a canonical conflict document back as the expected version (counter and timestamp)', async () => {
+      const counted = await insert('e2e_versioned', { name: 'merge', qty: 1 })
+      const countedUrl = `${coll('e2e_versioned')}/documents/${counted}/partial?extendedJson=canonical`
+      const first = await send(countedUrl, 'PATCH', { qty: 2, _v: 5 })
+      const counter = ((await first.json()) as { current: Record<string, unknown> }).current
+      expect(counter._v).toEqual({ $numberInt: '0' })
+      expect((await send(countedUrl, 'PATCH', { qty: 2, _v: counter._v })).status).toBe(200)
+
+      const stamped = await insert('e2e_stamped', { name: 'merge' })
+      const stampedUrl = `${coll('e2e_stamped')}/documents/${stamped}/partial?extendedJson=canonical`
+      const stale = await send(stampedUrl, 'PATCH', { qty: 2, metaData: { updated: { $date: '2000-01-01T00:00:00Z' } } })
+      expect(stale.status).toBe(409)
+      const current = ((await stale.json()) as { current: { metaData: { updated: unknown } } }).current
+      expect(current.metaData.updated).toEqual({ $date: { $numberLong: expect.stringMatching(/^\d+$/) } })
+      const merged = await send(stampedUrl, 'PATCH', { 'qty': 2, 'metaData.updated': current.metaData.updated })
+      expect(merged.status).toBe(200)
+    })
+
     it('tells where a configuration comes from and what its default is; secrets mask the default too', async () => {
       type Configuration = { key: string, value: unknown, source: string, isDefault: boolean, defaultValue?: unknown }
       const one = (key: string) => $fetch<Configuration>(`${base}/system/configurations/${key}`, { headers: auth() })

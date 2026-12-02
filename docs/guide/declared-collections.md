@@ -27,7 +27,7 @@ as before; a failed request is treated like "not declared", and a write is never
 ## Version conflicts
 
 When someone else saved the document between the read and the save, the server answers 409 with the stored document
-(`current`). [`MongocampVersionConflict`](/components/mongocamp-version-conflict) then shows the stored document next to
+(`current` — canonical Extended JSON, since the edit writes ask `extendedJson=canonical`, server 2.8). [`MongocampVersionConflict`](/components/mongocamp-version-conflict) then shows the stored document next to
 what it becomes with the user's changes applied on top, and names the fields **both** sides changed:
 
 - **Apply my changes** sends the user's changes again with the stored version — fields only the other side changed stay

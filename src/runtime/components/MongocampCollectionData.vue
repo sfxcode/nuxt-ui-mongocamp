@@ -316,6 +316,8 @@ async function handleSave() {
           collectionName: props.collectionName,
           documentId: editDocId.value,
           requestBody: declaredPartialBody(changes, declaration.value, original),
+          // server 2.8: the stored document of a 409 comes canonical, like `original` (exact longs, typed version)
+          extendedJson: 'canonical',
         })
         // server 2.0 answers 404 for a document that is gone (caught below); a 0 match means the same
         if (result.matchedCount === 0) throw new Error(t('nuxtUiMongocamp.collectionData.documentGone'))
@@ -326,7 +328,7 @@ async function handleSave() {
       }
       const body: Record<string, unknown> = versionedReplaceBody(payload, declaration.value, original)
       delete body._id
-      await documentApi.update({ collectionName: props.collectionName, documentId: editDocId.value, requestBody: body })
+      await documentApi.update({ collectionName: props.collectionName, documentId: editDocId.value, requestBody: body, extendedJson: 'canonical' })
     }
     isEditModalOpen.value = false
     await fetchDocuments()
@@ -383,6 +385,7 @@ async function applyVersionConflict() {
       collectionName: props.collectionName,
       documentId: conflict.documentId,
       requestBody: declaredPartialBody(conflict.rebase.changes, declaration.value, conflict.current),
+      extendedJson: 'canonical',
     })
     if (result.matchedCount === 0) throw new Error(t('nuxtUiMongocamp.collectionData.documentGone'))
     isConflictOpen.value = false
