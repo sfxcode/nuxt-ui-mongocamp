@@ -605,6 +605,195 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
     })
   })
 
+  // Server 2.7/2.8 (plan 37, findings brain/project/mongocamp-server-2-8-behavior.md): fixes of what plans 33/35 found, and
+  // the facts the module's 2.8 adoption relies on.
+  describe('server 2.8 contract', () => {
+    const coll = (name: string) => `${base}/mongodb/collections/${name}`
+    const send = (url: string, method: string, body?: unknown, headers: Record<string, string> = auth()) => fetch(url, {
+      method,
+      headers: { ...headers, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    const insert = async (name: string, body: unknown, headers: Record<string, string> = auth()) => {
+      const response = await send(`${coll(name)}/documents`, 'PUT', body, headers)
+      expect(response.status).toBe(200)
+      return ((await response.json()) as { insertedIds: string[] }).insertedIds[0]!
+    }
+    const read = (name: string, id: string) => $fetch<Record<string, unknown>>(`${coll(name)}/documents/${id}`, { headers: auth() })
+    const dateOf = (value: unknown) => (value as { $date: string }).$date
+
+    it('copies without the declared mongocamp_idx_ indexes to an undeclared target and says how many it left out', async () => {
+      const target = `zz_e2e_orders_copy_${Date.now()}`
+      try {
+        const copied = await (await send(`${coll('e2e_orders')}/copy`, 'POST', { target, withIndexes: true })).json() as Record<string, unknown>
+        const indexNames = (await $fetch<Array<{ name: string }>>(`${coll(target)}/index`, { headers: auth() })).map(index => index.name)
+        expect(indexNames.filter(name => name.startsWith('mongocamp_idx_'))).toEqual([])
+        expect(copied).toMatchObject({ indexes: 0 })
+        expect(copied.skippedIndexes).toBeGreaterThan(0)
+      }
+      finally {
+        await send(coll(target), 'DELETE')
+      }
+    })
+
+    it('answers 404 (code 27) for dropping an index that does not exist', async () => {
+      const dropped = await send(`${coll('e2e_orders')}/index/no_such_index`, 'DELETE')
+      expect(dropped.status).toBe(404)
+      expect(await dropped.json()).toMatchObject({ code: 27 })
+    })
+
+    it('a full update (PATCH without /partial) asks the mode of the conflict document too', async () => {
+      const id = await insert('e2e_versioned', { name: 'put', qty: 1 })
+      const stale = await send(`${coll('e2e_versioned')}/documents/${id}?extendedJson=canonical`, 'PATCH', { name: 'put', qty: 2, _v: 7 })
+      expect(stale.status).toBe(409)
+      expect(((await stale.json()) as { current: Record<string, unknown> }).current).toMatchObject({ _id: { $oid: id }, qty: { $numberInt: '1' }, _v: { $numberInt: '0' } })
+    })
+
+    it('tells where a configuration comes from and what its default is; secrets mask the default too', async () => {
+      type Configuration = { key: string, value: unknown, source: string, isDefault: boolean, defaultValue?: unknown }
+      const one = (key: string) => $fetch<Configuration>(`${base}/system/configurations/${key}`, { headers: auth() })
+      expect(await one('EXPORT_MAX_DOCUMENTS')).toMatchObject({ value: 0, defaultValue: 0, isDefault: true })
+      await send(`${base}/system/configurations/EXPORT_MAX_DOCUMENTS`, 'PATCH', { value: 5 })
+      try {
+        expect(await one('EXPORT_MAX_DOCUMENTS')).toMatchObject({ value: 5, source: 'patched', defaultValue: 0, isDefault: false })
+      }
+      finally {
+        await send(`${base}/system/configurations/EXPORT_MAX_DOCUMENTS`, 'DELETE')
+      }
+      expect(await one('EXPORT_MAX_DOCUMENTS')).toMatchObject({ value: 0, isDefault: true })
+      const all = await $fetch<Configuration[]>(`${base}/system/configurations`, { headers: auth() })
+      const byKey = new Map(all.map(item => [item.key, item]))
+      // the fixture sets the database through the module options
+      expect(byKey.get('CONNECTION_DATABASE')).toMatchObject({ source: 'option' })
+      // a generated default has no defaultValue
+      expect(byKey.get('AUTH_SECRET')).not.toHaveProperty('defaultValue')
+      for (const item of all) expect(['env', 'option', 'patched', 'stored', 'default']).toContain(item.source)
+    })
+
+    it('answers the version of the server core', async () => {
+      const version = await $fetch<{ name: string, version: string, core: { name: string, version: string } }>(`${base}/version`)
+      expect(version.core).toEqual({ name: '@sfxcode/mongocamp-server-core', version: '2.8.0' })
+    })
+
+    it('exposes the cursor header through CORS and denies $collStats/$indexStats by default', async () => {
+      const cors = await $fetch<{ value: string[] }>(`${base}/system/configurations/CORS_HEADERS_EXPOSED`, { headers: auth() })
+      expect(cors.value).toContain('x-pagination-next')
+      for (const stage of ['$indexStats', '$collStats']) {
+        const denied = await send(`${coll('e2e_orders')}/aggregate`, 'POST', { pipeline: [{ stage, value: stage === '$collStats' ? { count: {} } : {} }], allowDiskUse: false })
+        expect(denied.status).toBe(403)
+        expect(await denied.json()).toMatchObject({ code: 4031 })
+      }
+    })
+
+    describe('non-ASCII file names', () => {
+      const bucket = `${base}/mongodb/buckets/e2e_names`
+      const upload = async (name: string, query = '') => {
+        const form = new FormData()
+        form.append('file', new Blob(['x'], { type: 'text/plain' }), name)
+        return ((await (await fetch(`${bucket}/files${query}`, { method: 'PUT', headers: auth(), body: form })).json()) as { insertedIds: string[] }).insertedIds[0]!
+      }
+      const filename = async (id: string) => (await $fetch<{ filename: string }>(`${bucket}/files/${id}`, { headers: auth() })).filename
+
+      it('names a download with filename* (RFC 5987) and an ASCII fallback', async () => {
+        const id = await upload('plain.txt')
+        expect((await send(`${bucket}/files/${id}`, 'PATCH', { filename: 'Übersicht "1".txt' })).status).toBe(200)
+        const file = await fetch(`${bucket}/files/${id}/file`, { headers: auth() })
+        expect(file.headers.get('content-disposition')).toBe(`attachment; filename="Ubersicht \\"1\\".txt"; filename*=UTF-8''%C3%9Cbersicht%20%221%22.txt`)
+      })
+
+      // KNOWN SERVER BUG (2.8.0): the upload parser (busboy) reads the part's filename as latin1, so a UTF-8 name — what
+      // browsers send — is stored garbled; the `fileName` query parameter (UTF-8 through the URL) is stored as sent. The
+      // module's `useMongocampBucket` always sends `fileName: file.name`, so it is not affected — keep it that way. A fixed
+      // server fails the first expectation.
+      it('stores a multipart filename as latin1; the fileName query is stored as sent', async () => {
+        expect(await filename(await upload('Übersicht.txt'))).toBe('Ã\u009Cbersicht.txt')
+        expect(await filename(await upload('Übersicht.txt', `?fileName=${encodeURIComponent('Übersicht.txt')}`))).toBe('Übersicht.txt')
+      })
+
+      it('removes the bucket', async () => {
+        await send(bucket, 'DELETE')
+      })
+    })
+
+    it('declares the preserve flags; the owner part leaves its flag out', async () => {
+      const declaration = await $fetch<Record<string, unknown>>(`${coll('e2e_preserved')}/declaration`, { headers: auth() })
+      expect(declaration).toMatchObject({
+        timestamps: { createdAt: 'createdAt', updatedAt: 'updatedAt', createdBy: 'createdBy', updatedBy: 'updatedBy', preserveOnInsert: true, preserveOnUpdate: true },
+        owner: { field: 'owner', read: 'all' },
+      })
+      // KNOWN SERVER GAP (2.8.0): `owner.preserveOnInsert` is honoured (next test) but not answered
+      expect(declaration.owner).not.toHaveProperty('preserveOnInsert')
+      const stamped = await $fetch<Record<string, unknown>>(`${coll('e2e_stamped')}/declaration`, { headers: auth() })
+      expect(stamped.timestamps).not.toHaveProperty('preserveOnInsert')
+    })
+
+    describe('preserve and act-as (needs a non-admin user)', () => {
+      const user = 'e2e-preserve-user'
+      const role = 'e2e-preserve-role'
+      let userAuth: Record<string, string> = {}
+
+      it('creates the user', async () => {
+        await $fetch(`${base}/admin/roles`, { method: 'PUT', headers: auth(), body: { name: role, isAdmin: false, collectionGrants: [{ name: 'e2e_preserved', read: true, write: true, administrate: false, grantType: 'COLLECTION' }] } })
+        await $fetch(`${base}/admin/users`, { method: 'PUT', headers: auth(), body: { userId: user, password: 'e2e-preserve-password', roles: [role] } })
+        const login = await $fetch<{ authToken: string }>(`${base}/auth/login`, { method: 'POST', body: { userId: user, password: 'e2e-preserve-password' } })
+        userAuth = { authorization: `Bearer ${login.authToken}` }
+      })
+
+      const sent = { createdAt: { $date: '2001-02-03T04:05:06Z' }, updatedAt: { $date: '2001-02-03T04:05:06Z' }, createdBy: 'importer', updatedBy: 'importer', owner: 'someone' }
+
+      it('an administrator insert keeps the sent creation fields and owner; missing ones are written as usual', async () => {
+        const kept = await read('e2e_preserved', await insert('e2e_preserved', { name: 'kept', ...sent }))
+        expect(kept).toMatchObject({ createdBy: 'importer', updatedBy: 'importer', owner: 'someone' })
+        expect(dateOf(kept.createdAt).startsWith('2001-02-03')).toBe(true)
+        const usual = await read('e2e_preserved', await insert('e2e_preserved', { name: 'usual' }))
+        expect(usual).toMatchObject({ createdBy: 'e2e-admin', owner: 'e2e-admin' })
+        expect(dateOf(usual.createdAt).startsWith('2001')).toBe(false)
+      })
+
+      it('a non-administrator insert cannot send them', async () => {
+        const id = await insert('e2e_preserved', { name: 'user', ...sent }, userAuth)
+        const doc = await read('e2e_preserved', id)
+        expect(doc).toMatchObject({ createdBy: user, updatedBy: user, owner: user })
+        expect(dateOf(doc.createdAt).startsWith('2001')).toBe(false)
+      })
+
+      it('an update keeps the sent updatedAt/updatedBy only with X-MONGOCAMP-KEEP-TIMESTAMPS', async () => {
+        const id = await insert('e2e_preserved', { name: 'upd' })
+        const url = `${coll('e2e_preserved')}/documents/${id}/partial`
+        const change = { qty: 1, updatedAt: { $date: '2002-01-01T00:00:00Z' }, updatedBy: 'script' }
+        expect((await send(url, 'PATCH', change)).status).toBe(200)
+        const plain = await read('e2e_preserved', id)
+        expect(plain.updatedBy).toBe('e2e-admin')
+        expect(dateOf(plain.updatedAt).startsWith('2002')).toBe(false)
+        expect((await send(url, 'PATCH', { ...change, qty: 2 }, { ...auth(), 'X-MONGOCAMP-KEEP-TIMESTAMPS': 'true' })).status).toBe(200)
+        const keptUpdate = await read('e2e_preserved', id)
+        expect(keptUpdate).toMatchObject({ qty: 2, updatedBy: 'script', createdBy: 'e2e-admin' })
+        expect(dateOf(keptUpdate.updatedAt).startsWith('2002-01-01')).toBe(true)
+        // a non-administrator's header is ignored (on a document it owns — writes are the owner's)
+        const own = await insert('e2e_preserved', { name: 'own' }, userAuth)
+        expect((await send(`${coll('e2e_preserved')}/documents/${own}/partial`, 'PATCH', change, { ...userAuth, 'X-MONGOCAMP-KEEP-TIMESTAMPS': 'true' })).status).toBe(200)
+        const ignored = await read('e2e_preserved', own)
+        expect(ignored).toMatchObject({ qty: 1, updatedBy: user })
+        expect(dateOf(ignored.updatedAt).startsWith('2002')).toBe(false)
+        // and another user's document is not found for it (404, not 403)
+        expect((await send(url, 'PATCH', { qty: 9 }, userAuth)).status).toBe(404)
+      })
+
+      it('X-AUTH-ACT-AS: an administrator writes as the user; a non-administrator 403, an unknown user 401', async () => {
+        const id = await insert('e2e_preserved', { name: 'acting' }, { ...auth(), 'X-AUTH-ACT-AS': user })
+        expect(await read('e2e_preserved', id)).toMatchObject({ createdBy: user, owner: user })
+        expect((await send(`${coll('e2e_preserved')}/documents`, 'PUT', { name: 'x' }, { ...userAuth, 'X-AUTH-ACT-AS': 'e2e-admin' })).status).toBe(403)
+        expect((await send(`${coll('e2e_preserved')}/documents`, 'PUT', { name: 'x' }, { ...auth(), 'X-AUTH-ACT-AS': 'no-such-user' })).status).toBe(401)
+      })
+
+      it('removes the user and the documents', async () => {
+        await send(`${base}/admin/users/${user}`, 'DELETE')
+        await send(`${base}/admin/roles/${role}`, 'DELETE')
+        await send(`${coll('e2e_preserved')}/documents/many/delete?matchAll=true`, 'DELETE')
+      })
+    })
+  })
+
   // a test, not afterAll: setup() stops the server in its own afterAll, which runs first
   it('drops the test collection', async () => {
     await $fetch(`${base}/mongodb/collections/${collection}`, { method: 'DELETE', headers: auth() })
