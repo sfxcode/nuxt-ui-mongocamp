@@ -1,6 +1,6 @@
 # Server 2.0
 
-The module needs **MongoCamp server 2.6** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^2.6.0) and `@sfxcode/nuxt-ui-formkit` ^1.8.0. It runs
+The module needs **MongoCamp server 2.8** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^2.8.0) and `@sfxcode/nuxt-ui-formkit` ^1.8.0. It runs
 **embedded** in your Nuxt app (`mongocamp.server.enabled`) or as the **standalone** image of the same package. The Scala
 `mongocamp-server` and the 1.x line are no longer supported, and there is no compatibility code for them.
 
@@ -93,6 +93,33 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
   strips `password` and `apiKey` from every `mc_users` row anyway.
 - **`FILTER_TIME_ZONE`**: the zone of dates without one in a filter (default UTC). The module always writes UTC (`Z`).
 - **`IMPORT_MAX_BYTES`**: the size limit of an NDJSON import (`413` above it).
+
+## Updating from 2.6 to 2.8
+
+- Raise `@sfxcode/nuxt-mongocamp-server` to ^2.8.0; nothing else to change in an app that only uses this module.
+- Your **own server code** calls the dependency's client `useMongocampEventApi(event, token?)` now; the server-side
+  `useMongocampApi(event)` still works but is deprecated (it clashed with the browser composable) and goes in 3.0.
+- What the module uses since 2.8:
+  - **Copy** of a declared collection into an undeclared one leaves the declaration's own `mongocamp_idx_*` indexes out;
+    the copy dialog says how many (`skippedIndexes`). Copies made before 2.8 keep theirs (*not managed here* badge).
+  - **Dropping an index** that is already gone (`404`, code `27`) counts as dropped.
+  - **Version conflicts:** the data table's edit writes ask `extendedJson=canonical`, so the stored document of a 409 keeps
+    its exact types and the merged save sends the version as it was stored.
+  - **Settings** shows where each value comes from (*env*, *option*, *changed*, *stored*, *default*), the default under a
+    value that differs, and warns about stored values an older server wrote that nobody changed.
+  - **Version:** the badge's tooltip and the server info page name the server core.
+  - **Declared collections:** `timestamps.preserveOnInsert` / `preserveOnUpdate` (and `owner.preserveOnInsert`) let an
+    administrator's write keep the creation/change fields it sends. The declaration card names them; the import wizard
+    says whether the file's values are kept and no longer adds its own `metaData` stamp to a collection with declared
+    `timestamps`.
+- Fixed on the server, nothing to do: an older stored `CORS_HEADERS_EXPOSED` without `x-pagination-next` (cursor paging
+  through CORS stopped after page 1) and an `AGGREGATION_STAGES_DENIED` without `$collStats`/`$indexStats` are upgraded
+  once at the start (2.7.1/2.7.2); downloads name non-ASCII files correctly (`filename*`).
+- Known in 2.8: a multipart upload's own file name is read as latin1 (`Übersicht` ⇒ `Ãbersicht`) — the module always
+  sends the name as the `fileName` parameter, which keeps it; and the declaration does not answer `owner.preserveOnInsert`
+  yet (the server honours it).
+- New on the server, no UI in the module: `X-AUTH-ACT-AS` (an administrator acts for a user) and
+  `X-MONGOCAMP-KEEP-TIMESTAMPS`.
 
 ## Updating from 2.5 to 2.6
 
