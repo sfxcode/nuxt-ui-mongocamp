@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { connect } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
@@ -24,6 +25,10 @@ function mongoAnswers(): Promise<boolean> {
 const available = process.env.CI ? true : await mongoAnswers()
 const base = '/api/mongocamp-server'
 const collection = `e2e_embedded_${Date.now()}`
+// the server core that runs is the one installed (the baseline test below checks it is at least 2.11)
+// (the wrapper pins its core exactly; the packages' `exports` hide package.json from require.resolve)
+const wrapperManifest = JSON.parse(readFileSync(fileURLToPath(new URL('../node_modules/@sfxcode/nuxt-mongocamp-server/package.json', import.meta.url)), 'utf8')) as { dependencies: Record<string, string> }
+const coreVersion = wrapperManifest.dependencies['@sfxcode/mongocamp-server-core']!
 
 describe.skipIf(!available)('embedded MongoCamp server', async () => {
   await setup({
@@ -551,7 +556,8 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
     it('answers referencedBy on the targets and the origin of every declared index', async () => {
       type Declaration = { referencedBy: Array<Record<string, unknown>>, indexes: Array<Record<string, unknown>> }
       const customers = await $fetch<Declaration>(`${coll('e2e_customers')}/declaration`, { headers: auth() })
-      expect(customers.referencedBy).toEqual([expect.objectContaining({ collection: 'e2e_orders', field: 'customerId', many: false })])
+      // (e2e_profiles of the 2.11 block refers to it too)
+      expect(customers.referencedBy).toContainEqual(expect.objectContaining({ collection: 'e2e_orders', field: 'customerId', many: false }))
       const tags = await $fetch<Declaration>(`${coll('e2e_tags')}/declaration`, { headers: auth() })
       expect(tags.referencedBy).toEqual([expect.objectContaining({ collection: 'e2e_orders', field: 'tagIds', many: true })])
       const orders = await $fetch<Declaration>(`${coll('e2e_orders')}/declaration`, { headers: auth() })
@@ -691,7 +697,7 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
 
     it('answers the version of the server core', async () => {
       const version = await $fetch<{ name: string, version: string, core: { name: string, version: string } }>(`${base}/version`)
-      expect(version.core).toEqual({ name: '@sfxcode/mongocamp-server-core', version: '2.8.0' })
+      expect(version.core).toEqual({ name: '@sfxcode/mongocamp-server-core', version: coreVersion })
     })
 
     it('exposes the cursor header through CORS and denies $collStats/$indexStats by default', async () => {
@@ -809,6 +815,447 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
         await send(`${base}/admin/users/${user}`, 'DELETE')
         await send(`${base}/admin/roles/${role}`, 'DELETE')
         await send(`${coll('e2e_preserved')}/documents/many/delete?matchAll=true`, 'DELETE')
+      })
+    })
+  })
+
+  // Server 2.9–2.11 (plan 38, findings brain/project/mongocamp-server-2-11-behavior.md). Fixtures: e2e_search, e2e_views,
+  // e2e_drafts, e2e_access, e2e_tenant, e2e_profiles, the declared bucket mongocamp/buckets/e2e_avatars and the migration
+  // mongocamp/migrations/2026-12-03-e2e-noop.
+  describe('server 2.11 contract', () => {
+    const coll = (name: string) => `${base}/mongodb/collections/${name}`
+    const send = (url: string, method: string, body?: unknown, headers: Record<string, string> = auth()) => fetch(url, {
+      method,
+      headers: { ...headers, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    const json = async (response: Response) => JSON.parse(await response.text()) as Record<string, unknown> & Array<Record<string, unknown>>
+    const insert = async (name: string, body: unknown, headers: Record<string, string> = auth()) => {
+      const response = await send(`${coll(name)}/documents`, 'PUT', body, headers)
+      expect(response.status).toBe(200)
+      return ((await response.json()) as { insertedIds: string[] }).insertedIds[0]!
+    }
+    const clear = (name: string) => send(`${coll(name)}/documents/many/delete?matchAll=true`, 'DELETE')
+    const declaration = (name: string) => $fetch<Record<string, unknown>>(`${coll(name)}/declaration`, { headers: auth() })
+    const oid = (value: unknown) => (value as { $oid: string }).$oid
+    const anonymous = { authorization: '' }
+
+    it('runs server core 2.11 or later', () => {
+      const [major, minor] = coreVersion.split('.').map(Number)
+      expect(major! > 2 || (major === 2 && minor! >= 11)).toBe(true)
+    })
+
+    it('2.9: an empty api key is stored as no key', async () => {
+      const user = 'e2e-empty-key'
+      try {
+        const added = await json(await send(`${base}/admin/users`, 'PUT', { userId: user, password: 'pw-123456', apiKey: '', roles: [] }))
+        expect(added.apiKey).toBeNull()
+      }
+      finally {
+        await send(`${base}/admin/users/${user}`, 'DELETE')
+      }
+    })
+
+    describe('declaration parts', () => {
+      it('search: weighted fields, language, a managed text index with origin search', async () => {
+        const answer = await declaration('e2e_search')
+        expect(answer.search).toEqual({ fields: { title: 10, body: 1 }, language: 'english' })
+        expect(answer.indexes).toEqual([{ name: 'mongocamp_idx_search', key: { title: 'text', body: 'text' }, unique: false, sparse: false, origin: 'search' }])
+      })
+
+      it('views: name, hasParams and the description only when given (no pipeline)', async () => {
+        expect((await declaration('e2e_views')).views).toEqual([
+          { name: 'byStatus', hasParams: true, description: 'Documents of one status' },
+          { name: 'totals', hasParams: false },
+        ])
+      })
+
+      it('drafts: readers as a rule summary; the five draft fields are system fields', async () => {
+        const answer = await declaration('e2e_drafts')
+        expect(answer.drafts).toEqual({ readers: { kind: 'all' } })
+        expect(answer.systemFields).toEqual(['_status', '_draft', '_draftReplace', 'publishedAt', 'publishedBy'])
+      })
+
+      it('access: one summary per operation (`delete`, not `_delete`), functions as custom; field rules are not answered', async () => {
+        const answer = await declaration('e2e_access')
+        expect(answer.access).toEqual({
+          read: { kind: 'all' },
+          create: { kind: 'roles', roles: ['e2e-access-writer'] },
+          update: { kind: 'custom' },
+          delete: { kind: 'none' },
+          adminBypass: true,
+        })
+        expect(answer).not.toHaveProperty('fields')
+      })
+
+      it('tenant: field and adminBypass (the function stays on the server), a system field, an index with origin tenant', async () => {
+        const answer = await declaration('e2e_tenant')
+        expect(answer.tenant).toEqual({ field: 'tenantId', adminBypass: true })
+        expect(answer.systemFields).toEqual(['tenantId'])
+        expect(answer.indexes).toContainEqual(expect.objectContaining({ name: 'mongocamp_idx_tenantId_1', origin: 'tenant' }))
+      })
+
+      it('a file reference is a ref with `bucket`; its `collection` is the files collection', async () => {
+        expect((await declaration('e2e_profiles')).refs).toEqual([
+          { field: 'avatarId', collection: 'e2e_avatars.files', bucket: 'e2e_avatars', many: false },
+          { field: 'customerId', collection: 'e2e_customers', many: false },
+        ])
+      })
+    })
+
+    describe('full-text search (q)', () => {
+      it('fills the collection', async () => {
+        await clear('e2e_search')
+        await insert('e2e_search', { name: 's1', title: 'Apple pie recipe', body: 'sweet' })
+        await insert('e2e_search', { name: 's2', title: 'Banana', body: 'apple and banana bread' })
+        await insert('e2e_search', { name: 's3', title: 'Cherry', body: 'nothing here' })
+      })
+
+      it('list: best match first (title weighs more), paged by page number, a sort overrides the relevance', async () => {
+        const ranked = await send(`${coll('e2e_search')}/documents?q=apple&rowsPerPage=1`, 'GET')
+        expect(ranked.headers.get('x-pagination-count-rows')).toBe('2')
+        expect(ranked.headers.get('x-pagination-next')).toBeNull()
+        expect((await json(ranked)).map(row => row.name)).toEqual(['s1'])
+        expect((await json(await send(`${coll('e2e_search')}/documents?q=apple&rowsPerPage=1&page=2`, 'GET'))).map(row => row.name)).toEqual(['s2'])
+        expect((await json(await send(`${coll('e2e_search')}/documents?q=apple&sort=-name`, 'GET'))).map(row => row.name)).toEqual(['s2', 's1'])
+      })
+
+      it('combines with a Lucene filter; count takes q (GET and POST)', async () => {
+        expect((await json(await send(`${coll('e2e_search')}/documents?q=apple&filter=name:s2`, 'GET'))).map(row => row.name)).toEqual(['s2'])
+        expect(await json(await send(`${coll('e2e_search')}/documents/count?q=apple`, 'GET'))).toEqual({ count: 2 })
+        expect(await json(await send(`${coll('e2e_search')}/documents/count?q=apple`, 'POST', {}))).toEqual({ count: 2 })
+      })
+
+      // KNOWN SERVER GAP (2.11.0): export and aggregate ignore q (query parameter and body) — they answer every document.
+      // The module must not offer "export all matching" / "aggregate this filter" while a search is active.
+      it('export and aggregate ignore q', async () => {
+        const exported = await (await send(`${coll('e2e_search')}/documents/export?q=apple&format=ndjson&trailer=true`, 'POST', { q: 'apple' })).text()
+        expect(exported.trim().split('\n').at(-1)).toBe('{"$end":true,"count":3}')
+        const aggregated = await send(`${coll('e2e_search')}/aggregate?q=apple`, 'POST', { pipeline: [], allowDiskUse: false })
+        expect(aggregated.headers.get('x-pagination-count-rows')).toBe('3')
+      })
+
+      it('q on a collection without search is a 400 (code -1)', async () => {
+        const refused = await send(`${coll('e2e_views')}/documents?q=apple`, 'GET')
+        expect(refused.status).toBe(400)
+        expect(await json(refused)).toMatchObject({ code: -1, msg: expect.stringContaining('has no full-text search') })
+      })
+    })
+
+    describe('declared views', () => {
+      it('fills the collection', async () => {
+        await clear('e2e_views')
+        await insert('e2e_views', { name: 'v1', status: 'open', qty: 2 })
+        await insert('e2e_views', { name: 'v2', status: 'open', qty: 3 })
+        await insert('e2e_views', { name: 'v3', status: 'done', qty: 5 })
+      })
+
+      it('runs a view with params: paging headers like a list, relaxed by default, canonical on request', async () => {
+        const paged = await send(`${coll('e2e_views')}/views/byStatus?rowsPerPage=1`, 'POST', { params: { status: 'open' } })
+        expect(paged.status).toBe(200)
+        expect(paged.headers.get('x-pagination-count-rows')).toBe('2')
+        expect(await json(paged)).toEqual([expect.objectContaining({ name: 'v1', qty: 2 })])
+        const canonical = await json(await send(`${coll('e2e_views')}/views/byStatus?extendedJson=canonical`, 'POST', { params: { status: 'open' } }))
+        expect(canonical[0]).toMatchObject({ qty: { $numberInt: '2' } })
+      })
+
+      it('runs a view without params; count=none drops the count header', async () => {
+        expect(await json(await send(`${coll('e2e_views')}/views/totals`, 'POST', {}))).toEqual([{ _id: 'done', qty: 5 }, { _id: 'open', qty: 5 }])
+        expect((await send(`${coll('e2e_views')}/views/totals?count=none`, 'POST', {})).headers.get('x-pagination-count-rows')).toBeNull()
+      })
+
+      it('bad or missing params: 400 code 4010 with issues; an unknown view (or undeclared collection) 404', async () => {
+        for (const body of [{ params: {} }, undefined]) {
+          const refused = await send(`${coll('e2e_views')}/views/byStatus`, 'POST', body)
+          expect(refused.status).toBe(400)
+          expect(await json(refused)).toMatchObject({ code: 4010, issues: [{ path: 'status', message: 'is required' }] })
+        }
+        expect((await send(`${coll('e2e_views')}/views/nope`, 'POST', {})).status).toBe(404)
+        expect((await send(`${coll(collection)}/views/nope`, 'POST', {})).status).toBe(404)
+      })
+    })
+
+    describe('drafts and version restore', () => {
+      let id = ''
+      const working = async () => json(await send(`${coll('e2e_drafts')}/documents/${id}?drafts=true`, 'GET'))
+      const history = async () => json(await send(`${coll('e2e_drafts')}/documents/${id}/history`, 'GET'))
+
+      it('a new document is a draft: hidden from reads, seen with drafts=true', async () => {
+        await clear('e2e_drafts')
+        id = await insert('e2e_drafts', { name: 'd1', qty: 1 })
+        expect((await send(`${coll('e2e_drafts')}/documents/${id}`, 'GET')).status).toBe(404)
+        expect(await json(await send(`${coll('e2e_drafts')}/documents`, 'GET'))).toEqual([])
+        expect(await working()).toEqual({ _id: { $oid: id }, name: 'd1', qty: 1, _status: 'draft' })
+        expect(await json(await send(`${coll('e2e_drafts')}/documents/count?drafts=true`, 'GET'))).toEqual({ count: 1 })
+      })
+
+      it('discard without changes is a 400; publish sets _status, publishedAt, publishedBy (and is repeatable)', async () => {
+        expect((await send(`${coll('e2e_drafts')}/documents/${id}/discard-draft`, 'POST')).status).toBe(400)
+        expect((await send(`${coll('e2e_drafts')}/documents/${id}/publish`, 'POST')).status).toBe(200)
+        expect(await json(await send(`${coll('e2e_drafts')}/documents/${id}`, 'GET'))).toMatchObject({ _status: 'published', publishedBy: 'e2e-admin', publishedAt: { $date: expect.any(String) } })
+        expect((await send(`${coll('e2e_drafts')}/documents/${id}/publish`, 'POST')).status).toBe(200)
+      })
+
+      // KNOWN SERVER GAP (2.11.0): after a partial update the working copy (drafts=true) has the change merged but no marker,
+      // so a client cannot tell it from the published state without reading both; after a replace `_draft`/`_draftReplace`
+      // stay in the working copy.
+      it('an edit of a published document goes to the working copy; partial and replace answer it differently', async () => {
+        expect((await send(`${coll('e2e_drafts')}/documents/${id}/partial`, 'PATCH', { qty: 2 })).status).toBe(200)
+        expect(await json(await send(`${coll('e2e_drafts')}/documents/${id}`, 'GET'))).toMatchObject({ qty: 1 })
+        const partial = await working()
+        expect(partial).toMatchObject({ qty: 2, _status: 'published' })
+        expect(partial).not.toHaveProperty('_draft')
+        expect((await send(`${coll('e2e_drafts')}/documents/${id}`, 'PATCH', { name: 'd1', qty: 3, extra: true })).status).toBe(200)
+        expect(await working()).toMatchObject({ qty: 3, extra: true, _draftReplace: true, _draft: { name: 'd1', qty: 3, extra: true } })
+      })
+
+      it('discard drops the working copy; unpublish hides the document again (repeatable)', async () => {
+        expect((await send(`${coll('e2e_drafts')}/documents/${id}/discard-draft`, 'POST')).status).toBe(200)
+        expect(await working()).toMatchObject({ qty: 1, _status: 'published' })
+        expect((await send(`${coll('e2e_drafts')}/documents/${id}/unpublish`, 'POST')).status).toBe(200)
+        expect((await send(`${coll('e2e_drafts')}/documents/${id}/unpublish`, 'POST')).status).toBe(200)
+        expect((await send(`${coll('e2e_drafts')}/documents/${id}`, 'GET')).status).toBe(404)
+        expect(await working()).toMatchObject({ _status: 'draft' })
+      })
+
+      it('audits publish, unpublish and discardDraft; the collection history filters by them', async () => {
+        const operations = (await history()).map(entry => entry.operation)
+        for (const operation of ['insert', 'publish', 'discardDraft', 'unpublish']) expect(operations).toContain(operation)
+        const filtered = await json(await send(`${coll('e2e_drafts')}/history?operation=discardDraft`, 'GET'))
+        expect(filtered.every(entry => entry.operation === 'discardDraft')).toBe(true)
+      })
+
+      it('drafts on a collection without drafts: 400 for the read and for publish', async () => {
+        expect((await send(`${coll('e2e_views')}/documents?drafts=true`, 'GET')).status).toBe(400)
+        expect((await send(`${coll('e2e_views')}/documents/${id}/publish`, 'POST')).status).toBe(400)
+      })
+
+      it('restores the content after (default) or before an audit record, keeping the drafts state; an unknown record is a 404', async () => {
+        expect((await send(`${coll('e2e_drafts')}/documents/${id}/partial`, 'PATCH', { qty: 9 })).status).toBe(200)
+        expect(await working()).toMatchObject({ qty: 9, _status: 'draft' })
+        const publish = (await history()).findLast(entry => entry.operation === 'publish')!
+        expect((await send(`${coll('e2e_drafts')}/documents/${id}/history/${oid(publish._id)}/restore`, 'POST')).status).toBe(200)
+        // the draft fields are server-owned: a restore puts the content back, not the published state
+        expect(await working()).toMatchObject({ qty: 1, _status: 'draft' })
+        expect((await send(`${coll('e2e_drafts')}/documents/${id}/history/${oid(publish._id)}/restore?state=before`, 'POST')).status).toBe(200)
+        const latest = (await history())[0]!
+        expect(latest).toMatchObject({ operation: 'restore', restoredFrom: { $oid: oid(publish._id) } })
+        expect((await send(`${coll('e2e_drafts')}/documents/${id}/history/${'0'.repeat(24)}/restore`, 'POST')).status).toBe(404)
+      })
+
+      it('restoring a deleted document inserts it again (answered with matchedCount 0)', async () => {
+        expect((await send(`${coll('e2e_drafts')}/documents/${id}`, 'DELETE')).status).toBe(200)
+        const created = (await history()).find(entry => entry.operation === 'insert')!
+        const restored = await json(await send(`${coll('e2e_drafts')}/documents/${id}/history/${oid(created._id)}/restore`, 'POST'))
+        expect(restored).toMatchObject({ matchedCount: 0, upsertedIds: [id] })
+        expect(await working()).toEqual({ _id: { $oid: id }, name: 'd1', qty: 1, _status: 'draft' })
+      })
+    })
+
+    describe('access rules, field rules, tenant (needs non-admin users)', () => {
+      const writerRole = 'e2e-access-writer'
+      const plainRole = 'e2e-access-plain'
+      let writer: Record<string, string> = {}
+      let plain: Record<string, string> = {}
+      let locked = ''
+
+      it('creates the users', async () => {
+        const grant = (name: string, write = true) => ({ name, read: true, write, administrate: false, grantType: 'COLLECTION' })
+        await send(`${base}/admin/roles`, 'PUT', { name: writerRole, isAdmin: false, collectionGrants: [grant('e2e_access'), grant('e2e_tenant'), grant('e2e_drafts')] })
+        await send(`${base}/admin/roles`, 'PUT', { name: plainRole, isAdmin: false, collectionGrants: [grant('e2e_access'), grant('e2e_drafts', false)] })
+        const login = async (userId: string, role: string) => {
+          await send(`${base}/admin/users`, 'PUT', { userId, password: 'pw-123456', roles: [role] })
+          return { authorization: `Bearer ${(await $fetch<{ authToken: string }>(`${base}/auth/login`, { method: 'POST', body: { userId, password: 'pw-123456' } })).authToken}` }
+        }
+        writer = await login('e2e-access-w', writerRole)
+        plain = await login('e2e-access-p', plainRole)
+        await clear('e2e_access')
+        await clear('e2e_tenant')
+        locked = await insert('e2e_access', { name: 'locked-e2e-access-w', salary: 100 })
+      })
+
+      it('a field rule hides the field from rows and refuses filters/sorts on it with 403 code 4033', async () => {
+        expect(await json(await send(`${coll('e2e_access')}/documents`, 'GET', undefined, writer))).toEqual([{ _id: { $oid: locked }, name: 'locked-e2e-access-w' }])
+        for (const query of ['filter=salary:100', 'sort=salary']) {
+          const refused = await send(`${coll('e2e_access')}/documents?${query}`, 'GET', undefined, writer)
+          expect(refused.status).toBe(403)
+          expect(await json(refused)).toMatchObject({ code: 4033 })
+        }
+        const write = await send(`${coll('e2e_access')}/documents`, 'PUT', { name: 'w', salary: 5 }, writer)
+        expect(write.status).toBe(403)
+        expect(await json(write)).toMatchObject({ code: 4033, issues: [{ path: 'salary', message: 'not writable for this user' }] })
+      })
+
+      // KNOWN SERVER GAP (2.11.0): fields/detail still lists a field hidden by a field rule — the filter builder would offer
+      // it and the server then refuses the filter (4033).
+      it('fields/detail lists the hidden field', async () => {
+        const fields = (await json(await send(`${coll('e2e_access')}/fields/detail`, 'GET', undefined, writer))).map(field => field.path)
+        expect(fields).toContain('salary')
+      })
+
+      it('access rules: create by role, delete by nobody, update by a filter (outside it = 404); 403 code 4033', async () => {
+        await insert('e2e_access', { name: 'by-writer' }, writer)
+        const created = await send(`${coll('e2e_access')}/documents`, 'PUT', { name: 'by-plain' }, plain)
+        expect(created.status).toBe(403)
+        expect(await json(created)).toMatchObject({ code: 4033 })
+        const removed = await send(`${coll('e2e_access')}/documents/${locked}`, 'DELETE', undefined, writer)
+        expect(removed.status).toBe(403)
+        expect(await json(removed)).toMatchObject({ code: 4033 })
+        expect((await send(`${coll('e2e_access')}/documents/${locked}/partial`, 'PATCH', { name: 'x' }, writer)).status).toBe(404)
+      })
+
+      it('/auth/permissions does not reflect access rules (grants only)', async () => {
+        expect(await json(await send(`${base}/auth/permissions`, 'GET', undefined, plain))).toContainEqual({ name: 'e2e_access', read: true, write: true, administrate: false })
+      })
+
+      it('tenant: the server sets the tenant field; an administrator (no tenant) sees every tenant', async () => {
+        await insert('e2e_tenant', { name: 't1' }, writer)
+        expect(await json(await send(`${coll('e2e_tenant')}/documents`, 'GET', undefined, writer))).toEqual([expect.objectContaining({ name: 't1', tenantId: 'acme' })])
+        expect(await json(await send(`${coll('e2e_tenant')}/documents`, 'GET'))).toEqual([expect.objectContaining({ tenantId: 'acme' })])
+      })
+
+      it('drafts=true needs the write grant (403 code 4033)', async () => {
+        const refused = await send(`${coll('e2e_drafts')}/documents?drafts=true`, 'GET', undefined, plain)
+        expect(refused.status).toBe(403)
+        expect(await json(refused)).toMatchObject({ code: 4033 })
+        expect((await send(`${coll('e2e_drafts')}/documents?drafts=true`, 'GET', undefined, writer)).status).toBe(200)
+      })
+
+      it('backups and migrations are for administrators (403 code 4011); health/ready for everyone', async () => {
+        for (const path of ['system/backups', 'system/migrations']) {
+          const refused = await send(`${base}/${path}`, 'GET', undefined, writer)
+          expect(refused.status).toBe(403)
+          expect(await json(refused)).toMatchObject({ code: 4011 })
+        }
+        expect((await send(`${base}/health/ready`, 'GET', undefined, writer)).status).toBe(200)
+      })
+
+      it('removes the users', async () => {
+        for (const user of ['e2e-access-w', 'e2e-access-p']) await send(`${base}/admin/users/${user}`, 'DELETE')
+        for (const role of [writerRole, plainRole]) await send(`${base}/admin/roles/${role}`, 'DELETE')
+        await clear('e2e_access')
+        await clear('e2e_tenant')
+      })
+    })
+
+    describe('declared bucket, file references, signed links', () => {
+      const bucket = `${base}/mongodb/buckets/e2e_avatars`
+      const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+      const upload = (name: string, type: string, bytes: BlobPart) => {
+        const form = new FormData()
+        form.append('file', new Blob([bytes], { type }), name)
+        return fetch(`${bucket}/files?fileName=${encodeURIComponent(name)}`, { method: 'PUT', headers: auth(), body: form })
+      }
+      let fileId = ''
+
+      it('accepts a declared type and refuses other content with 415 code 4151 (checked by content)', async () => {
+        const accepted = await upload('dot.png', 'image/png', new Uint8Array(png))
+        expect(accepted.status).toBe(200)
+        fileId = ((await accepted.json()) as { insertedIds: string[] }).insertedIds[0]!
+        const refused = await upload('x.pdf', 'application/pdf', '%PDF-1.4 nothing')
+        expect(refused.status).toBe(415)
+        expect(await json(refused)).toMatchObject({ code: 4151 })
+      })
+
+      // KNOWN SERVER GAP (2.11.0): the bucket information says `declared` and `referencedBy`, but not the declared limits,
+      // types or variants — a client cannot build `accept` or a thumbnail size from it.
+      it('bucket information: declared and referencedBy, no types or variants', async () => {
+        const info = await json(await send(bucket, 'GET'))
+        expect(info).toMatchObject({ declared: true, referencedBy: [{ collection: 'e2e_profiles', database: expect.any(String), field: 'avatarId', many: false }] })
+        for (const key of ['mimeTypes', 'variants', 'maxBytes']) expect(info).not.toHaveProperty(key)
+      })
+
+      it('image variants: undeclared size 400, without sharp 501 code 5013', async () => {
+        expect((await send(`${bucket}/files/${fileId}/file?w=33`, 'GET')).status).toBe(400)
+        for (const query of ['w=32&format=webp', 'preset=thumb']) {
+          const missing = await send(`${bucket}/files/${fileId}/file?${query}`, 'GET')
+          expect(missing.status).toBe(501)
+          expect(await json(missing)).toMatchObject({ code: 5013 })
+        }
+      })
+
+      it('a signed link: url relative to the API, downloads without auth; revoke ⇒ 403 code 4034; too long ⇒ 400', async () => {
+        const link = await json(await send(`${bucket}/files/${fileId}/link`, 'POST', { expiresIn: '2m' }))
+        expect(link).toEqual({ token: expect.any(String), url: `/files/signed/${link.token as string}`, expiresAt: expect.any(String) })
+        const download = await send(`${base}${link.url as string}`, 'GET', undefined, anonymous)
+        expect(download.status).toBe(200)
+        expect(download.headers.get('content-type')).toBe('image/png')
+        expect(download.headers.get('content-disposition')).toBe('inline; filename="dot.png"')
+        const fallback = await json(await send(`${bucket}/files/${fileId}/link`, 'POST'))
+        expect(Date.parse(fallback.expiresAt as string) - Date.now()).toBeGreaterThan(55 * 60_000)
+        expect((await send(`${bucket}/files/${fileId}/link`, 'POST', { expiresIn: '400d' })).status).toBe(400)
+        expect((await send(`${bucket}/links`, 'DELETE')).status).toBe(200)
+        const revoked = await send(`${base}${link.url as string}`, 'GET', undefined, anonymous)
+        expect(revoked.status).toBe(403)
+        expect(await json(revoked)).toMatchObject({ code: 4034 })
+      })
+
+      it('expand of a file reference: file information with a signed link (expandLinkSeconds), uploadDate as $string', async () => {
+        await clear('e2e_profiles')
+        const id = await insert('e2e_profiles', { name: 'p', avatarId: { $oid: fileId } })
+        const row = await json(await send(`${coll('e2e_profiles')}/documents/${id}?expand=avatarId`, 'GET'))
+        expect(row.avatarId).toEqual({ _id: fileId, filename: 'dot.png', length: png.length, chunkSize: expect.any(Number), uploadDate: { $string: expect.any(String) }, metadata: {}, link: expect.stringMatching(/^\/files\/signed\//) })
+      })
+
+      it('removes the bucket and the profiles', async () => {
+        await clear('e2e_profiles')
+        await send(bucket, 'DELETE')
+      })
+    })
+
+    describe('health, rate limits, migrations, backups', () => {
+      it('health: live and ready answer without a login', async () => {
+        expect(await json(await send(`${base}/health/live`, 'GET', undefined, anonymous))).toEqual({ status: 'ok', checks: [] })
+        expect(await json(await send(`${base}/health/ready`, 'GET', undefined, anonymous))).toEqual({
+          status: 'ok',
+          checks: [{ name: 'mongodb', ok: true }, { name: 'migrations', ok: true }, { name: 'shutdown', ok: true }],
+        })
+      })
+
+      it('capabilities name the rate limits (empty = off)', async () => {
+        const capabilities = await json(await send(`${base}/system/capabilities`, 'GET'))
+        expect(capabilities.limits).toMatchObject({ rateLimitLogin: '', rateLimitRequests: '' })
+      })
+
+      it('failed logins over RATE_LIMIT_LOGIN: 429 code 4291 with Retry-After, also for the right password', async () => {
+        const user = 'e2e-rate-limited'
+        await send(`${base}/admin/users`, 'PUT', { userId: user, password: 'pw-123456', roles: [] })
+        await send(`${base}/system/configurations/RATE_LIMIT_LOGIN`, 'PATCH', { value: '2/1m' })
+        try {
+          expect((await json(await send(`${base}/system/capabilities`, 'GET'))).limits).toMatchObject({ rateLimitLogin: '2/1m' })
+          const login = (password: string) => send(`${base}/auth/login`, 'POST', { userId: user, password }, anonymous)
+          expect((await login('wrong')).status).toBe(401)
+          expect((await login('wrong')).status).toBe(401)
+          const limited = await login('pw-123456')
+          expect(limited.status).toBe(429)
+          expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0)
+          expect(await json(limited)).toMatchObject({ code: 4291 })
+        }
+        finally {
+          await send(`${base}/system/configurations/RATE_LIMIT_LOGIN`, 'DELETE')
+          await send(`${base}/admin/users/${user}`, 'DELETE')
+        }
+      })
+
+      it('lists the migrations with their state and record; a run with nothing pending applies nothing', async () => {
+        expect(await json(await send(`${base}/system/migrations`, 'GET'))).toContainEqual({
+          id: '2026-12-03-e2e-noop',
+          description: 'e2e: nothing to change',
+          state: 'applied',
+          defined: true,
+          reversible: false,
+          record: expect.objectContaining({ checksum: expect.any(String), durationMs: expect.any(Number), startedAt: expect.any(String), finishedAt: expect.any(String) }),
+        })
+        expect(await json(await send(`${base}/system/migrations/run`, 'POST', {}))).toEqual({ applied: [] })
+      })
+
+      it('writes a backup into the bucket mc_backups and lists it newest first', async () => {
+        const manifest = await json(await send(`${base}/system/backups`, 'POST'))
+        expect(manifest).toMatchObject({ id: expect.any(String), createdAt: expect.any(String), database: expect.any(String) })
+        expect(manifest.collections).toContainEqual(expect.objectContaining({ name: 'e2e_orders', count: expect.any(Number), indexes: expect.any(Array) }))
+        const listed = await json(await send(`${base}/system/backups`, 'GET'))
+        expect(listed[0]).toMatchObject({ id: manifest.id })
+        expect(await json(await send(`${base}/mongodb/buckets`, 'GET'))).toContain('mc_backups')
       })
     })
   })
