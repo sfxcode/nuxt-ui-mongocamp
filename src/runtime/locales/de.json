@@ -568,7 +568,22 @@
       "tooLargeDetail": "Die Anfrage ist größer, als der Server annimmt ({message}). Senden Sie weniger auf einmal, oder fragen Sie einen Administrator nach den Grenzen des Servers.",
       "tooLargeBody": "Die Anfrage ist größer, als der Server annimmt (BODY_MAX_BYTES). Senden Sie weniger Dokumente auf einmal.",
       "tooLargeUpload": "Die Datei ist größer, als der Server für Uploads annimmt (GRIDFS_UPLOAD_MAX_BYTES).",
-      "tooLargeImport": "Die Importdatei ist größer, als der Server annimmt (IMPORT_MAX_BYTES). Teilen Sie sie in kleinere Dateien auf."
+      "tooLargeImport": "Die Importdatei ist größer, als der Server annimmt (IMPORT_MAX_BYTES). Teilen Sie sie in kleinere Dateien auf.",
+      "tooLargeBatch": "Der Stapel enthält mehr Operationen, als der Server annimmt (höchstens 1000). Senden Sie weniger auf einmal.",
+      "rateLimited": "Der Server hat zu viele Anfragen oder fehlgeschlagene Anmeldungen erhalten. Warten Sie einen Moment und versuchen Sie es erneut.",
+      "rateLimitedFor": "Der Server hat zu viele Anfragen oder fehlgeschlagene Anmeldungen erhalten. Versuchen Sie es in {seconds} s erneut.",
+      "retryIn": "Erneut in {seconds} s",
+      "accessDenied": "Die Zugriffsregeln dieser Collection erlauben das nicht.",
+      "fieldNotReadable": "Sie dürfen das Feld {field} nicht lesen, daher kann es nicht in Filtern, Sortierungen oder den zu ladenden Feldern verwendet werden.",
+      "fieldsNotWritable": "Sie dürfen diese Felder nicht ändern: {fields}",
+      "draftsNeedWrite": "Arbeitskopien (Entwürfe) können nur mit Schreibrecht auf die Collection gelesen werden.",
+      "unsupportedType": "Der Bucket nimmt diesen Dateityp nicht an.",
+      "unsupportedTypeNamed": "Der Bucket nimmt nur diese Dateitypen an: {types}.",
+      "notAnImage": "Die Datei ist kein Bild, daher gibt es keine verkleinerte Fassung.",
+      "linkInvalid": "Der Link ist ungültig: Er wurde geändert oder widerrufen.",
+      "linkExpired": "Der Link ist abgelaufen.",
+      "dependencyMissing": "Dem Server fehlt ein optionales Paket, das hierfür nötig ist. Ein Administrator kann es installieren.",
+      "dependencyMissingNamed": "Dem Server fehlt das optionale Paket {dependency}, das hierfür nötig ist. Ein Administrator kann es installieren."
     },
     "empty": {
       "title": "Keine Daten",

@@ -176,6 +176,42 @@ describe('MongocampErrorAlert', () => {
       expect(button(component, 'Log in again')).toBeDefined()
     })
 
+    it('server 2.11: a 429 with Retry-After disables Retry and counts down', async () => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+      try {
+        const limited = Object.assign(new Error('Response returned an error code'), {
+          name: 'ResponseError',
+          response: new Response(JSON.stringify({ code: 4291, msg: 'too many failed logins, try again later' }), { status: 429, headers: { 'retry-after': '2' } }),
+        })
+        const component = await mountAlert({ error: limited })
+        const retry = () => component.find('[data-test="error-retry"]')
+        expect(component.text()).toContain('Try again in 2 s')
+        expect(retry().text()).toBe('Retry in 2 s')
+        expect(retry().attributes('disabled')).toBeDefined()
+
+        vi.advanceTimersByTime(1000)
+        await flushPromises()
+        expect(retry().text()).toBe('Retry in 1 s')
+        vi.advanceTimersByTime(1000)
+        await flushPromises()
+        expect(retry().text()).toBe('Retry')
+        expect(retry().attributes('disabled')).toBeUndefined()
+        await retry().trigger('click')
+        expect(component.emitted('retry')).toHaveLength(1)
+      }
+      finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('server 2.10: an access rule refusal offers Retry, never Log in again', async () => {
+      const component = await mountAlert({ error: serverError(403, { code: 4033, msg: 'the access rules of the collection e2e_access do not allow to delete for this user' }) })
+
+      expect(component.text()).toContain('The access rules of this collection do not allow this.')
+      expect(button(component, 'Log in again')).toBeUndefined()
+      expect(button(component, 'Retry')).toBeDefined()
+    })
+
     it('follows a changed error prop', async () => {
       const component = await mountAlert({ error: serverError(404, { code: -1, msg: 'first message' }) })
       expect(component.text()).toContain('first message')

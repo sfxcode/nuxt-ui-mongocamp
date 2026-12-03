@@ -1,5 +1,5 @@
 <script setup lang='ts'>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { navigateTo, useI18n, useMongocampError, useMongocampRoles, useMongocampSession } from '#imports'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
@@ -32,9 +32,30 @@ watch(() => props.error, async (error) => {
 
 const sessionGone = computed(() => described.value.kind === 'unauthorized')
 
+// server 2.11: a 429 says how long to wait (Retry-After) — Retry stays disabled and counts down until then
+const waitLeft = ref(0)
+let countdown: ReturnType<typeof setInterval> | undefined
+function stopCountdown() {
+  if (countdown !== undefined) clearInterval(countdown)
+  countdown = undefined
+}
+watch(() => described.value.retryAfter, (seconds) => {
+  stopCountdown()
+  waitLeft.value = seconds ?? 0
+  if (!seconds) return
+  countdown = setInterval(() => {
+    waitLeft.value = Math.max(0, waitLeft.value - 1)
+    if (waitLeft.value === 0) stopCountdown()
+  }, 1000)
+}, { immediate: true })
+onBeforeUnmount(stopCountdown)
+
 const description = computed(() => {
   if (props.filterRejected) {
-    const reason = described.value.kind === 'invalid' ? ` ${t('nuxtUiMongocamp.errors.serverMessage', { message: described.value.message })}` : ''
+    const reason = described.value.kind === 'invalid'
+      ? ` ${t('nuxtUiMongocamp.errors.serverMessage', { message: described.value.message })}`
+      // server 2.10: a field rule hides a field the filter uses — our own text names it
+      : described.value.kind === 'accessDenied' ? ` ${described.value.message}` : ''
     return t('nuxtUiMongocamp.errors.filterRejected') + reason
   }
   if (sessionGone.value) return t('nuxtUiMongocamp.errors.unauthorized')
@@ -108,9 +129,11 @@ async function loginAgain() {
       />
       <UButton
         v-else
-        :label="t('nuxtUiMongocamp.common.retry')"
+        :label="waitLeft > 0 ? t('nuxtUiMongocamp.errors.retryIn', { seconds: waitLeft }) : t('nuxtUiMongocamp.common.retry')"
         v-bind="{ ...ui.alertAction, color: 'error' }"
         icon="i-lucide-refresh-cw"
+        :disabled="waitLeft > 0"
+        data-test="error-retry"
         @click="emit('retry')"
       />
     </template>

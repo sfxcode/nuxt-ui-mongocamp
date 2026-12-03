@@ -2189,6 +2189,44 @@ describe('MongocampCollectionData', () => {
         expect(mockListDocumentsRaw.mock.calls.length - callsBefore).toBe(1)
       })
 
+      // server 2.10: fields/detail lists a field a field rule hides, and a filter on it is a 403 code 4033
+      it('treats a filter on a field hidden by a field rule (403, 4033) as a rejected filter and names the field', async () => {
+        const component = await mountWithRows()
+        mockListDocumentsRaw.mockImplementation(async (args: { filter?: string }) => {
+          if (args.filter) {
+            throw Object.assign(new Error('Response returned an error code'), {
+              name: 'ResponseError',
+              response: new Response(JSON.stringify({ code: 4033, msg: 'the field name is not readable for this user: it cannot be used in filters, sorts or projections' }), { status: 403 }),
+            })
+          }
+          return mockRawResponse(rows, '2')
+        })
+        await applyNameContains(component, 'ali')
+        await wait()
+
+        expect(component.text()).toContain('The filter could not be applied')
+        expect(component.text()).toContain('You may not read the field name')
+        expect(clearButtons(component).length).toBeGreaterThan(0)
+      })
+
+      it('an access rule refusal (403, 4033) without an unreadable field is no filter problem', async () => {
+        const component = await mountWithRows()
+        mockListDocumentsRaw.mockImplementation(async (args: { filter?: string }) => {
+          if (args.filter) {
+            throw Object.assign(new Error('Response returned an error code'), {
+              name: 'ResponseError',
+              response: new Response(JSON.stringify({ code: 4033, msg: 'the access rules of the collection customers do not allow to read for this user' }), { status: 403 }),
+            })
+          }
+          return mockRawResponse(rows, '2')
+        })
+        await applyNameContains(component, 'ali')
+        await wait()
+
+        expect(component.text()).not.toContain('The filter could not be applied')
+        expect(component.text()).toContain('The access rules of this collection do not allow this.')
+      })
+
       it('keeps the generic message for a network failure, even with a filter', async () => {
         const component = await mountWithRows()
         mockListDocumentsRaw.mockImplementation(async () => {

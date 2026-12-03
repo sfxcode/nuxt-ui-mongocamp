@@ -14,6 +14,22 @@ export const VERSION_REQUIRED_CODE = 4281
 export const BODY_TOO_LARGE_CODE = 4131
 export const UPLOAD_TOO_LARGE_CODE = 4132
 export const IMPORT_TOO_LARGE_CODE = 4133
+/** Server 2.10: a batch with more than 1000 operations (413). */
+export const BATCH_TOO_LARGE_CODE = 4134
+/** Server 2.10: an access rule or a field rule of a declared collection refuses the request (403). */
+export const ACCESS_DENIED_CODE = 4033
+/** Server 2.11: the content of an upload is not one of the types of a declared bucket (415). */
+export const UNSUPPORTED_MEDIA_TYPE_CODE = 4151
+/** Server 2.11: an image variant of a file that is no image (415). */
+export const NOT_AN_IMAGE_CODE = 4152
+/** Server 2.11: a signed file link whose signature does not match — changed, or revoked by a new salt (403). */
+export const INVALID_FILE_LINK_CODE = 4034
+/** Server 2.11: a signed file link that expired (410). */
+export const FILE_LINK_EXPIRED_CODE = 4101
+/** Server 2.11: a feature needs an optional dependency the server does not have (`sharp`, `@opentelemetry/api`) (501). */
+export const DEPENDENCY_MISSING_CODE = 5013
+/** Server 2.11: too many requests or failed logins (`RATE_LIMIT_*`, 429); `Retry-After` says when to try again. */
+export const RATE_LIMITED_CODE = 4291
 /** Server 2.5: the message of an unexpected error (500); the server's log has the details under the answer's `x-request-id`. */
 export const INTERNAL_ERROR_MESSAGE = 'internal server error, the log of the server has the details (x-request-id)'
 /** How many refused fields a message names before it says "and n more". */
@@ -63,6 +79,20 @@ export interface ServerError {
   current?: Record<string, unknown>
   /** Server 2.5: the answer's `x-request-id` — the key of the server's log line for this request. */
   requestId?: string
+  /**
+   * Server 2.11: seconds until a refused request may be sent again (`Retry-After` of a 429). Absent without the header —
+   * also when an external server does not expose it through CORS (`CORS_HEADERS_EXPOSED`).
+   */
+  retryAfter?: number
+}
+
+/** `Retry-After` as whole seconds (delta seconds or an HTTP date, never below 1); `undefined` when missing or unreadable. */
+export function retryAfterSeconds(value: string | null | undefined, now = Date.now()): number | undefined {
+  const text = value?.trim()
+  if (!text) return undefined
+  if (/^\d+$/.test(text)) return Math.max(1, Number(text))
+  const at = Date.parse(text)
+  return Number.isNaN(at) ? undefined : Math.max(1, Math.ceil((at - now) / 1000))
 }
 
 /** The well-formed entries of a body's `issues` (server 2.3), or `undefined` when it has none. */
@@ -91,7 +121,8 @@ export async function readServerError(error: unknown): Promise<ServerError> {
   const status = typeof response?.status === 'number' ? response.status : undefined
   if (!response || typeof response.clone !== 'function') return { status }
   const requestId = response.headers?.get?.('x-request-id') || undefined
-  const known = requestId ? { status, requestId } : { status }
+  const retryAfter = retryAfterSeconds(response.headers?.get?.('retry-after'))
+  const known = { status, ...(requestId ? { requestId } : {}), ...(retryAfter ? { retryAfter } : {}) }
   try {
     // read as text: `current` of a version conflict is a whole document whose longs must stay exact
     const body = parseJsonKeepingLongs(await response.clone().text()) as { code?: unknown, msg?: unknown, issues?: unknown, current?: unknown } | null
@@ -100,7 +131,7 @@ export async function readServerError(error: unknown): Promise<ServerError> {
     const current = typeof body?.current === 'object' && body.current !== null && !Array.isArray(body.current)
       ? body.current as Record<string, unknown>
       : undefined
-    const extra = { ...(issues ? { issues } : {}), ...(current ? { current } : {}), ...(requestId ? { requestId } : {}) }
+    const extra = { ...(issues ? { issues } : {}), ...(current ? { current } : {}), ...(requestId ? { requestId } : {}), ...(retryAfter ? { retryAfter } : {}) }
     if (typeof body?.msg !== 'string' || !body.msg) return { status, code, ...extra }
     const info = parseServerError(body.msg)
     return { status, code, message: info.message || undefined, kind: info.kind, ...extra }
@@ -113,4 +144,19 @@ export async function readServerError(error: unknown): Promise<ServerError> {
 /** `$function` out of "the operator $function is not allowed in an aggregation" (code 4031). */
 export function notAllowedOperator(message: string | undefined): string | undefined {
   return /operator (\$[A-Za-z]+) is not allowed/.exec(message ?? '')?.[1]
+}
+
+/** `salary` out of "the field salary is not readable for this user: …" (code 4033, a field rule; server 2.10). */
+export function unreadableField(message: string | undefined): string | undefined {
+  return /the field (\S+) is not readable/.exec(message ?? '')?.[1]
+}
+
+/** `image/png, text/plain` out of "the content of x.pdf is no image/png, text/plain (bucket avatars)" (code 4151; server 2.11). */
+export function allowedTypes(message: string | undefined): string | undefined {
+  return /is no (.+?) \(bucket /.exec(message ?? '')?.[1]
+}
+
+/** `sharp` out of "image variants need the optional dependency sharp (npm install sharp)" (code 5013; server 2.11). */
+export function missingDependency(message: string | undefined): string | undefined {
+  return /optional dependency (\S+)/.exec(message ?? '')?.[1]
 }

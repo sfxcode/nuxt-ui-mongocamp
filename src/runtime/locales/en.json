@@ -568,7 +568,22 @@
       "tooLargeDetail": "The request is larger than the server accepts ({message}). Send less at once, or ask an administrator about the server's limits.",
       "tooLargeBody": "The request is larger than the server accepts (BODY_MAX_BYTES). Send fewer documents at once.",
       "tooLargeUpload": "The file is larger than the server accepts for uploads (GRIDFS_UPLOAD_MAX_BYTES).",
-      "tooLargeImport": "The import file is larger than the server accepts (IMPORT_MAX_BYTES). Split it into smaller files."
+      "tooLargeImport": "The import file is larger than the server accepts (IMPORT_MAX_BYTES). Split it into smaller files.",
+      "tooLargeBatch": "The batch has more operations than the server accepts (at most 1000). Send fewer at once.",
+      "rateLimited": "The server received too many requests or failed logins. Wait a moment and try again.",
+      "rateLimitedFor": "The server received too many requests or failed logins. Try again in {seconds} s.",
+      "retryIn": "Retry in {seconds} s",
+      "accessDenied": "The access rules of this collection do not allow this.",
+      "fieldNotReadable": "You may not read the field {field}, so it cannot be used in filters, sorts or the fields to load.",
+      "fieldsNotWritable": "You may not change these fields: {fields}",
+      "draftsNeedWrite": "Working copies (drafts) can only be read with the write permission of the collection.",
+      "unsupportedType": "The bucket does not accept this type of file.",
+      "unsupportedTypeNamed": "The bucket only accepts these types of file: {types}.",
+      "notAnImage": "The file is not an image, so there is no resized version of it.",
+      "linkInvalid": "The link is not valid: it was changed or revoked.",
+      "linkExpired": "The link has expired.",
+      "dependencyMissing": "The server lacks an optional package that this needs. An administrator can install it.",
+      "dependencyMissingNamed": "The server lacks the optional package {dependency} that this needs. An administrator can install it."
     },
     "empty": {
       "title": "No data",

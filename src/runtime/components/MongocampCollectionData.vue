@@ -48,7 +48,7 @@ import MongocampDocumentHistory from './MongocampDocumentHistory.vue'
 import { isFilterTooLong } from '../utils/requestLimits'
 import { idOf, isStringWrapper, isTextValue, leafWrapperText } from '../utils/relaxedValues'
 import { caseInsensitiveFlag } from '../utils/caseInsensitive'
-import { ignoringNotFound, isNotFound, readServerError, VERSION_CONFLICT_CODE } from '../utils/serverError'
+import { ignoringNotFound, isNotFound, readServerError, unreadableField, VERSION_CONFLICT_CODE } from '../utils/serverError'
 import { applyChanges, rebaseChanges } from '../utils/versionConflict'
 import type { RebaseResult } from '../utils/versionConflict'
 import { cursorFor, emptyCursorMemory, rememberNext, stableSort } from '../utils/cursorPaging'
@@ -1376,8 +1376,10 @@ async function fetchDocuments() {
     loadError.value = e
     documents.value = []
     total.value = 0
-    // The server answers a filter it cannot parse with a plain 400.
-    filterRejected.value = Boolean(filter) && (e as { response?: { status?: number } } | null)?.response?.status === 400
+    // The server answers a filter it cannot parse with a plain 400; since 2.10 a filter on a field that a field rule hides
+    // from this user with 403 code 4033 (`fields/detail` still lists such a field, so the filter builder offers it).
+    const status = (e as { response?: { status?: number } } | null)?.response?.status
+    filterRejected.value = Boolean(filter) && (status === 400 || (status === 403 && unreadableField((await readServerError(e)).message) !== undefined))
   }
   finally {
     loading.value = false

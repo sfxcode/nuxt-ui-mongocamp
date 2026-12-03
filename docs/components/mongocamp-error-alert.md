@@ -35,7 +35,9 @@ async function load() {
 | `401` — the session has ended | "Your session has expired. Please log in again." | **Log in again** |
 | Network failure (offline, server down) | "The server could not be reached…" | **Retry** |
 | `403`, or any other error | the matching message — for a failure the server explained (`{ code, msg }` body: a refused operator, an invalid filter, a 404) the server's own message | **Retry** |
-| `filterRejected` | "The filter could not be applied", followed by "Server message: …" when the server said why (a `400` body) | **Clear filters** |
+| `429` with `Retry-After` (server 2.11 rate limits) | "… Try again in 7 s." | **Retry** — disabled and counting down ("Retry in 7 s") until the wait is over |
+| `403` code `4033` (server 2.10 access or field rule) | the rule's message ("The access rules of this collection do not allow this.") — never **Log in again** | **Retry** |
+| `filterRejected` | "The filter could not be applied", followed by "Server message: …" when the server said why (a `400` body), or the field a field rule hides (`4033`) | **Clear filters** |
 
 The server's text is read from the failed response itself (see [`useMongocampError`](/composables/use-mongocamp-error#describeservererror)); the message is shown a moment after the alert appears and never contains a database address. No extra request is made to work this out: the server answers a refused token with a readable `401`.
 

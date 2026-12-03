@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatIssues, ignoringNotFound, isNotFound, issuesOf, notAllowedOperator, OPERATOR_NOT_ALLOWED_CODE, readServerError } from '../src/runtime/utils/serverError'
+import { allowedTypes, formatIssues, ignoringNotFound, isNotFound, issuesOf, missingDependency, notAllowedOperator, OPERATOR_NOT_ALLOWED_CODE, readServerError, retryAfterSeconds, unreadableField } from '../src/runtime/utils/serverError'
 
 const responseError = (status: number, body: unknown) => Object.assign(new Error('Response returned an error code'), {
   name: 'ResponseError',
@@ -99,5 +99,37 @@ describe('isNotFound / ignoringNotFound', () => {
     expect(await ignoringNotFound(() => Promise.reject(notFound))).toBeUndefined()
     expect(await ignoringNotFound(() => Promise.resolve(7))).toBe(7)
     await expect(ignoringNotFound(() => Promise.reject(new Error('boom')))).rejects.toThrow('boom')
+  })
+})
+
+// bodies and headers as server 2.11 sends them (brain/project/mongocamp-server-2-11-behavior.md)
+describe('server 2.10/2.11 answers', () => {
+  it('reads Retry-After of a 429 as seconds', async () => {
+    const limited = Object.assign(new Error('Response returned an error code'), {
+      name: 'ResponseError',
+      response: new Response(JSON.stringify({ code: 4291, msg: 'too many failed logins, try again later', additionalInfo: '' }), { status: 429, headers: { 'retry-after': '7' } }),
+    })
+    expect(await readServerError(limited)).toMatchObject({ status: 429, code: 4291, retryAfter: 7 })
+    expect(await readServerError(responseError(429, { code: 4291, msg: 'too many requests' }))).not.toHaveProperty('retryAfter')
+  })
+
+  it('retryAfterSeconds: delta seconds, an HTTP date, never below 1, nothing for garbage', () => {
+    const now = Date.parse('2026-12-03T20:00:00Z')
+    expect(retryAfterSeconds('7', now)).toBe(7)
+    expect(retryAfterSeconds('0', now)).toBe(1)
+    expect(retryAfterSeconds('Thu, 03 Dec 2026 20:00:30 GMT', now)).toBe(30)
+    expect(retryAfterSeconds('Thu, 03 Dec 2026 19:00:00 GMT', now)).toBe(1)
+    expect(retryAfterSeconds('soon', now)).toBeUndefined()
+    expect(retryAfterSeconds(null, now)).toBeUndefined()
+    expect(retryAfterSeconds('', now)).toBeUndefined()
+  })
+
+  it('reads the field of a field rule, the types of a declared bucket and a missing dependency', () => {
+    expect(unreadableField('the field salary is not readable for this user: it cannot be used in filters, sorts or projections')).toBe('salary')
+    expect(unreadableField('the access rules of the collection e2e_access do not allow to delete for this user')).toBeUndefined()
+    expect(allowedTypes('the content of x.pdf is no image/png, text/plain (bucket e2e_avatars)')).toBe('image/png, text/plain')
+    expect(allowedTypes(undefined)).toBeUndefined()
+    expect(missingDependency('image variants need the optional dependency sharp (npm install sharp)')).toBe('sharp')
+    expect(missingDependency('something else')).toBeUndefined()
   })
 })

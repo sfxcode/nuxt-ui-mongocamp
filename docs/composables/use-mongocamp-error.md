@@ -49,3 +49,18 @@ Messages come from the `nuxtUiMongocamp.errors.*` locale keys (English and Germa
   (`INTERNAL_ERROR_MESSAGE`) becomes `errors.internal`; a database error keeps its message.
 - A refused filter operator (`$where`, `$function`, `$accumulator` in a filter or update, 403/4031) is `notAllowed` with
   the operator, like a refused aggregation stage.
+
+## Server 2.10 / 2.11
+
+| `kind` | When | Message |
+|---|---|---|
+| `rateLimited` | `429` (`RATE_LIMIT_LOGIN` / `RATE_LIMIT_REQUESTS`, code `4291`) — also from `describeError` | "… Try again in 7 s." with `retryAfter` (seconds, from `Retry-After`); without the header the text without a time. An external server must expose `Retry-After` through `CORS_HEADERS_EXPOSED` for the browser to read it |
+| `accessDenied` | code `4033` (403): an access rule or a field rule of a declared collection, or `drafts=true` without the write grant | "The access rules of this collection do not allow this." / "You may not read the field salary, …" / "You may not change these fields: salary" (`issues` on the result) / "Working copies (drafts) …" — a missing grant stays `forbidden` |
+| `unsupportedType` | `415`: code `4151` (a declared bucket's types, checked by content) or `4152` (an image variant of a file that is no image) | "The bucket only accepts these types of file: image/png, text/plain." / "The file is not an image, …" |
+| `linkInvalid` / `linkExpired` | a signed file link: `403` code `4034` (changed or revoked) / `410` | "The link is not valid …" / "The link has expired." |
+| `dependencyMissing` | `501` code `5013` (image variants without `sharp`) | names the package; no request id |
+| `tooLarge` | `413` code `4134`: a batch over 1000 operations | `errors.tooLargeBatch` |
+
+`MongocampErrorAlert` keeps **Retry** disabled and counts down while `retryAfter` runs. `MongocampCollectionData` treats a
+4033 on a filtered request that names an unreadable field like a rejected filter (**Clear filters**): the server's
+`fields/detail` still lists fields a field rule hides, so the filter builder can offer one.

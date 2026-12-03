@@ -120,6 +120,54 @@ describe('useMongocampError', () => {
       expect(await describeServerError(responseError(428, { code: 4281, msg: 'send the version (_v) of the document you changed' }))).toEqual({ kind: 'other', message: 'nuxtUiMongocamp.errors.versionRequired' })
     })
 
+    // server 2.10/2.11: bodies as the server sends them (brain/project/mongocamp-server-2-11-behavior.md)
+    it('server 2.11: a 429 is rateLimited, with the seconds of Retry-After when the server sent them', async () => {
+      const limited = (headers: Record<string, string>) => Object.assign(new Error('Response returned an error code'), {
+        name: 'ResponseError',
+        response: new Response(JSON.stringify({ code: 4291, msg: 'too many failed logins, try again later', additionalInfo: '' }), { status: 429, headers }),
+      })
+      expect(describeError(limited({}))).toEqual({ kind: 'rateLimited', message: 'nuxtUiMongocamp.errors.rateLimited' })
+      expect(await describeServerError(limited({ 'retry-after': '7' }))).toEqual({ kind: 'rateLimited', message: 'nuxtUiMongocamp.errors.rateLimitedFor', retryAfter: 7 })
+      expect(await describeServerError(limited({}))).toEqual({ kind: 'rateLimited', message: 'nuxtUiMongocamp.errors.rateLimited' })
+    })
+
+    it('server 2.10: an access or field rule (403, 4033) is accessDenied, not a missing permission', async () => {
+      const denied = (msg: string, issues?: unknown) => describeServerError(responseError(403, { code: 4033, msg, additionalInfo: '', ...(issues ? { issues } : {}) }))
+      expect(await denied('the access rules of the collection e2e_access do not allow to delete for this user'))
+        .toEqual({ kind: 'accessDenied', message: 'nuxtUiMongocamp.errors.accessDenied' })
+      expect(await denied('the field salary is not readable for this user: it cannot be used in filters, sorts or projections'))
+        .toEqual({ kind: 'accessDenied', message: 'nuxtUiMongocamp.errors.fieldNotReadable' })
+      const issues = [{ path: 'salary', message: 'not writable for this user' }]
+      expect(await denied('the field rules of the collection e2e_access do not allow this user to write salary', issues))
+        .toEqual({ kind: 'accessDenied', message: 'nuxtUiMongocamp.errors.fieldsNotWritable', issues })
+      expect(await denied('drafts=true needs the write grant of the collection')).toEqual({ kind: 'accessDenied', message: 'nuxtUiMongocamp.errors.draftsNeedWrite' })
+      // a missing grant (4011, turned into a 403 by the module) stays forbidden
+      expect((await describeServerError(responseError(403, { code: 4011, msg: 'user not authorized for collection' }))).kind).toBe('forbidden')
+    })
+
+    it('server 2.11: types of a declared bucket and a variant of a non-image (415)', async () => {
+      expect(await describeServerError(responseError(415, { code: 4151, msg: 'the content of x.pdf is no image/png, text/plain (bucket e2e_avatars)', additionalInfo: '' })))
+        .toEqual({ kind: 'unsupportedType', message: 'nuxtUiMongocamp.errors.unsupportedTypeNamed' })
+      expect(await describeServerError(responseError(415, { code: 4151, msg: 'refused' }))).toEqual({ kind: 'unsupportedType', message: 'nuxtUiMongocamp.errors.unsupportedType' })
+      expect(await describeServerError(responseError(415, { code: 4152, msg: 'not an image' }))).toEqual({ kind: 'unsupportedType', message: 'nuxtUiMongocamp.errors.notAnImage' })
+    })
+
+    it('server 2.11: a revoked or changed link (403, 4034) and an expired one (410)', async () => {
+      expect(await describeServerError(responseError(403, { code: 4034, msg: 'the file link is not valid', additionalInfo: '' }))).toEqual({ kind: 'linkInvalid', message: 'nuxtUiMongocamp.errors.linkInvalid' })
+      expect(await describeServerError(responseError(410, { code: 4101, msg: 'the file link expired' }))).toEqual({ kind: 'linkExpired', message: 'nuxtUiMongocamp.errors.linkExpired' })
+      expect(await describeServerError(responseError(410, 'gone'))).toEqual({ kind: 'linkExpired', message: 'nuxtUiMongocamp.errors.linkExpired' })
+    })
+
+    it('server 2.11: a missing optional dependency (501, 5013) is named, without a request id', async () => {
+      const missing = withId(501, { code: 5013, msg: 'image variants need the optional dependency sharp (npm install sharp)', additionalInfo: '' })
+      expect(await describeServerError(missing)).toEqual({ kind: 'dependencyMissing', message: 'nuxtUiMongocamp.errors.dependencyMissingNamed' })
+      expect(await describeServerError(responseError(501, { code: 5013, msg: 'missing' }))).toEqual({ kind: 'dependencyMissing', message: 'nuxtUiMongocamp.errors.dependencyMissing' })
+    })
+
+    it('server 2.10: a batch over 1000 operations (413, 4134) has its own message', async () => {
+      expect(await describeServerError(responseError(413, { code: 4134, msg: 'at most 1000 operations' }))).toEqual({ kind: 'tooLarge', message: 'nuxtUiMongocamp.errors.tooLargeBatch' })
+    })
+
     it('never shows a database address', async () => {
       const result = await describeServerError(responseError(500, { code: -1, msg: 'Timed out on server 10.0.0.5:27017. Giving up' }))
 
