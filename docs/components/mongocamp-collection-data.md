@@ -215,6 +215,11 @@ the declaration once ([`useMongocampDeclaration`](/composables/use-mongocamp-dec
   expand JSON/NDJSON. Server 2.6: the edit form **picks** a reference by name (a search over the target), the filter
   button next to a reference narrows the table to its rows, and a row of a referenced collection links to the rows that
   point to it (**Referenced by**). See [Declared collections](/guide/declared-collections#references).
+- **file references** (2.11, a ref with `bucket`): the cell shows the file — its name when expanded (the References menu
+  offers file references too; bucket grants are not in `/auth/permissions`, so they are offered and an unreadable one shows
+  *not readable*), else its id — and opens [`MongocampFilePreview`](/components/mongocamp-file-preview) (an unexpanded id loads
+  the file information first). The edit form takes the file id as 24-hex text naming the bucket (no picker); new values are
+  written as ObjectIds; bulk edit leaves the field out; exports write the id back as `{ $oid }`.
 
 An undeclared collection behaves exactly as before.
 

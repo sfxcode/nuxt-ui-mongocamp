@@ -45,6 +45,8 @@ import MongocampExportAll from './MongocampExportAll.vue'
 import MongocampCollectionCharts from './MongocampCollectionCharts.vue'
 import MongocampVersionConflict from './MongocampVersionConflict.vue'
 import MongocampDocumentHistory from './MongocampDocumentHistory.vue'
+import MongocampFilePreview from './MongocampFilePreview.vue'
+import type { FileInformation } from '@sfxcode/nuxt-mongocamp-server'
 import { isFilterTooLong } from '../utils/requestLimits'
 import { idOf, isStringWrapper, isTextValue, leafWrapperText } from '../utils/relaxedValues'
 import { caseInsensitiveFlag } from '../utils/caseInsensitive'
@@ -53,7 +55,7 @@ import { applyChanges, rebaseChanges } from '../utils/versionConflict'
 import type { RebaseResult } from '../utils/versionConflict'
 import { cursorFor, emptyCursorMemory, rememberNext, stableSort } from '../utils/cursorPaging'
 import { effectiveRowsPerPage, sizesUnderCap } from '../utils/pagingHeaders'
-import { collapseRefs, collectionDataLink, readableRefs, referencesTo, refFilter, refLabel, refState } from '../utils/references'
+import { collapseRefs, collectionDataLink, fileInfoOf, readableRefs, referencesTo, refFilter, refLabel, refState } from '../utils/references'
 import { sensitiveFieldsOf, withoutSensitiveFields } from '../utils/sensitiveFields'
 import { useMongocampUi } from '../composables/useMongocampUi'
 
@@ -108,7 +110,7 @@ const { state: persisted } = useMongocampPersistedState(
   { pageSize: 0, sort: [] as SortEntry[], hidden: [] as string[] },
   { storage: props.persistState ? undefined : null },
 )
-const { isBucketCollection, fileIdForRow, downloadingFileIds, uploading, downloadFile, uploadFile } = useMongocampFiles()
+const { isBucketCollection, fileIdForRow, downloadingFileIds, uploading, downloadFile, uploadFile, getFileInformation } = useMongocampFiles()
 const { ensureMetaData } = useMongocampDocument()
 const { and, like, or } = useMongocampQuery()
 const { schemaFromSamples } = useMongocampSchema()
@@ -180,7 +182,7 @@ const serverOwnedFields = computed(() => [...(declaration.value?.systemFields ??
 const editOverrides = computed<Record<string, false | Record<string, unknown>> | undefined>(() => {
   const readonly = { readonly: true as const, help: t('nuxtUiMongocamp.collectionData.serverOwnedHelp') }
   const owned = serverOwnedFields.value.map(field => [field, editMode.value === 'insert' ? false : readonly] as const)
-  const all = [...Object.entries(idOnlyOverrides.value), ...Object.entries(pickerOverrides.value), ...owned]
+  const all = [...Object.entries(idOnlyOverrides.value), ...Object.entries(fileRefOverrides.value), ...Object.entries(pickerOverrides.value), ...owned]
   return all.length > 0 ? Object.fromEntries(all) : undefined
 })
 
@@ -624,6 +626,13 @@ const isDeletedRow = (row: Row) => softDeletes.value && deletedMarkOf(row, decla
 const refFields = computed(() => (declaration.value?.refs ?? []).map(ref => ref.field))
 // what the References menu and "Show references" offer: only targets the user may read (others come back `null`)
 const readableRefFields = computed(() => readableRefs(declaration.value?.refs, canRead, declaration.value?.database).map(ref => ref.field))
+// Server 2.11: references to files of a bucket (same database). Their readability is unknown here (bucket grants are not in
+// /auth/permissions): they are offered, and the server answers an unreadable one with `null`.
+const fileRefs = computed(() => (declaration.value?.fileRefs ?? []).filter(ref => !ref.database || ref.database === declaration.value?.database))
+const fileRefFields = computed(() => fileRefs.value.map(ref => ref.field))
+// what `expand` may name: document references and file references
+const expandableFields = computed(() => [...refFields.value, ...fileRefFields.value])
+const offeredExpandFields = computed(() => [...readableRefFields.value, ...fileRefFields.value])
 
 // ---- reference picker (plan 32, server 2.6): a declared ref field is a searchable select of the target's documents ----
 // The form value stays the id (hex); the save writes it back as `{ $oid }` (typed original, or the hints below). Options
@@ -671,8 +680,17 @@ const pickerOverrides = computed<Record<string, Record<string, unknown>>>(() => 
   'onUpdate:searchTerm': (term: string) => onPickerSearch(ref, term),
 }])))
 
-// an id with no other type yet (an insert, a new array element) is written as an ObjectId
-const refHints = computed(() => Object.fromEntries((declaration.value?.refs ?? []).map(ref => [ref.many ? `${ref.field}[]` : ref.field, 'objectId' as const])))
+// server 2.11: a file reference is the id of a file (24 hex); the server refuses a missing file only with `validateRefs`
+const fileRefOverrides = computed<Record<string, Record<string, unknown>>>(() => Object.fromEntries(fileRefs.value
+  .filter(ref => !ref.many)
+  .map(ref => [ref.field, {
+    'validation': `${isFilledInEverySample(ref.field) ? 'required|' : ''}matches:/^[0-9a-fA-F]{24}$/`,
+    'validation-messages': { matches: t('nuxtUiMongocamp.collectionData.pickerIdInvalid') },
+    'help': t('nuxtUiMongocamp.collectionData.fileRefHelp', { bucket: ref.bucket }),
+  }])))
+
+// an id with no other type yet (an insert, a new array element) is written as an ObjectId — also a file reference's
+const refHints = computed(() => Object.fromEntries([...(declaration.value?.refs ?? []), ...fileRefs.value].map(ref => [ref.many ? `${ref.field}[]` : ref.field, 'objectId' as const])))
 
 function pickedIds(field: string): string[] {
   const value = editFormData.value[field]
@@ -818,6 +836,58 @@ function referenceCell(field: string, value: unknown): ReturnType<typeof h> | un
   }
   return undefined
 }
+// ---- file references (server 2.11): a cell per file — its name when expanded, else its id — opening the file preview ----
+const filePreviewOpen = ref(false)
+const filePreviewBucket = ref('')
+const filePreviewFile = ref<FileInformation | undefined>(undefined)
+
+async function openFileReference(field: string, value: unknown) {
+  const bucket = fileRefs.value.find(ref => ref.field === field)?.bucket
+  if (!bucket) return
+  let file: FileInformation | undefined = fileInfoOf(value) as FileInformation | undefined
+  if (!file) {
+    const id = idOf(value)
+    if (!id || !isObjectIdHex(id)) return
+    try {
+      file = await getFileInformation(bucket, id)
+    }
+    catch (e) {
+      toast.add({ title: t('nuxtUiMongocamp.collectionData.fileRefOpenFailed'), description: (await describeServerError(e)).message, color: 'error' })
+      return
+    }
+  }
+  filePreviewBucket.value = bucket
+  filePreviewFile.value = file
+  filePreviewOpen.value = true
+}
+
+function fileReferenceCell(field: string, value: unknown): ReturnType<typeof h> | undefined {
+  const button = (item: unknown) => {
+    const info = fileInfoOf(item)
+    const id = info?.id ?? idOf(item)
+    if (!id) return undefined
+    return h(UButton, {
+      'label': info?.filename ?? id,
+      'icon': 'i-lucide-file',
+      ...ui.value.compactButton,
+      'class': info ? 'max-w-48 truncate' : 'max-w-48 truncate font-mono text-xs',
+      'title': t('nuxtUiMongocamp.collectionData.fileRefOpen', { name: info?.filename ?? id }),
+      'data-test': 'file-ref-cell',
+      'onClick': () => openFileReference(field, item),
+    })
+  }
+  if (value === null) {
+    return h('span', { 'class': 'text-xs text-dimmed', 'title': t('nuxtUiMongocamp.collectionData.refUnreadableHint'), 'data-test': 'ref-unreadable' }, t('nuxtUiMongocamp.collectionData.refUnreadable'))
+  }
+  if (Array.isArray(value)) {
+    const buttons = value.slice(0, REF_CELL_ITEMS).map(button).filter((b): b is ReturnType<typeof h> => b !== undefined)
+    if (buttons.length === 0) return undefined
+    const more = value.length - REF_CELL_ITEMS
+    return h('div', { class: 'flex flex-wrap items-center gap-1' }, more > 0 ? [...buttons, h('span', { class: 'text-xs text-muted' }, `+${more}`)] : buttons)
+  }
+  return button(value)
+}
+
 const { restoreDocument } = useMongocampSoftDelete()
 // Server 2.3 audit: who changed a document, when and what — a drawer per row (also read-only and deleted rows)
 const audited = computed(() => Boolean(declaration.value?.audit))
@@ -910,7 +980,7 @@ async function showWithReferences(row: Row) {
   const id = getDocId(row)
   if (!id) return
   try {
-    const res = await documentApi.getDocumentRaw({ collectionName: props.collectionName, documentId: id, extendedJson: 'relaxed', expand: readableRefFields.value.slice(0, 5) })
+    const res = await documentApi.getDocumentRaw({ collectionName: props.collectionName, documentId: id, extendedJson: 'relaxed', expand: offeredExpandFields.value.slice(0, 5) })
     const expanded = withoutSensitiveFields(await readJsonKeepingLongs<Row>(res), props.collectionName)
     if (viewRow === row && viewWithReferences.value) viewDoc.value = expanded
   }
@@ -1037,6 +1107,10 @@ function truncateText(value: string, maxLength = CELL_TEXT_MAX_LENGTH): string {
 function makeCell(key: string, type: string) {
   return ({ row }: { row: { original: Row } }) => {
     const raw = row.original[key]
+    if (fileRefFields.value.includes(key)) {
+      const file = fileReferenceCell(key, raw)
+      if (file) return file
+    }
     if (expandedFields.value.includes(key)) {
       const reference = referenceCell(key, raw)
       if (reference) return reference
@@ -1235,7 +1309,7 @@ async function handleBulkDelete() {
 const editableFields = computed<{ key: string, type: ImportColumnType, bson?: BsonType, mixed?: boolean }[]>(() =>
   filterFields.value
     // a declared reference is not offered either: one id for many documents is rarely meant (plan 32)
-    .filter(f => f.key !== 'metaData' && isEditableField(f.key) && !isServerOwnedField(declaration.value, f.key) && !refFields.value.includes(f.key))
+    .filter(f => f.key !== 'metaData' && isEditableField(f.key) && !isServerOwnedField(declaration.value, f.key) && !expandableFields.value.includes(f.key))
     .flatMap((f) => {
       if (f.type === 'objectId') return []
       // the field's real BSON type, when the server's field analysis is there: an int stays an int
@@ -1315,7 +1389,7 @@ async function fetchDocuments() {
   const insensitive = insensitiveFor(filter)
   const page = pagination.value.pageIndex
   const withDeleted = listsDeleted.value
-  const expand = usableExpand(query.value.expand, refFields.value, projection ?? [])
+  const expand = usableExpand(query.value.expand, expandableFields.value, projection ?? [])
   const listKey = JSON.stringify([props.collectionName, filter, sort, projection, pagination.value.pageSize, insensitive, withDeleted, expand])
   const after = cursorFor(cursorMemory, listKey, page)
   try {
@@ -1713,7 +1787,7 @@ defineExpose({ refresh: init })
       :columns="dataColumnKeys"
       :collection="collectionName"
       :load-distinct="loadDistinctSuggestions"
-      :refs="readableRefFields"
+      :refs="offeredExpandFields"
       @apply="onQueryApply"
     />
 
@@ -1895,7 +1969,7 @@ defineExpose({ refresh: init })
     >
       <template #body>
         <USwitch
-          v-if="!viewTitle && readableRefFields.length > 0"
+          v-if="!viewTitle && offeredExpandFields.length > 0"
           v-model="viewWithReferences"
           class="mb-3"
           :label="t('nuxtUiMongocamp.collectionData.showReferences')"
@@ -2002,6 +2076,13 @@ defineExpose({ refresh: init })
         />
       </template>
     </UModal>
+
+    <MongocampFilePreview
+      v-if="fileRefs.length > 0"
+      v-model:open="filePreviewOpen"
+      :bucket-name="filePreviewBucket"
+      :file="filePreviewFile"
+    />
 
     <MongocampDocumentHistory
       v-if="audited"

@@ -3097,4 +3097,72 @@ describe('MongocampCollectionData', () => {
       expect(component.findComponent(MongocampQueryBar).props('refs')).toEqual([])
     })
   })
+
+  // server 2.11: a reference to a file of a bucket (the server lists it among `refs` with `bucket`)
+  describe('file references (server 2.11)', () => {
+    const FILE_ID = 'b'.repeat(24)
+    const FILE_REFS = { systemFields: [], refs: [{ field: 'avatarId', collection: 'avatars.files', bucket: 'avatars', many: false }, { field: 'customerId', collection: 'people', many: false }] }
+    const PROFILE = { _id: { $oid: 'a'.repeat(24) }, name: 'p1', avatarId: { $oid: FILE_ID }, customerId: { $oid: 'c'.repeat(24) } }
+    // as `expand=avatarId` answers it (phase 1 of plan 38)
+    const EXPANDED_FILE = { _id: FILE_ID, filename: 'dot.bin', length: 70, chunkSize: 261120, uploadDate: { $string: '2026-12-03T20:48:53.559Z' }, metadata: {}, link: '/files/signed/x' }
+
+    async function mountProfiles(rows: unknown[] = [PROFILE]) {
+      declare(FILE_REFS)
+      mockListDocumentsRaw.mockResolvedValue(mockRawResponse(rows, String(rows.length)))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+      return component
+    }
+
+    it('offers the file reference in the References menu even when the bucket grant is unknown', async () => {
+      session.grants = [{ name: 'people', read: true, write: false, administrate: false }]
+      const component = await mountProfiles()
+      expect(component.findComponent(MongocampQueryBar).props('refs')).toEqual(['customerId', 'avatarId'])
+    })
+
+    it('shows the id of an unexpanded file and opens the preview after loading the file information', async () => {
+      mockGetFileInformation.mockResolvedValueOnce({ id: FILE_ID, filename: 'avatar.bin', length: 70, chunkSize: 261120, uploadDate: new Date(), metadata: {} })
+      const component = await mountProfiles()
+      const cell = component.find('[data-test="file-ref-cell"]')
+      expect(cell.text()).toBe(FILE_ID)
+      await cell.trigger('click')
+      await wait()
+      expect(mockGetFileInformation).toHaveBeenCalledWith({ bucketName: 'avatars', fileId: FILE_ID })
+      expect(modal().text()).toContain('avatar.bin')
+    })
+
+    it('shows an expanded file by name and opens the preview without a request', async () => {
+      const component = await mountProfiles()
+      mockListDocumentsRaw.mockResolvedValue(mockRawResponse([{ ...PROFILE, avatarId: EXPANDED_FILE }], '1'))
+      component.findComponent(MongocampQueryBar).vm.$emit('apply', { ...emptyQueryState(), expand: ['avatarId'] })
+      await wait()
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).toMatchObject({ expand: ['avatarId'] })
+      const cell = component.find('[data-test="file-ref-cell"]')
+      expect(cell.text()).toBe('dot.bin')
+      await cell.trigger('click')
+      await wait()
+      expect(mockGetFileInformation).not.toHaveBeenCalled()
+      expect(modal().text()).toContain('dot.bin')
+    })
+
+    it('says when a file cannot be read; a failed lookup opens no preview', async () => {
+      const unreadable = await mountProfiles([{ ...PROFILE, avatarId: null }])
+      expect(unreadable.find('[data-test="ref-unreadable"]').text()).toBe('not readable')
+
+      mockGetFileInformation.mockRejectedValueOnce(Object.assign(new Error('Response returned an error code'), { name: 'ResponseError', response: new Response(JSON.stringify({ code: -1, msg: 'could not find file' }), { status: 404 }) }))
+      const missing = await mountProfiles()
+      await missing.find('[data-test="file-ref-cell"]').trigger('click')
+      await wait()
+      expect(modal().text()).not.toContain('Download')
+    })
+
+    it('the edit form takes a file id (24 hex) with the bucket named; the field is no reference picker and not bulk-editable', async () => {
+      const component = await mountProfiles()
+      serveTyped({ ...PROFILE, avatarId: { $oid: FILE_ID } })
+      await component.find('[aria-label="Edit document"]').trigger('click')
+      await wait()
+      expect(modal().text()).toContain('The id of a file in the bucket avatars')
+      expect((findInputByLabel(modal(), 'Avatar Id').element as HTMLInputElement).value).toBe(FILE_ID)
+    })
+  })
 })

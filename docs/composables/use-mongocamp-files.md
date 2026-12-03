@@ -20,6 +20,7 @@ const {
   bucketActionInFlight,   // Ref<Set<string>> — bucket names with a clear/delete in progress
   fileActionInFlight,     // Ref<Set<string>> — file ids with a delete/rename in progress
   listFiles,              // (bucketName: string, options?: ListFilesOptions) => Promise<ListFilesResult>
+  getFileInformation,     // (bucketName: string, fileId: string) => Promise<FileInformation> — one file (404 rejects)
   deleteFile,             // (bucketName: string, fileId: string) => Promise<boolean>
   updateFileInformation,  // (bucketName: string, fileId: string, options: UpdateFileInformationOptions) => Promise<boolean>
   listBuckets,            // () => Promise<string[]>

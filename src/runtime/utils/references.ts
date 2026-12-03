@@ -36,8 +36,32 @@ export function refLabel(document: Record<string, unknown>): string {
   return idOf(document._id) ?? '?'
 }
 
+// ---- file references (server 2.11): `expand` puts the file information in place, `_id` as hex text ----
+
+/** An expanded file reference: `{ _id: hex, filename, length, chunkSize, uploadDate: { $string }, metadata, link? }`. */
+export function isExpandedFile(value: unknown): value is Record<string, unknown> {
+  return isRecord(value) && typeof value._id === 'string' && typeof value.filename === 'string'
+}
+
+/** The information of an expanded file reference in the shape of the file API (`id`, …), or `undefined`. */
+export function fileInfoOf(value: unknown): { id: string, filename: string, length: number, chunkSize: number, uploadDate: Date, metadata: Record<string, unknown> } | undefined {
+  if (!isExpandedFile(value)) return undefined
+  // server 2.11 sends the upload date as a `{ $string }` wrapper
+  const date = isRecord(value.uploadDate) ? value.uploadDate.$string : value.uploadDate
+  return {
+    id: value._id as string,
+    filename: value.filename as string,
+    length: typeof value.length === 'number' ? value.length : 0,
+    chunkSize: typeof value.chunkSize === 'number' ? value.chunkSize : 0,
+    uploadDate: new Date(typeof date === 'string' ? date : 0),
+    metadata: isRecord(value.metadata) ? value.metadata : {},
+  }
+}
+
 function collapse(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(collapse)
+  // a file's id comes as hex text: written back as the ObjectId it is stored as
+  if (isExpandedFile(value)) return isObjectIdHex(value._id) ? { $oid: value._id } : value._id
   return refState(value) === 'expanded' ? (value as Record<string, unknown>)._id : value
 }
 

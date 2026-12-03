@@ -118,6 +118,11 @@ export function useMongocampFiles() {
   }
 
   /** The file's bytes without triggering a download (preview); errors are left to the caller. */
+  /** The information of one file (server 2.11: what a file reference of a declared collection points at); 404 rejects. */
+  async function getFileInformation(bucketName: string, fileId: string): Promise<FileInformation> {
+    return fileApi.getFileInformation({ bucketName, fileId })
+  }
+
   async function fetchFileBlob(bucketName: string, fileId: string): Promise<Blob> {
     return fileApi.getFile({ bucketName, fileId })
   }
@@ -284,6 +289,7 @@ export function useMongocampFiles() {
     uploadFile,
     uploadFiles,
     fetchFileBlob,
+    getFileInformation,
     bucketActionInFlight,
     fileActionInFlight,
     listFiles,

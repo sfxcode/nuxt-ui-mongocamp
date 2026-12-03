@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeDeclaration } from '../src/runtime/utils/declaration'
-import { collapseRefs, collectionDataLink, idsFilter, pickerOption, pickerQuery, referencesTo, refFilter, refLabel, refState, readableRefs } from '../src/runtime/utils/references'
+import { collapseRefs, collectionDataLink, fileInfoOf, idsFilter, isExpandedFile, pickerOption, pickerQuery, referencesTo, refFilter, refLabel, refState, readableRefs } from '../src/runtime/utils/references'
 
 // recorded from server 2.5.0 with expand=customerId,tagIds (2026-11-30)
 const ADA = { _id: { $oid: '6b0dbde0aa1e98e7be9d12ef' }, name: 'Ada', email: 'ada@example.com', big: { $numberLong: '9007199254740993' } }
@@ -107,5 +107,20 @@ describe('readableRefs', () => {
 
   it('takes nothing from a missing declaration', () => {
     expect(readableRefs(undefined, canRead, 'shop')).toEqual([])
+  })
+})
+
+describe('file references (server 2.11)', () => {
+  const FILE = { _id: 'b'.repeat(24), filename: 'dot.png', length: 70, chunkSize: 261120, uploadDate: { $string: '2026-12-03T20:48:53.559Z' }, metadata: { alt: 'x' }, link: '/files/signed/t' }
+
+  it('recognises an expanded file and maps it to the file API shape', () => {
+    expect(isExpandedFile(FILE)).toBe(true)
+    expect(isExpandedFile({ _id: { $oid: 'b'.repeat(24) }, name: 'Ada' })).toBe(false)
+    expect(fileInfoOf(FILE)).toEqual({ id: 'b'.repeat(24), filename: 'dot.png', length: 70, chunkSize: 261120, uploadDate: new Date('2026-12-03T20:48:53.559Z'), metadata: { alt: 'x' } })
+    expect(fileInfoOf({ $oid: 'b'.repeat(24) })).toBeUndefined()
+  })
+
+  it('collapses an expanded file back to its ObjectId', () => {
+    expect(collapseRefs({ avatarId: FILE, photos: [FILE, null] }, ['avatarId', 'photos'])).toEqual({ avatarId: { $oid: 'b'.repeat(24) }, photos: [{ $oid: 'b'.repeat(24) }, null] })
   })
 })

@@ -363,7 +363,10 @@
       "openInCollection": "In {collection} öffnen",
       "referencedBy": "Verwiesen von",
       "refUnreadableHint": "Das verwiesene Dokument fehlt, oder Sie dürfen es nicht lesen.",
-      "showReferences": "Verweise zeigen"
+      "showReferences": "Verweise zeigen",
+      "fileRefHelp": "Die ID einer Datei im Bucket {bucket}",
+      "fileRefOpen": "Datei {name} anzeigen",
+      "fileRefOpenFailed": "Die Datei konnte nicht geöffnet werden"
     },
     "bucketFiles": {
       "filterPlaceholder": "Nach Dateiname filtern...",
