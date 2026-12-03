@@ -22,6 +22,7 @@ All composables are auto-imported.
 | [`useMongocampLimits`](/composables/use-mongocamp-limits) | the limits of the server (2.6: body, page rows, export documents, upload, import), cached per user; empty = unknown |
 | [`useMongocampReferenceOptions`](/composables/use-mongocamp-reference-options) | the reference picker's choices: search a declared reference's target by name, label ids (cached per user), read grant |
 | [`useMongocampHistory`](/composables/use-mongocamp-history) | audit records of a document or a collection (server 2.3), paged display rows, longs exact |
+| [`useMongocampViews`](/composables/use-mongocamp-views) | runs a declared view (server 2.10) with parameters, one page, longs exact |
 | [`useMongocampSoftDelete`](/composables/use-mongocamp-soft-delete) | `restoreDocument` of a soft-deleted document (server 2.3); 404 ⇒ `'notDeleted'` |
 | [`useMongocampBulkByFilter`](/composables/use-mongocamp-bulk-by-filter) | `countDocuments` / `deleteByFilter` / `updateByFilter`: one request each by the Lucene filter of the list |
 | [`useMongocampBulkDelete`](/composables/use-mongocamp-bulk-delete) | `runBulkDelete`: delete many items with limited concurrency (or one request per chunk) and a per-item failure report |

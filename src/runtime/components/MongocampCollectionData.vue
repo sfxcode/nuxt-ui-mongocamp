@@ -46,6 +46,7 @@ import MongocampCollectionCharts from './MongocampCollectionCharts.vue'
 import MongocampVersionConflict from './MongocampVersionConflict.vue'
 import MongocampDocumentHistory from './MongocampDocumentHistory.vue'
 import MongocampFilePreview from './MongocampFilePreview.vue'
+import MongocampCollectionView from './MongocampCollectionView.vue'
 import type { FileInformation } from '@sfxcode/nuxt-mongocamp-server'
 import { isFilterTooLong } from '../utils/requestLimits'
 import { idOf, isStringWrapper, isTextValue, leafWrapperText } from '../utils/relaxedValues'
@@ -637,6 +638,9 @@ const offeredExpandFields = computed(() => [...readableRefFields.value, ...fileR
 // and filter-based bulk writes (plan 38 phase 1), so those are off while a search is active.
 const searchable = computed(() => Boolean(declaration.value?.search))
 const searching = computed(() => activeSearch(query.value, searchable.value) !== undefined)
+// Server 2.10: declared views of the collection — run in a dialog (MongocampCollectionView)
+const hasViews = computed(() => (declaration.value?.views.length ?? 0) > 0)
+const viewsOpen = ref(false)
 
 // ---- reference picker (plan 32, server 2.6): a declared ref field is a searchable select of the target's documents ----
 // The form value stays the id (hex); the save writes it back as `{ $oid }` (typed original, or the hints below). Options
@@ -1752,6 +1756,15 @@ defineExpose({ refresh: init })
           data-test="aggregate-link"
         />
         <UButton
+          v-if="hasViews"
+          icon="i-lucide-scan-eye"
+          v-bind="ui.iconButton"
+          :aria-label="t('nuxtUiMongocamp.collectionView.menuItem')"
+          :title="t('nuxtUiMongocamp.collectionView.menuItem')"
+          data-test="views-button"
+          @click="viewsOpen = true"
+        />
+        <UButton
           v-if="!isBucketCollection(collectionName)"
           icon="i-lucide-chart-column"
           v-bind="ui.iconButton"
@@ -1909,6 +1922,17 @@ defineExpose({ refresh: init })
       :with-deleted="listsDeleted"
       :expand="expandedFields"
     />
+
+    <UModal
+      v-if="hasViews"
+      v-model:open="viewsOpen"
+      :title="t('nuxtUiMongocamp.collectionView.dialogTitle', { collection: collectionName })"
+      :ui="{ content: ui.modal.xl }"
+    >
+      <template #body>
+        <MongocampCollectionView :collection-name="collectionName" />
+      </template>
+    </UModal>
 
     <UModal
       v-model:open="chartOpen"

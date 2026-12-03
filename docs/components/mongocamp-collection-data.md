@@ -215,6 +215,7 @@ the declaration once ([`useMongocampDeclaration`](/composables/use-mongocamp-dec
   expand JSON/NDJSON. Server 2.6: the edit form **picks** a reference by name (a search over the target), the filter
   button next to a reference narrows the table to its rows, and a row of a referenced collection links to the rows that
   point to it (**Referenced by**). See [Declared collections](/guide/declared-collections#references).
+- **views** (2.10): a **Views** button (only when the collection declares views) opens [`MongocampCollectionView`](/components/mongocamp-collection-view) in a dialog.
 - **search** (2.10): the query bar's search box sends `q` with the page read — relevance order without a sort (the table then
   sends no `_id` tie-breaker) and pages by page number (the server has no cursor for `q`). The server ignores `q` in exports,
   aggregations and filter-based bulk writes, so **Export all matching…**, the aggregate link, **Chart a field** and *select

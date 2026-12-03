@@ -3225,4 +3225,23 @@ describe('MongocampCollectionData', () => {
       expect(component.findComponent(MongocampBulkDelete).props('total')).toBeUndefined()
     })
   })
+
+  // server 2.10: declared views run in a dialog (MongocampCollectionView)
+  describe('declared views (server 2.10)', () => {
+    it('offers a Views button only when the collection declares views, opening the view runner', async () => {
+      declare({ systemFields: [] })
+      const plain = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+      expect(plain.find('[data-test="views-button"]').exists()).toBe(false)
+
+      clearNuxtState('mongocamp-declarations')
+      declare({ systemFields: [], views: [{ name: 'totals', hasParams: false }] })
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+      await component.find('[data-test="views-button"]').trigger('click')
+      await wait()
+      expect(modal().find('.mongocamp-collection-view').exists()).toBe(true)
+      expect(modal().text()).toContain('Views of customers')
+    })
+  })
 })

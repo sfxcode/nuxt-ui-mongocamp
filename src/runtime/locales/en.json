@@ -1359,6 +1359,22 @@
         "restore": "Restored",
         "other": "Other"
       }
+    },
+    "collectionView": {
+      "noViews": "This collection declares no views.",
+      "view": "View",
+      "run": "Run",
+      "paramsLabel": "Parameters (JSON)",
+      "paramsHelp": "One JSON object; the server checks it against the view's parameters and names what it refuses.",
+      "failedTitle": "The view could not run",
+      "params": {
+        "json": "This is not valid JSON.",
+        "object": "The parameters must be one JSON object.",
+        "tooLong": "The parameters are too long.",
+        "refused": "The view does not accept these parameters: {fields}"
+      },
+      "menuItem": "Run a view…",
+      "dialogTitle": "Views of {collection}"
     }
   }
 }

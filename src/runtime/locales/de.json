@@ -1359,6 +1359,22 @@
         "restore": "Wiederhergestellt",
         "other": "Sonstiges"
       }
+    },
+    "collectionView": {
+      "noViews": "Diese Collection deklariert keine Ansichten.",
+      "view": "Ansicht",
+      "run": "Ausführen",
+      "paramsLabel": "Parameter (JSON)",
+      "paramsHelp": "Ein JSON-Objekt; der Server prüft es gegen die Parameter der Ansicht und nennt, was er ablehnt.",
+      "failedTitle": "Die Ansicht konnte nicht ausgeführt werden",
+      "params": {
+        "json": "Das ist kein gültiges JSON.",
+        "object": "Die Parameter müssen ein JSON-Objekt sein.",
+        "tooLong": "Die Parameter sind zu lang.",
+        "refused": "Die Ansicht nimmt diese Parameter nicht an: {fields}"
+      },
+      "menuItem": "Ansicht ausführen…",
+      "dialogTitle": "Ansichten von {collection}"
     }
   }
 }

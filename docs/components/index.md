@@ -32,6 +32,7 @@ All components are auto-imported — no manual import needed once the module is 
 | [`MongocampVersionConflict`](/components/mongocamp-version-conflict) | Merge dialog of a version conflict (server 2.3): stored document vs. the user's changes on top, overlapping fields named; apply / discard / keep editing |
 | [`MongocampDocumentHistory`](/components/mongocamp-document-history) | Drawer with the audit records of one document (server 2.3 `audit`): operation, user, time, before/after compare, load older |
 | [`MongocampCollectionHistory`](/components/mongocamp-collection-history) | Collapsed card with the recent writes of an audited collection (administrators), since-day filter, document links |
+| [`MongocampCollectionView`](/components/mongocamp-collection-view) | Runs a declared view (server 2.10): view select, JSON parameters checked by the server, table/chart, page export |
 | [`MongocampCommandPalette`](/components/mongocamp-command-palette) | ⌘K "Go to…" palette for collections, buckets, users, roles, jobs and actions, permission-aware, lazy and cached |
 | [`MongocampFilePreview`](/components/mongocamp-file-preview) | Drawer previewing a bucket file: image, PDF, JSON/CSV/text with size caps, otherwise metadata + download |
 | [`MongocampConfirmByName`](/components/mongocamp-confirm-by-name) | Type-the-name confirmation modal for destructive actions (clear/drop collection, bucket clear/delete) |
