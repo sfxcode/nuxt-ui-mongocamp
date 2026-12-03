@@ -21,6 +21,8 @@ const {
   fileActionInFlight,     // Ref<Set<string>> — file ids with a delete/rename in progress
   listFiles,              // (bucketName: string, options?: ListFilesOptions) => Promise<ListFilesResult>
   getFileInformation,     // (bucketName: string, fileId: string) => Promise<FileInformation> — one file (404 rejects)
+  createFileLink,         // (bucketName, fileId, { expiresIn? }) => Promise<{ url, expiresAt, token }> — server 2.11 signed link, url absolute
+  revokeFileLinks,        // (bucketName) => Promise<void> — server 2.11: every earlier link of the bucket stops working
   deleteFile,             // (bucketName: string, fileId: string) => Promise<boolean>
   updateFileInformation,  // (bucketName: string, fileId: string, options: UpdateFileInformationOptions) => Promise<boolean>
   listBuckets,            // () => Promise<string[]>

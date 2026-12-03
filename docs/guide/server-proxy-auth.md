@@ -75,3 +75,12 @@ export default definePlugin(() => {
 ## Not compatible with route-protection's login state
 
 [`useGlobalAuthMiddleware`](/guide/route-protection)'s `securedRouteParts`/`managementRouteParts`/`adminRouteParts` all key off `isLoggedIn`/`isAdmin`/`isManager` — state that only exists after a real MongoCamp login. Server proxy mode has no login, so those checks can never pass, and every route matched by one of those lists becomes permanently unreachable. The module warns about this at build time if both `useServerProxy` and `useGlobalAuthMiddleware` are enabled together — use the `mongocamp-proxy:authorize` hook above for request-level guarding instead.
+
+## Signed file links
+
+Server 2.11 signs links to bucket files that download without signing in (`MongocampBucketFiles` → **Share link**,
+`useMongocampFiles().createFileLink`). In proxy mode the module builds them on the proxy route
+(`<serverProxyPath>/files/signed/<token>`), because the browser does not know the real server's address. Whoever opens such
+a link reaches your proxy without the app's session — if your `mongocamp-proxy:authorize` hook refuses unknown callers, let
+`GET` requests under `/files/signed/` through (the token itself is the permission; the server checks its signature and
+expiry, and **Revoke all links** invalidates it).

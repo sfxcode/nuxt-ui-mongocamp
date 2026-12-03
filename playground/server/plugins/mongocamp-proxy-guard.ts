@@ -19,6 +19,9 @@ export default definePlugin(() => {
 
   const hooks = useNitroHooks() as unknown as MongocampProxyHooks
   hooks.hook('mongocamp-proxy:authorize', (event) => {
+    // server 2.11 signed file links are opened by whoever got the link: the token is the permission (signature + expiry
+    // checked by the server, revocable per bucket)
+    if (event.req.method === 'GET' && new URL(event.req.url).pathname.includes('/files/signed/')) return
     if (event.req.headers.get('x-mongocamp-proxy-secret') !== sharedSecret) {
       throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
     }

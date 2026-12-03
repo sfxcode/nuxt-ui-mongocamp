@@ -27,6 +27,14 @@ Typically reached via [`MongocampCollections`](/components/mongocamp-collections
 | `hideRefresh` | `boolean` | Hide the component's own reload button, e.g. when the page calls the exposed `refresh()` from its own header. Default `false`. |
 | `collectionsPath` | `string` | Where a referencing collection's data page lives (the **Referenced by** links); falls back to the module option `paths.collections`. |
 
+## Signed links (server 2.11)
+
+A row's **Share link** opens a dialog: choose how long the link stays valid (15 minutes, 1 hour, 1 day, 7 days — the
+server's maximum `FILE_LINK_MAX_DURATION` is 7 days by default; a longer one is refused with its reason), **Create link**,
+copy it. The link downloads the file without signing in until it expires (410) or the bucket's links are revoked (403).
+**Revoke all links** (toolbar) is confirmed by typing the bucket's name. In proxy mode the link goes through this app's
+proxy route — see [Server proxy auth](/guide/server-proxy-auth#signed-file-links).
+
 ## Declared buckets (server 2.11)
 
 A bucket declared on the server (`defineMongocampBucket`) gets a **Declared bucket** badge, and the file references of

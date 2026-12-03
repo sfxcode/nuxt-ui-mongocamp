@@ -8,6 +8,7 @@ const mockFileApi = {
   searchFilesRaw: vi.fn(),
   deleteFile: vi.fn(),
   updateFileInformation: vi.fn(),
+  createFileLink: vi.fn(),
 }
 
 const mockBucketApi = {
@@ -15,14 +16,20 @@ const mockBucketApi = {
   getBucket: vi.fn(),
   clearBucket: vi.fn(),
   deleteBucket: vi.fn(),
+  revokeFileLinks: vi.fn(),
 }
 
 const mockToastAdd = vi.fn()
+
+vi.mock('../src/runtime/composables/useMongocampProxyMode', () => ({ useMongocampProxyMode: () => mockProxyMode() }))
+const mockProxyMode = vi.fn(() => false)
+const mockRuntimeConfig = vi.fn(() => ({ public: { mongocamp: { url: '/api/mongocamp-server' }, nuxtUiMongocampOptions: { serverProxyPath: '/api/_mongocamp' } } }))
 
 vi.mock('#imports', () => ({
   useI18n: () => ({ t: (key: string) => key }),
   useMongocampClientApi: () => ({ fileApi: mockFileApi, bucketApi: mockBucketApi }),
   useToast: () => ({ add: mockToastAdd }),
+  useRuntimeConfig: () => mockRuntimeConfig(),
 }))
 
 const { useMongocampFiles } = await import('../src/runtime/composables/useMongocampFiles')
@@ -501,5 +508,34 @@ describe('fetchFileBlob', () => {
     const { fetchFileBlob } = useMongocampFiles()
     expect(await fetchFileBlob('pics', 'f1')).toBe(blob)
     expect(mockFileApi.getFile).toHaveBeenCalledWith({ bucketName: 'pics', fileId: 'f1' })
+  })
+})
+
+// server 2.11: signed links, answered relative to the API (plan 38 phase 1)
+describe('signed file links', () => {
+  const LINK = { token: 'tok', url: '/files/signed/tok', expiresAt: '2026-12-03T21:48:53.000Z' }
+
+  it('creates a link with the duration and makes it absolute after the server address', async () => {
+    vi.stubGlobal('window', { location: { origin: 'http://localhost:3000' } })
+    mockFileApi.createFileLink.mockResolvedValue(LINK)
+    const link = await useMongocampFiles().createFileLink('avatars', 'f'.repeat(24), { expiresIn: 3600 })
+    expect(mockFileApi.createFileLink).toHaveBeenCalledWith({ bucketName: 'avatars', fileId: 'f'.repeat(24), fileLinkRequest: { expiresIn: 3600 } })
+    expect(link).toEqual({ url: 'http://localhost:3000/api/mongocamp-server/files/signed/tok', expiresAt: new Date(LINK.expiresAt), token: 'tok' })
+    vi.unstubAllGlobals()
+  })
+
+  it('in proxy mode the link goes through the proxy route', async () => {
+    vi.stubGlobal('window', { location: { origin: 'https://app.example.com' } })
+    mockProxyMode.mockReturnValueOnce(true)
+    mockFileApi.createFileLink.mockResolvedValue(LINK)
+    expect((await useMongocampFiles().createFileLink('avatars', 'f'.repeat(24))).url).toBe('https://app.example.com/api/_mongocamp/files/signed/tok')
+    expect(mockFileApi.createFileLink.mock.calls.at(-1)![0]).toMatchObject({ fileLinkRequest: {} })
+    vi.unstubAllGlobals()
+  })
+
+  it('revokes every link of a bucket', async () => {
+    mockBucketApi.revokeFileLinks.mockResolvedValue({ value: true })
+    await useMongocampFiles().revokeFileLinks('avatars')
+    expect(mockBucketApi.revokeFileLinks).toHaveBeenCalledWith({ bucketName: 'avatars' })
   })
 })

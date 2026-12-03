@@ -442,7 +442,26 @@
       "declared": "Declared bucket",
       "declaredHint": "Declared on the server: it may limit file size and types and add rules; a refused upload says why.",
       "referencedBy": "Referenced by:",
-      "deleteReferencedWarning": "Documents may refer to this file ({fields}); after the delete their reference points at nothing."
+      "deleteReferencedWarning": "Documents may refer to this file ({fields}); after the delete their reference points at nothing.",
+      "shareTooltip": "Share link",
+      "shareTitle": "Share {name}",
+      "shareDescription": "A signed link downloads the file without signing in, until it expires or the bucket's links are revoked.",
+      "shareDurationLabel": "Valid for",
+      "linkDuration": {
+        "900": "15 minutes",
+        "3600": "1 hour",
+        "86400": "1 day",
+        "604800": "7 days"
+      },
+      "createLink": "Create link",
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied",
+      "linkExpires": "Expires {time}",
+      "revokeLinksTooltip": "Revoke all links",
+      "revokeLinksTitle": "Revoke all links",
+      "revokeLinksDescription": "Every signed link of this bucket stops working at once (also links shared with others). New links can be created afterwards.",
+      "revokeLinksConfirm": "Revoke links",
+      "linksRevoked": "All links of the bucket were revoked"
     },
     "jobs": {
       "heading": "Jobs",

@@ -442,7 +442,26 @@
       "declared": "Deklarierter Bucket",
       "declaredHint": "Auf dem Server deklariert: Er kann Dateigröße und -typen begrenzen und Regeln haben; ein abgelehnter Upload nennt den Grund.",
       "referencedBy": "Verwiesen von:",
-      "deleteReferencedWarning": "Dokumente können auf diese Datei verweisen ({fields}); nach dem Löschen zeigt ihr Verweis ins Leere."
+      "deleteReferencedWarning": "Dokumente können auf diese Datei verweisen ({fields}); nach dem Löschen zeigt ihr Verweis ins Leere.",
+      "shareTooltip": "Link teilen",
+      "shareTitle": "{name} teilen",
+      "shareDescription": "Ein signierter Link lädt die Datei ohne Anmeldung herunter, bis er abläuft oder die Links des Buckets widerrufen werden.",
+      "shareDurationLabel": "Gültig für",
+      "linkDuration": {
+        "900": "15 Minuten",
+        "3600": "1 Stunde",
+        "86400": "1 Tag",
+        "604800": "7 Tage"
+      },
+      "createLink": "Link erstellen",
+      "copyLink": "Link kopieren",
+      "linkCopied": "Link kopiert",
+      "linkExpires": "Läuft ab {time}",
+      "revokeLinksTooltip": "Alle Links widerrufen",
+      "revokeLinksTitle": "Alle Links widerrufen",
+      "revokeLinksDescription": "Jeder signierte Link dieses Buckets funktioniert sofort nicht mehr (auch weitergegebene Links). Neue Links können danach erstellt werden.",
+      "revokeLinksConfirm": "Links widerrufen",
+      "linksRevoked": "Alle Links des Buckets wurden widerrufen"
     },
     "jobs": {
       "heading": "Jobs",

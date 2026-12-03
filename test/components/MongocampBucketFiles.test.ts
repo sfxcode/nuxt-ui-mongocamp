@@ -16,13 +16,15 @@ const mockGetFieldDetails = vi.fn()
 const mockAggregateRaw = vi.fn()
 const mockUserPermissions = vi.fn()
 const mockGetBucket = vi.fn()
+const mockCreateFileLink = vi.fn()
+const mockRevokeFileLinks = vi.fn()
 const session: { isAdmin: boolean } = { isAdmin: true }
 
 mockNuxtImport('useMongocampStorage', () => () => ({ value: { profile: { user: 'carol@example.com', isAdmin: session.isAdmin, roles: [] } } }))
 mockNuxtImport('useMongocampApi', () => () => ({
   // server 2.6: the list is searched with Lucene (`POST …/files/search`); the mock answers like the GET did
-  fileApi: { listFilesRaw: mockListFilesRaw, searchFilesRaw: mockListFilesRaw },
-  bucketApi: { getBucket: mockGetBucket },
+  fileApi: { listFilesRaw: mockListFilesRaw, searchFilesRaw: mockListFilesRaw, createFileLink: mockCreateFileLink },
+  bucketApi: { getBucket: mockGetBucket, revokeFileLinks: mockRevokeFileLinks },
   collectionApi: { getFieldDetails: mockGetFieldDetails, aggregateRaw: mockAggregateRaw },
   authApi: { userPermissions: mockUserPermissions },
 }))
@@ -201,6 +203,55 @@ describe('bucket distribution', () => {
       expect((await mountFiles()).find('[data-test="bucket-declaration"]').exists()).toBe(false)
       mockGetBucket.mockRejectedValue(new Error('boom'))
       expect((await mountFiles()).find('[data-test="bucket-declaration"]').exists()).toBe(false)
+    })
+  })
+
+  // server 2.11: signed links (relative to the API in the answer; embedded base /api/mongocamp-server in the fixture?)
+  describe('signed links (server 2.11)', () => {
+    const FILE = { id: 'f'.repeat(24), filename: 'dot.png', length: 70, chunkSize: 261120, uploadDate: new Date('2026-12-03T20:00:00Z'), metadata: {} }
+    const page = (rows: unknown[], total: number) => ({ raw: { headers: { get: () => String(total) } }, value: () => Promise.resolve(rows) })
+    const body = () => new DOMWrapper(document.body)
+
+    it('creates a link for the chosen duration and shows it absolute with its expiry', async () => {
+      mockListFilesRaw.mockResolvedValue(page([FILE], 1))
+      mockCreateFileLink.mockResolvedValue({ token: 'tok', url: '/files/signed/tok', expiresAt: '2026-12-03T21:00:00.000Z' })
+      const component = await mountFiles()
+      await component.find('[data-test="share-file"]').trigger('click')
+      await wait()
+      expect(body().find('[data-test="share-dialog"]').exists()).toBe(true)
+      await body().find('[data-test="share-create"]').trigger('click')
+      await wait()
+      expect(mockCreateFileLink).toHaveBeenCalledWith({ bucketName: 'photos', fileId: 'f'.repeat(24), fileLinkRequest: { expiresIn: 3600 } })
+      const url = (body().find('input[data-test="share-url"]').element as HTMLInputElement).value
+      expect(url).toMatch(/^http:\/\/[^/]+\/.*files\/signed\/tok$/)
+      expect(body().find('[data-test="share-expires"]').text()).toContain('Expires')
+    })
+
+    it('shows a refusal in the dialog', async () => {
+      mockListFilesRaw.mockResolvedValue(page([FILE], 1))
+      mockCreateFileLink.mockRejectedValue(Object.assign(new Error('Response returned an error code'), { name: 'ResponseError', response: new Response(JSON.stringify({ code: -1, msg: 'expiresIn is longer than FILE_LINK_MAX_DURATION (604800 seconds)' }), { status: 400 }) }))
+      const component = await mountFiles()
+      await component.find('[data-test="share-file"]').trigger('click')
+      await wait()
+      await body().find('[data-test="share-create"]').trigger('click')
+      await wait()
+      expect(body().find('[data-test="share-error"]').text()).toContain('FILE_LINK_MAX_DURATION')
+    })
+
+    it('revokes all links only after the bucket name is typed', async () => {
+      mockListFilesRaw.mockResolvedValue(page([FILE], 1))
+      mockRevokeFileLinks.mockResolvedValue({ value: true })
+      const component = await mountFiles()
+      await component.find('[data-test="revoke-links"]').trigger('click')
+      await wait()
+      const dialog = body().find('.mongocamp-confirm-by-name')
+      expect(dialog.exists()).toBe(true)
+      await dialog.find('input').setValue('photos')
+      await wait()
+      const confirm = dialog.findAll('button').find(b => b.text() === 'Revoke links')!
+      await confirm.trigger('click')
+      await wait()
+      expect(mockRevokeFileLinks).toHaveBeenCalledWith({ bucketName: 'photos' })
     })
   })
 })

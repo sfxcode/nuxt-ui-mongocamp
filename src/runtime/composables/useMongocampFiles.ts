@@ -1,11 +1,13 @@
 import { ref } from 'vue'
-import { useI18n, useMongocampClientApi, useToast } from '#imports'
+import { useI18n, useMongocampClientApi, useRuntimeConfig, useToast } from '#imports'
 import type { BucketInformation, FileInformation } from '@sfxcode/nuxt-mongocamp-server'
 import { BUCKET_COLLECTION_SUFFIX } from '../utils/collectionProtection'
 import { isFilterTooLong, MAX_ENCODED_FILTER_LENGTH } from '../utils/requestLimits'
 import { ignoringNotFound } from '../utils/serverError'
 import { formatBytes } from '../utils/formatBytes'
 import { effectiveRowsPerPage } from '../utils/pagingHeaders'
+import { signedLinkUrl } from '../utils/fileLinks'
+import { useMongocampProxyMode } from './useMongocampProxyMode'
 import { useMongocampError } from './useMongocampError'
 
 export interface ListFilesOptions {
@@ -121,6 +123,27 @@ export function useMongocampFiles() {
   /** The information of one file (server 2.11: what a file reference of a declared collection points at); 404 rejects. */
   async function getFileInformation(bucketName: string, fileId: string): Promise<FileInformation> {
     return fileApi.getFileInformation({ bucketName, fileId })
+  }
+
+  /**
+   * Server 2.11: a signed, expiring link that downloads the file without signing in (`expiresIn` seconds or a duration such
+   * as `'2h'`; default 1 h, at most the server's `FILE_LINK_MAX_DURATION` — longer is a 400). Read grant of the bucket.
+   * `url` is absolute: the server's address (proxy mode: this app's proxy route, whose guard must let `/files/signed/`
+   * through for others to open it) after the page's origin when that address is relative.
+   */
+  async function createFileLink(bucketName: string, fileId: string, options: { expiresIn?: number | string } = {}): Promise<{ url: string, expiresAt: Date, token: string }> {
+    const link = await fileApi.createFileLink({ bucketName, fileId, fileLinkRequest: options.expiresIn !== undefined ? { expiresIn: options.expiresIn } : {} })
+    const config = useRuntimeConfig()
+    const base = useMongocampProxyMode()
+      ? (config.public.nuxtUiMongocampOptions?.serverProxyPath ?? '/api/_mongocamp')
+      : (config.public.mongocamp as { url?: string } | undefined)?.url
+    const origin = typeof window === 'undefined' ? 'http://localhost' : window.location.origin
+    return { url: signedLinkUrl(link.url, base, origin), expiresAt: new Date(link.expiresAt), token: link.token }
+  }
+
+  /** Server 2.11: a new salt for the bucket's links — every link issued before answers 403. Write grant of the bucket. */
+  async function revokeFileLinks(bucketName: string): Promise<void> {
+    await bucketApi.revokeFileLinks({ bucketName })
   }
 
   async function fetchFileBlob(bucketName: string, fileId: string): Promise<Blob> {
@@ -290,6 +313,8 @@ export function useMongocampFiles() {
     uploadFiles,
     fetchFileBlob,
     getFileInformation,
+    createFileLink,
+    revokeFileLinks,
     bucketActionInFlight,
     fileActionInFlight,
     listFiles,

@@ -3,7 +3,7 @@ import { computed, h, ref, resolveComponent, watch } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import type { Column } from '@tanstack/vue-table'
 import type { FileInformation } from '@sfxcode/nuxt-mongocamp-server'
-import { useI18n } from '#imports'
+import { useI18n, useToast } from '#imports'
 import useMongocampCollectionPaging from '../composables/useMongocampCollectionPaging'
 import { useMongocampFiles } from '../composables/useMongocampFiles'
 import { useMongocampFieldTypes } from '../composables/useMongocampFieldTypes'
@@ -15,6 +15,9 @@ import { parseMetadataJson } from '../utils/filePreview'
 import { useMongocampUi } from '../composables/useMongocampUi'
 import { useMongocampPaths } from '../composables/useMongocampPaths'
 import { bucketDeclarationOf } from '../utils/bucketInfo'
+import { LINK_DURATIONS } from '../utils/fileLinks'
+import { useMongocampError } from '../composables/useMongocampError'
+import MongocampConfirmByName from './MongocampConfirmByName.vue'
 import type { BucketDeclarationInfo } from '../utils/bucketInfo'
 
 const props = defineProps<{
@@ -43,7 +46,11 @@ const {
   uploading,
   fileActionInFlight,
   getBucketInfo,
+  createFileLink,
+  revokeFileLinks,
 } = useMongocampFiles()
+const { describeServerError } = useMongocampError()
+const toast = useToast()
 const paths = useMongocampPaths()
 
 // Server 2.11: a declared bucket (`defineMongocampBucket`) and the file references of declared collections that point here.
@@ -58,6 +65,61 @@ async function loadBucketDeclaration(bucket: string) {
     if (bucket === props.bucketName) bucketDeclaration.value = null
   }
 }
+// ---- signed links (server 2.11): a link to one file that works without signing in, until it expires or is revoked ----
+const shareFile = ref<FileInformation | null>(null)
+const shareOpen = computed({
+  get: () => shareFile.value !== null,
+  set: (open: boolean) => {
+    if (!open) shareFile.value = null
+  },
+})
+const shareDuration = ref<number>(LINK_DURATIONS[1])
+const shareDurationItems = computed(() => LINK_DURATIONS.map(seconds => ({ label: t(`nuxtUiMongocamp.bucketFiles.linkDuration.${seconds}`), value: seconds })))
+const sharing = ref(false)
+const shareError = ref('')
+const sharedLink = ref<{ url: string, expiresAt: Date } | null>(null)
+
+function openShare(file: FileInformation) {
+  shareError.value = ''
+  sharedLink.value = null
+  shareFile.value = file
+}
+
+async function createShareLink() {
+  const file = shareFile.value
+  if (!file || sharing.value) return
+  sharing.value = true
+  shareError.value = ''
+  try {
+    const link = await createFileLink(props.bucketName, file.id, { expiresIn: shareDuration.value })
+    if (shareFile.value === file) sharedLink.value = { url: link.url, expiresAt: link.expiresAt }
+  }
+  catch (e) {
+    shareError.value = (await describeServerError(e)).message
+  }
+  finally {
+    sharing.value = false
+  }
+}
+
+async function copyShareLink() {
+  if (!sharedLink.value) return
+  try {
+    await navigator.clipboard.writeText(sharedLink.value.url)
+    toast.add({ title: t('nuxtUiMongocamp.bucketFiles.linkCopied'), color: 'success' })
+  }
+  catch {
+    // the link stays visible to copy by hand
+  }
+}
+
+// every link issued before stops working (403) — confirmed by typing the bucket's name
+const revokeOpen = ref(false)
+async function revokeLinks() {
+  await revokeFileLinks(props.bucketName)
+  toast.add({ title: t('nuxtUiMongocamp.bucketFiles.linksRevoked'), color: 'success' })
+}
+
 const referencingLinks = computed(() => (bucketDeclaration.value?.referencedBy ?? []).map(ref => ({
   key: `${ref.collection}:${ref.field}`,
   label: `${ref.collection}.${ref.field}`,
@@ -321,6 +383,13 @@ function makeActionsColumn(): TableColumn<FileInformation> {
           'loading': downloadingFileIds.value.has(file.id),
           'onClick': () => downloadFile(props.bucketName, file.id),
         })),
+        withTooltip(t('nuxtUiMongocamp.bucketFiles.shareTooltip'), h(UButton, {
+          'icon': 'i-lucide-link',
+          ...ui.value.iconButton,
+          'aria-label': t('nuxtUiMongocamp.bucketFiles.shareTooltip'),
+          'data-test': 'share-file',
+          'onClick': () => openShare(file),
+        })),
         withTooltip(t('nuxtUiMongocamp.bucketFiles.renameTooltip'), h(UButton, {
           'icon': 'i-lucide-pencil',
           ...ui.value.iconButton,
@@ -489,6 +558,15 @@ defineExpose({ refresh: init })
           class="hidden"
           @change="handleFileSelected"
         >
+        <UTooltip :text="t('nuxtUiMongocamp.bucketFiles.revokeLinksTooltip')">
+          <UButton
+            icon="i-lucide-link-2-off"
+            v-bind="ui.iconButton"
+            :aria-label="t('nuxtUiMongocamp.bucketFiles.revokeLinksTooltip')"
+            data-test="revoke-links"
+            @click="revokeOpen = true"
+          />
+        </UTooltip>
         <UTooltip
           v-if="!hideRefresh"
           :text="t('nuxtUiMongocamp.bucketFiles.reloadTooltip')"
@@ -687,6 +765,83 @@ defineExpose({ refresh: init })
       v-model:open="previewOpen"
       :bucket-name="bucketName"
       :file="fileToPreview"
+    />
+
+    <UModal
+      v-model:open="shareOpen"
+      :title="shareFile ? t('nuxtUiMongocamp.bucketFiles.shareTitle', { name: shareFile.filename }) : ''"
+      :description="t('nuxtUiMongocamp.bucketFiles.shareDescription')"
+      :ui="{ content: ui.modal.md }"
+    >
+      <template #body>
+        <div
+          class="flex flex-col gap-3"
+          data-test="share-dialog"
+        >
+          <div class="flex flex-wrap items-end gap-2">
+            <UFormField
+              :label="t('nuxtUiMongocamp.bucketFiles.shareDurationLabel')"
+              :size="ui.controlSize"
+            >
+              <USelect
+                v-model="shareDuration"
+                :items="shareDurationItems"
+                class="min-w-36"
+                data-test="share-duration"
+              />
+            </UFormField>
+            <UButton
+              icon="i-lucide-link"
+              :label="t('nuxtUiMongocamp.bucketFiles.createLink')"
+              :size="ui.controlSize"
+              :loading="sharing"
+              data-test="share-create"
+              @click="createShareLink"
+            />
+          </div>
+          <p
+            v-if="shareError"
+            class="text-sm text-error"
+            data-test="share-error"
+          >
+            {{ shareError }}
+          </p>
+          <template v-if="sharedLink">
+            <UFieldGroup class="w-full">
+              <UInput
+                :model-value="sharedLink.url"
+                readonly
+                class="w-full font-mono"
+                :size="ui.controlSize"
+                data-test="share-url"
+              />
+              <UButton
+                icon="i-lucide-copy"
+                v-bind="ui.iconButton"
+                :aria-label="t('nuxtUiMongocamp.bucketFiles.copyLink')"
+                @click="copyShareLink"
+              />
+            </UFieldGroup>
+            <p
+              class="text-xs text-muted"
+              data-test="share-expires"
+            >
+              {{ t('nuxtUiMongocamp.bucketFiles.linkExpires', { time: sharedLink.expiresAt.toLocaleString() }) }}
+            </p>
+          </template>
+        </div>
+      </template>
+    </UModal>
+
+    <MongocampConfirmByName
+      v-model:open="revokeOpen"
+      :name="bucketName"
+      :title="t('nuxtUiMongocamp.bucketFiles.revokeLinksTitle')"
+      :description="t('nuxtUiMongocamp.bucketFiles.revokeLinksDescription')"
+      :confirm-label="t('nuxtUiMongocamp.bucketFiles.revokeLinksConfirm')"
+      confirm-color="error"
+      confirm-icon="i-lucide-link-2-off"
+      :on-confirm="revokeLinks"
     />
 
     <UModal
