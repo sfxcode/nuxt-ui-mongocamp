@@ -16,7 +16,8 @@ import type { FieldStatistic, SampleAnalysis, ValueKind } from '../utils/analyze
 import { FULL_ANALYSIS_MAX_DOCUMENTS, statisticsFromSchemaAnalysis } from '../utils/schemaAnalysis'
 import { useMongocampUi } from '../composables/useMongocampUi'
 import { useMongocampDeclaration } from '../composables/useMongocampDeclaration'
-import type { DeclaredIndex } from '../utils/declaration'
+import type { AccessRuleSummary, DeclaredIndex } from '../utils/declaration'
+import { ACCESS_OPERATIONS } from '../utils/declaration'
 
 const props = withDefaults(defineProps<{
   collectionName: string
@@ -100,6 +101,12 @@ function indexKeysText(keys: Array<{ field: string, direction: 1 | -1 | 'text' }
   return keys.map(key => `${key.field} ${key.direction === 'text' ? 'text' : key.direction === 1 ? '↑' : '↓'}`).join(', ')
 }
 
+function ruleText(rule: AccessRuleSummary): string {
+  const d = (key: string, params?: Record<string, unknown>) => t(`nuxtUiMongocamp.collectionInfos.declaration.${key}`, params ?? {})
+  if (rule.kind === 'roles') return d('ruleRoles', { roles: (rule.roles ?? []).join(', ') })
+  return d(`rule.${rule.kind}`)
+}
+
 interface DeclarationRow {
   key: string
   label: string
@@ -137,6 +144,26 @@ const declarationRows = computed<DeclarationRow[]>(() => {
   }
   if (declared.audit) {
     rows.push({ key: 'audit', label: d('audit'), detail: d('auditDetail', { days: declared.audit.retentionDays }) })
+  }
+  // server 2.10: full-text search over weighted fields
+  if (declared.search) {
+    const fields = Object.entries(declared.search.fields).map(([field, weight]) => `${field} (${weight})`).join(', ')
+    rows.push({ key: 'search', label: d('search'), detail: d('searchDetail', { fields, language: declared.search.language }) })
+  }
+  // server 2.10: tenants
+  if (declared.tenant) {
+    const { field, adminBypass } = declared.tenant
+    rows.push({ key: 'tenant', label: d('tenant'), detail: `${d('tenantDetail', { field })} · ${d(adminBypass ? 'adminBypass' : 'adminNoBypass')}` })
+  }
+  // server 2.10: access rules, one per operation (a function on the server is only "a rule of the server")
+  if (declared.access) {
+    const { rules, adminBypass } = declared.access
+    const detail = ACCESS_OPERATIONS.map(operation => `${d(`accessOperation.${operation}`)}: ${ruleText(rules[operation])}`).join(' · ')
+    rows.push({ key: 'access', label: d('access'), detail: `${detail} · ${d(adminBypass ? 'adminBypass' : 'adminNoBypass')}` })
+  }
+  // server 2.11: drafts — edits wait for publishing; the working copies need the write grant and the readers rule
+  if (declared.drafts) {
+    rows.push({ key: 'drafts', label: d('drafts'), detail: d('draftsDetail', { readers: ruleText(declared.drafts.readers) }) })
   }
   return rows
 })
@@ -560,6 +587,37 @@ defineExpose({ refresh: fetchInfo })
             class="text-primary"
           >{{ reference.collection }}</ULink>
         </span>
+      </div>
+      <div
+        v-if="declaration.fileRefs.length > 0"
+        class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+        data-test="declaration-file-refs"
+      >
+        <span class="text-muted">{{ t('nuxtUiMongocamp.collectionInfos.declaration.fileRefs') }}</span>
+        <span
+          v-for="reference in declaration.fileRefs"
+          :key="reference.field"
+          class="font-mono"
+        >
+          {{ reference.field }}{{ reference.many ? '[]' : '' }} →
+          <ULink
+            :to="`${paths.buckets}/${encodeURIComponent(reference.bucket)}`"
+            class="text-primary"
+          >{{ reference.bucket }}</ULink>
+        </span>
+      </div>
+      <div
+        v-if="declaration.views.length > 0"
+        class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+        data-test="declaration-views"
+      >
+        <span class="text-muted">{{ t('nuxtUiMongocamp.collectionInfos.declaration.views') }}</span>
+        <span
+          v-for="view in declaration.views"
+          :key="view.name"
+          class="font-mono"
+          :title="view.description"
+        >{{ view.name }}{{ view.hasParams ? '(…)' : '' }}</span>
       </div>
       <div
         v-if="declaration.referencedBy.length > 0"

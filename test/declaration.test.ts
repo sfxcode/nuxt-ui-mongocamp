@@ -7,6 +7,7 @@ import {
   isSystemField,
   normalizeDeclaration,
   preservedOnInsert,
+  fileRefOf,
   versionOf,
   declaredIndexNamed,
   isManagedIndexName,
@@ -50,6 +51,8 @@ describe('normalizeDeclaration', () => {
       indexes: [],
       refs: [],
       referencedBy: [],
+      fileRefs: [],
+      views: [],
     })
     expect(normalizeDeclaration(SOFT)).toMatchObject({ softDelete: { field: 'deletedAt' }, audit: { retentionDays: 365 } })
     expect(normalizeDeclaration(STAMPED)).toMatchObject({ validation: 'error', versioned: { mode: 'timestamp', field: 'metaData.updated', required: true } })
@@ -59,7 +62,7 @@ describe('normalizeDeclaration', () => {
 
   it('turns a garbled behaviour off instead of failing, and refuses what is no declaration', () => {
     const odd = normalizeDeclaration({ name: 'x', systemFields: ['a', 3, ''], versioned: { mode: 'counter' }, owner: { field: 'o', read: 'weird' }, timestamps: 'yes', audit: {} })
-    expect(odd).toEqual({ name: 'x', database: '', validation: 'warn', systemFields: ['a'], protectedFields: [], indexes: [], refs: [], referencedBy: [], owner: { field: 'o', read: 'custom' }, audit: { retentionDays: 365 } })
+    expect(odd).toEqual({ name: 'x', database: '', validation: 'warn', systemFields: ['a'], protectedFields: [], indexes: [], refs: [], referencedBy: [], fileRefs: [], views: [], owner: { field: 'o', read: 'custom' }, audit: { retentionDays: 365 } })
     expect(normalizeDeclaration(null)).toBeNull()
     expect(normalizeDeclaration([])).toBeNull()
     expect(normalizeDeclaration({ systemFields: [] })).toBeNull()
@@ -68,8 +71,9 @@ describe('normalizeDeclaration', () => {
 
 describe('behavioursOf', () => {
   it('flags each behaviour, all off without a declaration', () => {
-    expect(behavioursOf(normalizeDeclaration(VERSIONED))).toEqual({ timestamps: true, owner: false, softDelete: false, versioned: true, audit: false })
-    expect(behavioursOf(null)).toEqual({ timestamps: false, owner: false, softDelete: false, versioned: false, audit: false })
+    const off = { search: false, tenant: false, drafts: false, access: false }
+    expect(behavioursOf(normalizeDeclaration(VERSIONED))).toEqual({ timestamps: true, owner: false, softDelete: false, versioned: true, audit: false, ...off })
+    expect(behavioursOf(null)).toEqual({ timestamps: false, owner: false, softDelete: false, versioned: false, audit: false, ...off })
   })
 })
 
@@ -222,5 +226,68 @@ describe('preserve flags', () => {
     expect(preservedOnInsert(normalizeDeclaration({ ...PRESERVED, owner: { field: 'owner', read: 'all', preserveOnInsert: true } }))).toEqual(['createdAt', 'updatedAt', 'createdBy', 'updatedBy', 'owner'])
     expect(preservedOnInsert(normalizeDeclaration({ ...PRESERVED, timestamps: { createdAt: 'c', updatedAt: 'u' } }))).toEqual([])
     expect(preservedOnInsert(null)).toEqual([])
+  })
+})
+
+// answers of server 2.11 as phase 1 recorded them (brain/project/mongocamp-server-2-11-behavior.md)
+describe('server 2.10/2.11 declaration parts', () => {
+  const base = { database: 'db', validation: 'warn', protectedFields: [], referencedBy: [] }
+
+  it('search: weighted fields and language (garbled weights dropped, none left = off)', () => {
+    const search = normalizeDeclaration({ ...base, name: 'e2e_search', systemFields: [], indexes: [{ name: 'mongocamp_idx_search', key: { title: 'text', body: 'text' }, unique: false, sparse: false, origin: 'search' }], refs: [], search: { fields: { title: 10, body: 1 }, language: 'english' } })
+    expect(search?.search).toEqual({ fields: { title: 10, body: 1 }, language: 'english' })
+    expect(search?.indexes[0]).toMatchObject({ origin: 'search', keys: [{ field: 'title', direction: 'text' }, { field: 'body', direction: 'text' }] })
+    expect(normalizeDeclaration({ name: 'x', search: { fields: { a: 0, b: 'x' } } })?.search).toBeUndefined()
+    expect(normalizeDeclaration({ name: 'x', search: { fields: { a: 2 } } })?.search).toEqual({ fields: { a: 2 }, language: 'english' })
+  })
+
+  it('views: name, hasParams, description only when given', () => {
+    const views = normalizeDeclaration({ ...base, name: 'e2e_views', views: [{ name: 'byStatus', hasParams: true, description: 'Documents of one status' }, { name: 'totals', hasParams: false }, { hasParams: true }, 'x'] })
+    expect(views?.views).toEqual([{ name: 'byStatus', hasParams: true, description: 'Documents of one status' }, { name: 'totals', hasParams: false }])
+  })
+
+  it('drafts: the readers rule; the draft fields come as system fields', () => {
+    const drafts = normalizeDeclaration({ ...base, name: 'e2e_drafts', systemFields: ['_status', '_draft', '_draftReplace', 'publishedAt', 'publishedBy'], audit: { retentionDays: 365 }, drafts: { readers: { kind: 'all' } } })
+    expect(drafts?.drafts).toEqual({ readers: { kind: 'all' } })
+    expect(isSystemField(drafts, '_draft.qty')).toBe(true)
+    expect(normalizeDeclaration({ name: 'x', drafts: {} })?.drafts).toEqual({ readers: { kind: 'all' } })
+  })
+
+  it('access: one rule per operation (`delete` on the wire, `_delete` accepted), unknown kinds are custom, missing ones all', () => {
+    const access = normalizeDeclaration({ ...base, name: 'e2e_access', access: { read: { kind: 'all' }, create: { kind: 'roles', roles: ['e2e-access-writer'] }, update: { kind: 'custom' }, delete: { kind: 'none' }, adminBypass: true } })
+    expect(access?.access).toEqual({
+      rules: { read: { kind: 'all' }, create: { kind: 'roles', roles: ['e2e-access-writer'] }, update: { kind: 'custom' }, delete: { kind: 'none' } },
+      adminBypass: true,
+    })
+    const odd = normalizeDeclaration({ name: 'x', access: { _delete: { kind: 'none' }, update: { kind: 'later' }, create: 'x', adminBypass: false } })
+    expect(odd?.access).toEqual({ rules: { read: { kind: 'all' }, create: { kind: 'custom' }, update: { kind: 'custom' }, delete: { kind: 'none' } }, adminBypass: false })
+    expect(normalizeDeclaration({ name: 'x', access: 'all' })?.access).toBeUndefined()
+  })
+
+  it('tenant: field and adminBypass (true unless false)', () => {
+    expect(normalizeDeclaration({ ...base, name: 'e2e_tenant', systemFields: ['tenantId'], tenant: { field: 'tenantId', adminBypass: true } })?.tenant).toEqual({ field: 'tenantId', adminBypass: true })
+    expect(normalizeDeclaration({ name: 'x', tenant: { field: 't' } })?.tenant).toEqual({ field: 't', adminBypass: true })
+    expect(normalizeDeclaration({ name: 'x', tenant: { adminBypass: false } })?.tenant).toBeUndefined()
+  })
+
+  it('a file reference goes to fileRefs, never to refs', () => {
+    const profiles = normalizeDeclaration({ ...base, name: 'e2e_profiles', refs: [
+      { field: 'avatarId', collection: 'e2e_avatars.files', bucket: 'e2e_avatars', many: false },
+      { field: 'customerId', collection: 'e2e_customers', many: false },
+      { field: 'photos', bucket: 'other:pics', many: true },
+    ] })
+    expect(profiles?.refs).toEqual([{ field: 'customerId', collection: 'e2e_customers', many: false }])
+    expect(profiles?.fileRefs).toEqual([
+      { field: 'avatarId', bucket: 'e2e_avatars', collection: 'e2e_avatars.files', many: false },
+      { field: 'photos', bucket: 'other:pics', collection: 'other:pics.files', database: 'other', many: true },
+    ])
+    expect(refOf(profiles, 'avatarId')).toBeUndefined()
+    expect(fileRefOf(profiles, 'avatarId')?.bucket).toBe('e2e_avatars')
+    expect(fileRefOf(profiles, 'customerId')).toBeUndefined()
+  })
+
+  it('behavioursOf flags the new parts', () => {
+    const all = normalizeDeclaration({ name: 'x', search: { fields: { a: 1 } }, tenant: { field: 't' }, drafts: {}, access: {} })
+    expect(behavioursOf(all)).toMatchObject({ search: true, tenant: true, drafts: true, access: true })
   })
 })

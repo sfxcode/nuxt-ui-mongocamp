@@ -34,3 +34,19 @@ Server 2.6 adds to each index `sparse`, `origin` (`'declaration'`, or the behavi
 `expireAfterSeconds`; to each reference `many` (`false` unless the declaration says "array"); and `referencedBy`
 (`ReferencingField`: `collection`, `database?`, `field`, `many`) — the declared references of other collections that
 point here.
+
+Server 2.10/2.11 add (each absent when the declaration does not have it; read defensively like the rest):
+
+- `search` (`SearchSpec`: `fields` field → weight, `language`) — full-text search, reads take `q`; its managed text index has
+  `origin: 'search'`.
+- `tenant` (`TenantSpec`: `field`, `adminBypass`) — the field is a system field; its index has `origin: 'tenant'`.
+- `access` (`AccessSpec`: `rules.read|create|update|delete` as `AccessRuleSummary` `{ kind: 'all'|'none'|'roles'|'custom',
+  roles? }`, `adminBypass`) — the server sends `delete` (the generated model says `_delete`, also accepted); a missing rule is
+  `all`, an unreadable one `custom`. Field rules are not answered.
+- `views` (`DeclaredView[]`: `name`, `hasParams`, `description?`) — always an array.
+- `drafts` (`DraftsSpec`: `readers`) — the five draft fields (`DRAFT_FIELDS`) come as system fields.
+- `fileRefs` (`DeclaredFileRef[]`: `field`, `bucket`, `collection` = `<bucket>.files`, `database?`, `many`) — file
+  references, which the server lists among `refs` with a `bucket` key; they are **left out of `refs`**, so the reference
+  picker, the expand menu and the lookups never treat a file id as a document id. Helper `fileRefOf(declaration, field)`.
+
+`behavioursOf` also flags `search`, `tenant`, `drafts` and `access`.

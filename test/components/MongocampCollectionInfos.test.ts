@@ -175,6 +175,47 @@ describe('MongocampCollectionInfos — declared collection (server 2.3)', () => 
     expect(by.find('a').attributes('href')).toBe('/secured/admin/collections/invoices')
   })
 
+  // answers as server 2.11 sent them in phase 1 (brain/project/mongocamp-server-2-11-behavior.md)
+  it('server 2.10/2.11: rows for search, tenant, access rules and drafts; views and file references', async () => {
+    mockGetDeclarationRaw.mockResolvedValue({ raw: new Response(JSON.stringify({
+      name: 'people',
+      database: 'db',
+      validation: 'warn',
+      systemFields: ['tenantId', '_status', '_draft', '_draftReplace', 'publishedAt', 'publishedBy'],
+      protectedFields: [],
+      indexes: [{ name: 'mongocamp_idx_search', key: { title: 'text', body: 'text' }, unique: false, sparse: false, origin: 'search' }],
+      refs: [{ field: 'avatarId', collection: 'avatars.files', bucket: 'avatars', many: false }, { field: 'customerId', collection: 'customers', many: false }],
+      referencedBy: [],
+      search: { fields: { title: 10, body: 1 }, language: 'english' },
+      tenant: { field: 'tenantId', adminBypass: true },
+      access: { read: { kind: 'all' }, create: { kind: 'roles', roles: ['editor', 'admin'] }, update: { kind: 'custom' }, delete: { kind: 'none' }, adminBypass: false },
+      drafts: { readers: { kind: 'roles', roles: ['reviewer'] } },
+      views: [{ name: 'byStatus', hasParams: true, description: 'Documents of one status' }, { name: 'totals', hasParams: false }],
+    })) })
+    const component = await mountInfos()
+    const row = (key: string) => {
+      const term = card(component).find(`[data-test="behaviour-${key}"]`)
+      return `${term.text()} ${term.element.nextElementSibling?.textContent?.trim()}`
+    }
+    expect(row('search')).toBe('Full-text search title (10), body (1) · language english')
+    expect(row('tenant')).toBe('Tenants Field tenantId · administrators are not limited')
+    expect(row('access')).toBe('Access rules read: everyone with the grant · create: roles editor, admin · update: a rule of the server · delete: nobody · administrators too')
+    expect(row('drafts')).toBe('Drafts Changes wait for publishing · working copies for writers, readers: roles reviewer')
+    expect(card(component).find('[data-test="declaration-indexes"]').text()).toContain('title text, body text · search')
+
+    const views = card(component).find('[data-test="declaration-views"]')
+    expect(views.findAll('span.font-mono').map(view => view.text())).toEqual(['byStatus(…)', 'totals'])
+    expect(views.findAll('span.font-mono')[0]!.attributes('title')).toBe('Documents of one status')
+
+    // a file reference links to the bucket, and is not listed with the document references
+    const files = card(component).find('[data-test="declaration-file-refs"]')
+    expect(files.text()).toContain('avatarId →')
+    expect(files.find('a').attributes('href')).toBe('/secured/admin/buckets/avatars')
+    const refs = card(component).find('[data-test="declaration-refs"]').text()
+    expect(refs).toContain('customerId')
+    expect(refs).not.toContain('avatarId')
+  })
+
   it('says so when a declaration switches no behaviour on', async () => {
     mockGetDeclarationRaw.mockResolvedValue({ raw: new Response(JSON.stringify({ name: 'people', validation: 'error', systemFields: [], protectedFields: [] })) })
     const component = await mountInfos()

@@ -258,7 +258,30 @@
         "protectedFields": "Protected:",
         "indexes": "Indexes:",
         "refs": "References:",
-        "referencedBy": "Referenced by:"
+        "referencedBy": "Referenced by:",
+        "search": "Full-text search",
+        "searchDetail": "{fields} · language {language}",
+        "tenant": "Tenants",
+        "tenantDetail": "Field {field}",
+        "access": "Access rules",
+        "accessOperation": {
+          "read": "read",
+          "create": "create",
+          "update": "update",
+          "delete": "delete"
+        },
+        "rule": {
+          "all": "everyone with the grant",
+          "none": "nobody",
+          "custom": "a rule of the server"
+        },
+        "ruleRoles": "roles {roles}",
+        "adminBypass": "administrators are not limited",
+        "adminNoBypass": "administrators too",
+        "drafts": "Drafts",
+        "draftsDetail": "Changes wait for publishing · working copies for writers, readers: {readers}",
+        "fileRefs": "Files:",
+        "views": "Views:"
       }
     },
     "collectionData": {

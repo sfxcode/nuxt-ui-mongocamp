@@ -42,6 +42,54 @@ export interface AuditSpec {
   retentionDays: number
 }
 
+/** Server 2.10: full-text search — a text index the server manages over these fields; reads take `q`. */
+export interface SearchSpec {
+  /** field → weight (a list of fields is answered with weight 1 each) */
+  fields: Record<string, number>
+  /** stemming and stop words (MongoDB `default_language`), `english` by default, `none` for neither */
+  language: string
+}
+
+/** Server 2.10: every document belongs to the tenant of its creator; reads and writes see the caller's tenant only. */
+export interface TenantSpec {
+  /** The field the server writes the tenant into (a system field). */
+  field: string
+  /** Administrators read and write every tenant. */
+  adminBypass: boolean
+}
+
+/** Server 2.10: one access rule as the server tells it — the functions stay on the server (`custom`). */
+export interface AccessRuleSummary {
+  /** `all`: everyone with the grant; `none`: nobody (administrators bypass); `roles`: one of `roles`; `custom`: a server rule. */
+  kind: 'all' | 'none' | 'roles' | 'custom'
+  roles?: string[]
+}
+
+export const ACCESS_OPERATIONS = ['read', 'create', 'update', 'delete'] as const
+export type AccessOperation = typeof ACCESS_OPERATIONS[number]
+
+/** Server 2.10: the access rules of the declaration, on top of the grants; a missing rule restricts nothing (`all`). */
+export interface AccessSpec {
+  rules: Record<AccessOperation, AccessRuleSummary>
+  adminBypass: boolean
+}
+
+/** Server 2.10: a named, read-only aggregation of the collection (`POST …/views/{name}`); its pipeline stays on the server. */
+export interface DeclaredView {
+  name: string
+  /** It takes parameters (validated by the server; their schema is not answered). */
+  hasParams: boolean
+  description?: string
+}
+
+/** Server 2.11: documents have a published state and a working copy; `readers` may read the working copies besides writers. */
+export interface DraftsSpec {
+  readers: AccessRuleSummary
+}
+
+/** Server 2.11: the fields the drafts behaviour writes. */
+export const DRAFT_FIELDS = { status: '_status', draft: '_draft', replace: '_draftReplace', publishedAt: 'publishedAt', publishedBy: 'publishedBy' } as const
+
 /** Server 2.4: the most references one read may expand. */
 export const MAX_EXPAND = 5
 /** Server 2.4: the name prefix of the indexes a declaration owns; the server creates, changes and drops only these. */
@@ -78,6 +126,20 @@ export interface DeclaredRef {
   many: boolean
 }
 
+/**
+ * Server 2.11: a reference to a file of a GridFS bucket. The server lists it among `refs` (with `bucket`, `collection` its
+ * files collection); here it is kept apart so document-reference code (picker, expand menu, lookups) never sees it.
+ */
+export interface DeclaredFileRef {
+  field: string
+  /** The bucket as the routes name it (`avatars`, or `otherdb:avatars`). */
+  bucket: string
+  /** Its files collection (`avatars.files`). */
+  collection: string
+  database?: string
+  many: boolean
+}
+
 /** Server 2.6: a declared collection whose reference points at this one (`referencedBy` of the declaration). */
 export interface ReferencingField {
   /** The referencing collection as the routes name it. */
@@ -104,10 +166,18 @@ export interface Declaration {
   audit?: AuditSpec
   /** Server 2.4: the indexes the server keeps in sync with the declaration (its own `mongocamp_idx_*` ones). */
   indexes: DeclaredIndex[]
-  /** Server 2.4: references to other collections, for `expand` on reads. */
+  /** Server 2.4: references to other collections, for `expand` on reads (file references are in `fileRefs`). */
   refs: DeclaredRef[]
   /** Server 2.6: the references of other declared collections that point here. */
   referencedBy: ReferencingField[]
+  /** Server 2.11: references to files of a bucket. */
+  fileRefs: DeclaredFileRef[]
+  /** Server 2.10: the declared views, in declaration order. */
+  views: DeclaredView[]
+  search?: SearchSpec
+  tenant?: TenantSpec
+  access?: AccessSpec
+  drafts?: DraftsSpec
 }
 
 export interface BehaviourFlags {
@@ -116,6 +186,10 @@ export interface BehaviourFlags {
   softDelete: boolean
   versioned: boolean
   audit: boolean
+  search: boolean
+  tenant: boolean
+  drafts: boolean
+  access: boolean
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -193,7 +267,8 @@ function indexesOf(value: unknown): DeclaredIndex[] {
 function refsOf(value: unknown): DeclaredRef[] {
   if (!Array.isArray(value)) return []
   return value.flatMap((entry) => {
-    if (!isRecord(entry)) return []
+    // a file reference (server 2.11) has `bucket` — see `fileRefsOf`
+    if (!isRecord(entry) || entry.bucket !== undefined) return []
     const field = text(entry.field)
     const collection = text(entry.collection)
     if (!field || !collection) return []
@@ -201,6 +276,68 @@ function refsOf(value: unknown): DeclaredRef[] {
     const many = entry.many === true
     return [separator > 0 ? { field, collection, database: collection.slice(0, separator), many } : { field, collection, many }]
   })
+}
+
+function fileRefsOf(value: unknown): DeclaredFileRef[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((entry) => {
+    if (!isRecord(entry)) return []
+    const field = text(entry.field)
+    const bucket = text(entry.bucket)
+    if (!field || !bucket) return []
+    const collection = text(entry.collection) ?? `${bucket}.files`
+    const separator = bucket.indexOf(':')
+    const many = entry.many === true
+    return [separator > 0 ? { field, bucket, collection, database: bucket.slice(0, separator), many } : { field, bucket, collection, many }]
+  })
+}
+
+function searchOf(value: unknown): SearchSpec | undefined {
+  if (!isRecord(value) || !isRecord(value.fields)) return undefined
+  const fields: Record<string, number> = {}
+  for (const [field, weight] of Object.entries(value.fields)) {
+    if (field && typeof weight === 'number' && Number.isFinite(weight) && weight > 0) fields[field] = weight
+  }
+  if (Object.keys(fields).length === 0) return undefined
+  return { fields, language: text(value.language) ?? 'english' }
+}
+
+function tenantOf(value: unknown): TenantSpec | undefined {
+  if (!isRecord(value)) return undefined
+  const field = text(value.field)
+  return field ? { field, adminBypass: value.adminBypass !== false } : undefined
+}
+
+/** A rule summary; anything unreadable is `custom` (a rule exists, the client cannot tell more), a missing one `all`. */
+function ruleOf(value: unknown): AccessRuleSummary {
+  if (value === undefined || value === null) return { kind: 'all' }
+  if (!isRecord(value)) return { kind: 'custom' }
+  if (value.kind === 'all' || value.kind === 'none') return { kind: value.kind }
+  if (value.kind === 'roles') return { kind: 'roles', roles: texts(value.roles) }
+  return { kind: 'custom' }
+}
+
+function accessOf(value: unknown): AccessSpec | undefined {
+  if (!isRecord(value)) return undefined
+  // the generated model calls the delete rule `_delete`; the server sends `delete`
+  const rules = Object.fromEntries(ACCESS_OPERATIONS.map(operation => [operation, ruleOf(operation === 'delete' ? value.delete ?? value._delete : value[operation])])) as AccessSpec['rules']
+  return { rules, adminBypass: value.adminBypass !== false }
+}
+
+function viewsOf(value: unknown): DeclaredView[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((entry) => {
+    if (!isRecord(entry)) return []
+    const name = text(entry.name)
+    if (!name) return []
+    const description = text(entry.description)
+    return [{ name, hasParams: entry.hasParams === true, ...(description ? { description } : {}) }]
+  })
+}
+
+function draftsOf(value: unknown): DraftsSpec | undefined {
+  if (!isRecord(value)) return undefined
+  return { readers: ruleOf(value.readers) }
 }
 
 function referencedByOf(value: unknown): ReferencingField[] {
@@ -235,6 +372,8 @@ export function normalizeDeclaration(raw: unknown): Declaration | null {
     indexes: indexesOf(raw.indexes),
     refs: refsOf(raw.refs),
     referencedBy: referencedByOf(raw.referencedBy),
+    fileRefs: fileRefsOf(raw.refs),
+    views: viewsOf(raw.views),
   }
   const timestamps = timestampsOf(raw.timestamps)
   const owner = ownerOf(raw.owner)
@@ -246,6 +385,14 @@ export function normalizeDeclaration(raw: unknown): Declaration | null {
   if (softDelete) declaration.softDelete = softDelete
   if (versioned) declaration.versioned = versioned
   if (audit) declaration.audit = audit
+  const search = searchOf(raw.search)
+  const tenant = tenantOf(raw.tenant)
+  const access = accessOf(raw.access)
+  const drafts = draftsOf(raw.drafts)
+  if (search) declaration.search = search
+  if (tenant) declaration.tenant = tenant
+  if (access) declaration.access = access
+  if (drafts) declaration.drafts = drafts
   return declaration
 }
 
@@ -271,6 +418,10 @@ export function behavioursOf(declaration: Declaration | null | undefined): Behav
     softDelete: Boolean(declaration?.softDelete),
     versioned: Boolean(declaration?.versioned),
     audit: Boolean(declaration?.audit),
+    search: Boolean(declaration?.search),
+    tenant: Boolean(declaration?.tenant),
+    drafts: Boolean(declaration?.drafts),
+    access: Boolean(declaration?.access),
   }
 }
 
@@ -325,6 +476,11 @@ export function isManagedIndexName(name: string): boolean {
 /** The declared index of that name, or `undefined` (a hand-made index, or one no longer declared). */
 export function declaredIndexNamed(declaration: Declaration | null | undefined, name: string): DeclaredIndex | undefined {
   return declaration?.indexes.find(index => index.name === name)
+}
+
+/** The file reference declared for a field (server 2.11), or `undefined`. */
+export function fileRefOf(declaration: Declaration | null | undefined, field: string): DeclaredFileRef | undefined {
+  return declaration?.fileRefs.find(ref => ref.field === field)
 }
 
 /** The reference declared for a field, or `undefined`. */

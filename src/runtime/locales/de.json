@@ -258,7 +258,30 @@
         "protectedFields": "Geschützt:",
         "indexes": "Indizes:",
         "refs": "Verweise:",
-        "referencedBy": "Verwiesen von:"
+        "referencedBy": "Verwiesen von:",
+        "search": "Volltextsuche",
+        "searchDetail": "{fields} · Sprache {language}",
+        "tenant": "Mandanten",
+        "tenantDetail": "Feld {field}",
+        "access": "Zugriffsregeln",
+        "accessOperation": {
+          "read": "lesen",
+          "create": "anlegen",
+          "update": "ändern",
+          "delete": "löschen"
+        },
+        "rule": {
+          "all": "alle mit Berechtigung",
+          "none": "niemand",
+          "custom": "eine Regel des Servers"
+        },
+        "ruleRoles": "Rollen {roles}",
+        "adminBypass": "Administratoren sind nicht eingeschränkt",
+        "adminNoBypass": "auch Administratoren",
+        "drafts": "Entwürfe",
+        "draftsDetail": "Änderungen warten auf die Veröffentlichung · Arbeitskopien für Schreibende, lesen: {readers}",
+        "fileRefs": "Dateien:",
+        "views": "Ansichten:"
       }
     },
     "collectionData": {

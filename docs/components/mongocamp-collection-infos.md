@@ -37,7 +37,11 @@ values it sends, `preserveOnInsert`, and an update keeps the change fields when 
 who reads, and whether an administrator's insert keeps the owner it sends), soft delete (field, purge days), versioned (counter field or update time, *every change must send it*),
 audit history (days kept) — and the fields the server writes or protects. Server 2.4/2.6: the declared indexes (with
 *unique*, *sparse*, the behaviour that asked for one and the soft-delete partial filter), the references linking their
-targets, and **Referenced by** linking the collections whose references point here. An undeclared collection (404) shows nothing.
+targets, and **Referenced by** linking the collections whose references point here. Server 2.10/2.11: rows for full-text
+search (fields with weights, language), tenants (field, whether administrators see every tenant), access rules (per
+operation: everyone with the grant / nobody / roles … / a rule of the server) and drafts (who reads the working copies);
+**Files** linking each file reference's bucket, and **Views** (a view with parameters is marked `(…)`, its description as
+the tooltip). An undeclared collection (404) shows nothing.
 An audited collection also gets [`MongocampCollectionHistory`](/components/mongocamp-collection-history) below it.
 
 ## Indexes card
