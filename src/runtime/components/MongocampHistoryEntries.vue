@@ -29,6 +29,9 @@ const OPERATION_COLORS = {
   delete: 'error',
   softDelete: 'warning',
   restore: 'primary',
+  publish: 'success',
+  unpublish: 'warning',
+  discardDraft: 'neutral',
   other: 'neutral',
 } as const
 

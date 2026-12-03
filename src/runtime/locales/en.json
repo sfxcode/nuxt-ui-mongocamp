@@ -377,6 +377,36 @@
         "draft": "Draft",
         "published": "Published",
         "changed": "Unpublished changes"
+      },
+      "draftActionsTooltip": "Publishing",
+      "draftAction": {
+        "publish": "Publish",
+        "publishChanges": "Publish changes",
+        "discard": "Discard changes",
+        "unpublish": "Unpublish"
+      },
+      "draftDone": {
+        "publish": "Published",
+        "unpublish": "Unpublished: readers no longer see it",
+        "discardDraft": "Changes discarded"
+      },
+      "draftFailed": {
+        "publish": "Could not publish",
+        "unpublish": "Could not unpublish",
+        "discardDraft": "Could not discard the changes"
+      },
+      "draftNothingToDiscard": "There are no unpublished changes to discard",
+      "draftConfirm": {
+        "unpublish": {
+          "title": "Unpublish document",
+          "description": "Readers will no longer see this document until it is published again. Its content stays as the working copy.",
+          "confirm": "Unpublish"
+        },
+        "discardDraft": {
+          "title": "Discard changes",
+          "description": "The unpublished changes of this document are dropped; the published state stays. This cannot be undone (the history keeps a record).",
+          "confirm": "Discard changes"
+        }
       }
     },
     "bucketFiles": {
@@ -1367,6 +1397,9 @@
         "delete": "Deleted",
         "softDelete": "Moved to deleted",
         "restore": "Restored",
+        "publish": "Published",
+        "unpublish": "Unpublished",
+        "discardDraft": "Changes discarded",
         "other": "Other"
       }
     },

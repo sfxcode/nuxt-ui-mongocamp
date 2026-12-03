@@ -120,6 +120,7 @@ export default defineConfig({
             { text: 'useMongocampReferenceOptions', link: '/composables/use-mongocamp-reference-options' },
             { text: 'useMongocampHistory', link: '/composables/use-mongocamp-history' },
             { text: 'useMongocampViews', link: '/composables/use-mongocamp-views' },
+            { text: 'useMongocampDrafts', link: '/composables/use-mongocamp-drafts' },
             { text: 'useMongocampSoftDelete', link: '/composables/use-mongocamp-soft-delete' },
             { text: 'useMongocampBulkByFilter', link: '/composables/use-mongocamp-bulk-by-filter' },
             { text: 'useMongocampBulkDelete', link: '/composables/use-mongocamp-bulk-delete' },

@@ -68,3 +68,11 @@ describe('changedPaths', () => {
     expect(changedPaths({ after: { a: 1 } })).toEqual([])
   })
 })
+
+describe('drafts operations (server 2.11)', () => {
+  it('knows publish, unpublish and discardDraft', () => {
+    for (const operation of ['publish', 'unpublish', 'discardDraft']) {
+      expect(toHistoryRow({ _id: { $oid: '1'.repeat(24) }, operation, user: 'ann', at: { $date: '2026-12-03T20:48:53.272Z' }, documentId: { $oid: 'd'.repeat(24) } }).operation).toBe(operation)
+    }
+  })
+})

@@ -47,6 +47,8 @@ import MongocampVersionConflict from './MongocampVersionConflict.vue'
 import MongocampDocumentHistory from './MongocampDocumentHistory.vue'
 import MongocampFilePreview from './MongocampFilePreview.vue'
 import MongocampCollectionView from './MongocampCollectionView.vue'
+import { useMongocampDrafts } from '../composables/useMongocampDrafts'
+import type { DraftAction } from '../composables/useMongocampDrafts'
 import type { FileInformation } from '@sfxcode/nuxt-mongocamp-server'
 import { isFilterTooLong } from '../utils/requestLimits'
 import { idOf, isStringWrapper, isTextValue, leafWrapperText } from '../utils/relaxedValues'
@@ -499,6 +501,7 @@ function makeActionsColumn(): TableColumn<Row> {
         return h('div', { 'class': 'flex gap-1 justify-end items-center', 'data-mongocamp-part': 'row-actions' }, buttons)
       }
       if (!writable.value) return h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, buttons)
+      if (hasDrafts.value) buttons.push(draftActionsMenu(row.original))
       buttons.push(
         withTooltip(t('nuxtUiMongocamp.collectionData.editDocumentTooltip'), h(UButton, {
           'icon': 'i-lucide-pencil',
@@ -947,6 +950,72 @@ async function restoreRow(row: Row) {
     restoringIds.value = next
   }
 }
+// ---- drafts workflow (server 2.11): publish / unpublish / discard the working copy of a row ----
+const drafts = useMongocampDrafts()
+const draftBusyIds = ref<Set<string>>(new Set())
+// unpublish and discard need a confirmation (readers lose the document / the pending changes are gone)
+const draftConfirm = ref<{ action: DraftAction, row: Row } | null>(null)
+const draftConfirmOpen = computed({
+  get: () => draftConfirm.value !== null,
+  set: (open: boolean) => {
+    if (!open) draftConfirm.value = null
+  },
+})
+
+function draftStateOfRow(row: Row): DraftState | undefined {
+  return draftStates.get(toRaw(row)) ?? draftStateOf(row, declaration.value)
+}
+
+function askDraftAction(action: DraftAction, row: Row) {
+  if (action === 'publish') void performDraftAction(action, row)
+  else draftConfirm.value = { action, row }
+}
+
+async function performDraftAction(action: DraftAction, row: Row) {
+  draftConfirm.value = null
+  const id = getDocId(row)
+  if (!id || draftBusyIds.value.has(id)) return
+  draftBusyIds.value = new Set(draftBusyIds.value).add(id)
+  try {
+    await drafts.run(action, props.collectionName, id)
+    toast.add({ title: t(`nuxtUiMongocamp.collectionData.draftDone.${action}`), color: 'success' })
+    await fetchDocuments()
+    emit('changed')
+  }
+  catch (e) {
+    // the server answers 400 when there are no pending changes to discard (a partial edit leaves no marker to tell before)
+    const status = (e as { response?: { status?: number } } | null)?.response?.status
+    if (action === 'discardDraft' && status === 400) {
+      toast.add({ title: t('nuxtUiMongocamp.collectionData.draftNothingToDiscard'), color: 'info' })
+    }
+    else {
+      toast.add({ title: t(`nuxtUiMongocamp.collectionData.draftFailed.${action}`), description: (await describeServerError(e)).message, color: 'error' })
+    }
+  }
+  finally {
+    const next = new Set(draftBusyIds.value)
+    next.delete(id)
+    draftBusyIds.value = next
+  }
+}
+
+// the row's drafts menu: a draft can be published; a published document can publish its changes, drop them, or go back
+function draftActionsMenu(row: Row): ReturnType<typeof h> {
+  const state = draftStateOfRow(row)
+  const id = getDocId(row)
+  const item = (action: DraftAction, label: string, icon: string, color?: 'error') => ({ label: t(`nuxtUiMongocamp.collectionData.draftAction.${label}`), icon, ...(color ? { color } : {}), onSelect: () => askDraftAction(action, row) })
+  const items = state === 'draft'
+    ? [item('publish', 'publish', 'i-lucide-send')]
+    : [item('publish', 'publishChanges', 'i-lucide-send'), item('discardDraft', 'discard', 'i-lucide-undo-2'), item('unpublish', 'unpublish', 'i-lucide-eye-off', 'error')]
+  return withTooltip(t('nuxtUiMongocamp.collectionData.draftActionsTooltip'), h(UDropdownMenu, { items, content: { align: 'end' } }, () => h(UButton, {
+    'icon': 'i-lucide-send',
+    ...ui.value.iconButton,
+    'aria-label': t('nuxtUiMongocamp.collectionData.draftActionsTooltip'),
+    'loading': id !== undefined && draftBusyIds.value.has(id),
+    'data-test': 'draft-actions',
+  })))
+}
+
 const pageFilterFields = ref<{ key: string, type: FilterFieldType }[]>([])
 const filterFields = computed(() => {
   // the hidden fields of `mc_users` are not offered for filters, charts or bulk edits either
@@ -2190,6 +2259,32 @@ defineExpose({ refresh: init })
       @apply="applyVersionConflict"
       @discard="discardVersionConflict"
     />
+
+    <UModal
+      v-if="hasDrafts"
+      v-model:open="draftConfirmOpen"
+      :title="draftConfirm ? t(`nuxtUiMongocamp.collectionData.draftConfirm.${draftConfirm.action}.title`) : ''"
+      :ui="{ footer: ui.modal.footer }"
+    >
+      <template #body>
+        <p data-test="draft-confirm">
+          {{ draftConfirm ? t(`nuxtUiMongocamp.collectionData.draftConfirm.${draftConfirm.action}.description`) : '' }}
+        </p>
+      </template>
+      <template #footer>
+        <UButton
+          :label="t('nuxtUiMongocamp.common.cancel')"
+          v-bind="ui.dialogCancel"
+          @click="draftConfirm = null"
+        />
+        <UButton
+          :label="draftConfirm ? t(`nuxtUiMongocamp.collectionData.draftConfirm.${draftConfirm.action}.confirm`) : ''"
+          v-bind="ui.dangerAction"
+          data-test="draft-confirm-button"
+          @click="draftConfirm && performDraftAction(draftConfirm.action, draftConfirm.row)"
+        />
+      </template>
+    </UModal>
 
     <UModal
       v-model:open="isDeleteModalOpen"

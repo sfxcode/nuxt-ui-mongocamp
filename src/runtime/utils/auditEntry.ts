@@ -5,7 +5,8 @@
 import { idOf } from './relaxedValues'
 import { compareDocuments } from './documentCompare'
 
-export const AUDIT_OPERATIONS = ['insert', 'replace', 'update', 'delete', 'softDelete', 'restore'] as const
+// server 2.11 adds the drafts operations: `publish`, `unpublish`, `discardDraft`
+export const AUDIT_OPERATIONS = ['insert', 'replace', 'update', 'delete', 'softDelete', 'restore', 'publish', 'unpublish', 'discardDraft'] as const
 export type AuditOperation = typeof AUDIT_OPERATIONS[number]
 
 export interface HistoryRow {

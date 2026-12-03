@@ -377,6 +377,36 @@
         "draft": "Entwurf",
         "published": "Veröffentlicht",
         "changed": "Unveröffentlichte Änderungen"
+      },
+      "draftActionsTooltip": "Veröffentlichung",
+      "draftAction": {
+        "publish": "Veröffentlichen",
+        "publishChanges": "Änderungen veröffentlichen",
+        "discard": "Änderungen verwerfen",
+        "unpublish": "Zurückziehen"
+      },
+      "draftDone": {
+        "publish": "Veröffentlicht",
+        "unpublish": "Zurückgezogen: Lesende sehen es nicht mehr",
+        "discardDraft": "Änderungen verworfen"
+      },
+      "draftFailed": {
+        "publish": "Veröffentlichen fehlgeschlagen",
+        "unpublish": "Zurückziehen fehlgeschlagen",
+        "discardDraft": "Verwerfen fehlgeschlagen"
+      },
+      "draftNothingToDiscard": "Es gibt keine unveröffentlichten Änderungen zu verwerfen",
+      "draftConfirm": {
+        "unpublish": {
+          "title": "Dokument zurückziehen",
+          "description": "Lesende sehen dieses Dokument nicht mehr, bis es wieder veröffentlicht wird. Sein Inhalt bleibt als Arbeitskopie.",
+          "confirm": "Zurückziehen"
+        },
+        "discardDraft": {
+          "title": "Änderungen verwerfen",
+          "description": "Die unveröffentlichten Änderungen dieses Dokuments werden verworfen; der veröffentlichte Stand bleibt. Das lässt sich nicht rückgängig machen (die Historie behält einen Eintrag).",
+          "confirm": "Änderungen verwerfen"
+        }
       }
     },
     "bucketFiles": {
@@ -1367,6 +1397,9 @@
         "delete": "Gelöscht",
         "softDelete": "Zu Gelöschten verschoben",
         "restore": "Wiederhergestellt",
+        "publish": "Veröffentlicht",
+        "unpublish": "Zurückgezogen",
+        "discardDraft": "Änderungen verworfen",
         "other": "Sonstiges"
       }
     },

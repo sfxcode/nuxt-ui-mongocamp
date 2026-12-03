@@ -66,6 +66,9 @@ const mockDelete = vi.fn()
 const mockRestoreDocument = vi.fn()
 const mockDocumentHistoryRaw = vi.fn()
 const mockGetFileInformation = vi.fn()
+const mockPublish = vi.fn()
+const mockUnpublish = vi.fn()
+const mockDiscardDraft = vi.fn()
 const mockGetFile = vi.fn()
 const mockInsertFile = vi.fn()
 const mockCreateIndexForField = vi.fn()
@@ -121,6 +124,9 @@ mockNuxtImport('useMongocampApi', () => {
       countDocumentsByBody: mockCountDocuments,
       _delete: mockDelete,
       restoreDocument: mockRestoreDocument,
+      publishDocument: mockPublish,
+      unpublishDocument: mockUnpublish,
+      discardDocumentDraft: mockDiscardDraft,
       getDocumentHistoryRaw: mockDocumentHistoryRaw,
     },
     fileApi: {
@@ -3315,6 +3321,73 @@ describe('MongocampCollectionData', () => {
       const exportMenu = component.findAllComponents({ name: 'UDropdownMenu' }).map(m => m.props('items') as Array<{ label: string, disabled?: boolean }>).find(items => items.some(i => i.label === 'Export all matching…'))
       expect(exportMenu?.find(i => i.label === 'Export all matching…')?.disabled).toBe(true)
       expect(component.findComponent(MongocampBulkDelete).props('total')).toBeUndefined()
+    })
+  })
+
+  // server 2.11: publish / unpublish / discard per row (the drafts menu)
+  describe('drafts workflow (server 2.11)', () => {
+    const DRAFTS = { systemFields: ['_status', '_draft', '_draftReplace', 'publishedAt', 'publishedBy'], drafts: { readers: { kind: 'all' } }, audit: { retentionDays: 365 } }
+    const PUBLISHED = { _id: { $oid: 'a'.repeat(24) }, name: 'd1', _status: 'published' }
+    const DRAFT = { _id: { $oid: 'c'.repeat(24) }, name: 'd3', _status: 'draft' }
+
+    async function mountRows(rows: unknown[]) {
+      declare(DRAFTS)
+      mockListDocumentsRaw.mockResolvedValue(mockRawResponse(rows, String(rows.length)))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+      return component
+    }
+    // the items of the drafts menu of the n-th row
+    const menuItems = (component: Awaited<ReturnType<typeof mountRows>>, index = 0) => {
+      const menus = component.findAllComponents({ name: 'UDropdownMenu' }).filter(m => m.find('[data-test="draft-actions"]').exists())
+      return (menus[index]?.props('items') ?? []) as Array<{ label: string, onSelect: () => void }>
+    }
+
+    it('a draft can be published; a published document can publish changes, discard them or be unpublished', async () => {
+      const component = await mountRows([DRAFT, PUBLISHED])
+      expect(menuItems(component, 0).map(i => i.label)).toEqual(['Publish'])
+      expect(menuItems(component, 1).map(i => i.label)).toEqual(['Publish changes', 'Discard changes', 'Unpublish'])
+    })
+
+    it('publishes without a confirmation, reloads and emits changed', async () => {
+      mockPublish.mockResolvedValue({ modifiedCount: 1 })
+      const component = await mountRows([DRAFT])
+      const reads = mockListDocumentsRaw.mock.calls.length
+      menuItems(component)[0]!.onSelect()
+      await wait()
+      expect(mockPublish).toHaveBeenCalledWith({ collectionName: 'customers', documentId: 'c'.repeat(24) }, expect.anything())
+      expect(mockListDocumentsRaw.mock.calls.length).toBeGreaterThan(reads)
+      expect(component.findComponent(MongocampCollectionData).emitted('changed')).toHaveLength(1)
+    })
+
+    it('unpublish asks first; cancel sends nothing', async () => {
+      mockUnpublish.mockResolvedValue({ modifiedCount: 1 })
+      const component = await mountRows([PUBLISHED])
+      menuItems(component).find(i => i.label === 'Unpublish')!.onSelect()
+      await wait()
+      expect(modal().find('[data-test="draft-confirm"]').text()).toContain('Readers will no longer see this document')
+      expect(mockUnpublish).not.toHaveBeenCalled()
+      await modal().find('[data-test="draft-confirm-button"]').trigger('click')
+      await wait()
+      expect(mockUnpublish).toHaveBeenCalledWith({ collectionName: 'customers', documentId: 'a'.repeat(24) }, expect.anything())
+    })
+
+    it('discarding when there is nothing pending (400) says so instead of failing', async () => {
+      mockDiscardDraft.mockRejectedValue(Object.assign(new Error('Response returned an error code'), { name: 'ResponseError', response: new Response(JSON.stringify({ code: -1, msg: 'the document has no changes to discard' }), { status: 400 }) }))
+      const component = await mountRows([PUBLISHED])
+      menuItems(component).find(i => i.label === 'Discard changes')!.onSelect()
+      await wait()
+      await modal().find('[data-test="draft-confirm-button"]').trigger('click')
+      await wait()
+      expect(mockDiscardDraft).toHaveBeenCalled()
+      expect(document.body.textContent).toContain('There are no unpublished changes to discard')
+      expect(component.findComponent(MongocampCollectionData).emitted('changed')).toBeUndefined()
+    })
+
+    it('a reader gets no drafts menu', async () => {
+      session.grants = [{ name: 'customers', read: true, write: false, administrate: false }]
+      const component = await mountRows([PUBLISHED])
+      expect(component.find('[data-test="draft-actions"]').exists()).toBe(false)
     })
   })
 })

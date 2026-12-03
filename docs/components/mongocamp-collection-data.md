@@ -221,7 +221,11 @@ the declaration once ([`useMongocampDeclaration`](/composables/use-mongocamp-dec
   (it does so only after a replace; a partial edit's pending values show without a marker); `_draft`/`_draftReplace` are
   never shown. The edit form always starts from the working copy (the save goes there). A new document is a draft: with
   **Drafts** off a toast says so. Export all, the aggregate link, the chart and *select all matching* are off while drafts
-  are shown (the server has no `drafts` there).
+  are shown (the server has no `drafts` there). A writer's rows get a **Publishing** menu (`data-test="draft-actions"`): a
+  draft → **Publish**; a published document → **Publish changes**, **Discard changes** and **Unpublish** (the last two
+  confirm first; discarding with nothing pending says so — the server answers 400). Each reloads and emits `changed`;
+  the history shows *Published*, *Unpublished* and *Changes discarded*. Reload starts afresh with Drafts off, like Show
+  deleted.
 - **views** (2.10): a **Views** button (only when the collection declares views) opens [`MongocampCollectionView`](/components/mongocamp-collection-view) in a dialog.
 - **search** (2.10): the query bar's search box sends `q` with the page read — relevance order without a sort (the table then
   sends no `_id` tie-breaker) and pages by page number (the server has no cursor for `q`). The server ignores `q` in exports,
