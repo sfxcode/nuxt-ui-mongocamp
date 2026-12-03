@@ -5,7 +5,7 @@ import type { Column } from '@tanstack/vue-table'
 import type { FileInformation } from '@sfxcode/nuxt-mongocamp-server'
 import { useI18n } from '#imports'
 import useMongocampCollectionPaging from '../composables/useMongocampCollectionPaging'
-import { useMongocampBucket } from '../composables/useMongocampBucket'
+import { useMongocampFiles } from '../composables/useMongocampFiles'
 import { useMongocampFieldTypes } from '../composables/useMongocampFieldTypes'
 import { useMongocampPermissions } from '../composables/useMongocampPermissions'
 import { useMongocampLimits } from '../composables/useMongocampLimits'
@@ -37,7 +37,7 @@ const {
   uploadFiles,
   uploading,
   fileActionInFlight,
-} = useMongocampBucket()
+} = useMongocampFiles()
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
 

@@ -94,7 +94,7 @@ With [`useServerProxy`](/guide/server-proxy-auth) the browser never logs in, so 
 
 ## Bucket actions
 
-Rows for a `.files` or `.chunks` collection (detected via [`useMongocampBucket`](/composables/use-mongocamp-bucket)'s `isBucketCollection`) get three extra actions:
+Rows for a `.files` or `.chunks` collection (detected via [`useMongocampFiles`](/composables/use-mongocamp-files)'s `isBucketCollection`) get three extra actions:
 
 - **Browse files** — links to `<bucketFilesPath>/<bucketName>`, a consumer-owned page rendering [`MongocampBucketFiles`](/components/mongocamp-bucket-files) for that bucket
 - **Clear bucket** — behind a type-the-bucket-name confirmation ([`MongocampConfirmByName`](/components/mongocamp-confirm-by-name)), deletes every file in the bucket, keeps the bucket itself; refetches the collection list on success

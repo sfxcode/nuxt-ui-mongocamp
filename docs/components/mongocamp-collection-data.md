@@ -135,12 +135,12 @@ When `collectionName` ends in `.files` or `.chunks` (i.e. you're browsing a Grid
 - The **Insert** (+) button is replaced with an **Upload** button — picks a file and uploads it to the underlying bucket via `fileApi.insertFile`.
 - Each row gets a **Download** button that fetches the file (by `_id` on `.files` rows, by `files_id` on `.chunks` rows) and triggers a browser download using the real filename.
 
-This logic is provided by [`useMongocampBucket`](/composables/use-mongocamp-bucket) — see that page for the bucket-naming convention and how file IDs are resolved from each row shape.
+This logic is provided by [`useMongocampFiles`](/composables/use-mongocamp-files) — see that page for the bucket-naming convention and how file IDs are resolved from each row shape.
 
 ## Related composables
 
 - [`useMongocampCollectionPaging`](/composables/use-mongocamp-collection-paging)
-- [`useMongocampBucket`](/composables/use-mongocamp-bucket)
+- [`useMongocampFiles`](/composables/use-mongocamp-files)
 - [`useMongocampQuery`](/composables/use-mongocamp-query) / [`useMongocampQueryBuilder`](/composables/use-mongocamp-query-builder) — for building custom Lucene filters
 - [`useMongocampExtendedJson`](/composables/use-mongocamp-extended-json) — extended-JSON unwrap/rewrap that feeds `FUAutoForm`'s Add/Edit modal
 - [`useMongocampDocument`](/composables/use-mongocamp-document) — `ensureMetaData` stamps `metaData` on insert/update

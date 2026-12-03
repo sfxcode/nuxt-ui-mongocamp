@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { FileInformation } from '@sfxcode/nuxt-mongocamp-server'
 import { useI18n } from '#imports'
-import { useMongocampBucket } from '../composables/useMongocampBucket'
+import { useMongocampFiles } from '../composables/useMongocampFiles'
 import { useMongocampError } from '../composables/useMongocampError'
 import { canPreview, clipText, PREVIEW_LIMITS, prettyJson, previewKind } from '../utils/filePreview'
 import { formatBytes } from '../utils/formatBytes'
@@ -17,7 +17,7 @@ const open = defineModel<boolean>('open', { default: false })
 
 const { t } = useI18n()
 const ui = useMongocampUi()
-const { fetchFileBlob, downloadFile, downloadingFileIds } = useMongocampBucket()
+const { fetchFileBlob, downloadFile, downloadingFileIds } = useMongocampFiles()
 const { describeError } = useMongocampError()
 
 const loading = ref(false)

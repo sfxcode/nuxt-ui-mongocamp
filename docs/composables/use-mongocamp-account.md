@@ -21,7 +21,7 @@ Returns the full `UserProfile` (`user`, `isAdmin`, `apiKey?`, `roles?`, `grants?
 const success = await changePassword('new-password')
 ```
 
-Follows the same convention as `useMongocampBucket`'s `uploadFile`: owns its own loading flag (`changingPassword`), shows a success/error toast, and returns a boolean.
+Follows the same convention as `useMongocampFiles`'s `uploadFile`: owns its own loading flag (`changingPassword`), shows a success/error toast, and returns a boolean.
 
 ## `regenerateApiKey`
 

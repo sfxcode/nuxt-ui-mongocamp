@@ -29,4 +29,4 @@ The kind is decided by the **file name** (the server stores no content type), th
 
 SVG is never rendered inline because it can carry script. Text is cut at 200 000 characters (a note says so). A file above its cap is not fetched at all. The blob URL is revoked when the drawer closes, the file changes or the component unmounts, and a slow request that has been overtaken is ignored. A failed load shows the readable error message; **Download** and the file's metadata are always available.
 
-Pure helpers: `utils/filePreview.ts` (`previewKind`, `canPreview`, `PREVIEW_LIMITS`, `prettyJson`, `clipText`, `parseMetadataJson`). The bytes come from [`useMongocampBucket`](/composables/use-mongocamp-bucket)'s `fetchFileBlob`.
+Pure helpers: `utils/filePreview.ts` (`previewKind`, `canPreview`, `PREVIEW_LIMITS`, `prettyJson`, `clipText`, `parseMetadataJson`). The bytes come from [`useMongocampFiles`](/composables/use-mongocamp-files)'s `fetchFileBlob`.

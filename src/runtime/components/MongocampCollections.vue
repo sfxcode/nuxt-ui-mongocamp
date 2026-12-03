@@ -4,10 +4,11 @@ import { shortenLabel, topNWithOther } from '../utils/chartData'
 import { computed, h, ref, resolveComponent } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import type { Column } from '@tanstack/vue-table'
-import { useI18n, useMongocampClientApi, useMongocampBucket, useMongocampCollectionNames, useMongocampRoles, useToast, useMongocampPaths } from '#imports'
+import { useI18n, useMongocampClientApi, useMongocampCollectionNames, useMongocampRoles, useToast, useMongocampPaths } from '#imports'
 import useMongocampAdmin from '../composables/useMongocampAdmin'
 import { isProtectedCollection } from '../utils/collectionProtection'
 import { useMongocampUi } from '../composables/useMongocampUi'
+import { useMongocampFiles } from '../composables/useMongocampFiles'
 
 const props = withDefaults(defineProps<{
   infoPath?: string
@@ -41,7 +42,7 @@ const ui = useMongocampUi()
 const paths = useMongocampPaths()
 const sharedNames = useMongocampCollectionNames()
 const { collectionApi } = useMongocampClientApi()
-const { isBucketCollection, bucketNameFor, bucketActionInFlight, clearBucket, deleteBucket } = useMongocampBucket()
+const { isBucketCollection, bucketNameFor, bucketActionInFlight, clearBucket, deleteBucket } = useMongocampFiles()
 const { clearCollection, deleteCollection } = useMongocampAdmin()
 const { isAdmin } = useMongocampRoles()
 const toast = useToast()

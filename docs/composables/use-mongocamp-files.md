@@ -1,4 +1,10 @@
-# useMongocampBucket
+# useMongocampFiles
+
+::: info Renamed
+Called `useMongocampBucket` up to module 2.5. Since server 2.11 the dependency auto-imports its own typed
+`useMongocampBucket(name)` (the files of one declared bucket), which wins the global name — see
+[Updating from 2.8 to 2.11](/guide/server-2-0#updating-from-2-8-to-2-11).
+:::
 
 Detection and file operations for GridFS bucket collections. Powers the upload/download support in [`MongocampCollectionData`](/components/mongocamp-collection-data), the bucket-level actions in [`MongocampCollections`](/components/mongocamp-collections), and the file-level browsing/management in [`MongocampBucketFiles`](/components/mongocamp-bucket-files).
 
@@ -20,7 +26,7 @@ const {
   getBucketInfo,          // (bucketName: string) => Promise<BucketInformation>
   clearBucket,            // (bucketName: string) => Promise<boolean>
   deleteBucket,           // (bucketName: string) => Promise<boolean>
-} = useMongocampBucket()
+} = useMongocampFiles()
 ```
 
 ## Background: a bucket is two collections

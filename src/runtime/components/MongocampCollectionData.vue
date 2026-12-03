@@ -4,7 +4,7 @@ import type { TableColumn } from '@nuxt/ui'
 import type { Column } from '@tanstack/vue-table'
 import { useI18n, useMongocampClientApi, useMongocampError, useMongocampPermissions, useMongocampRoles, useMongocampSchema, useToast, useMongocampPaths } from '#imports'
 import useMongocampCollectionPaging from '../composables/useMongocampCollectionPaging'
-import { useMongocampBucket } from '../composables/useMongocampBucket'
+import { useMongocampFiles } from '../composables/useMongocampFiles'
 import { useMongocampIndex } from '../composables/useMongocampIndex'
 import { unwrapExtendedJson, wrapExtendedJson } from '../composables/useMongocampExtendedJson'
 import { readJsonKeepingLongs } from '../utils/bigIntJson'
@@ -108,7 +108,7 @@ const { state: persisted } = useMongocampPersistedState(
   { pageSize: 0, sort: [] as SortEntry[], hidden: [] as string[] },
   { storage: props.persistState ? undefined : null },
 )
-const { isBucketCollection, fileIdForRow, downloadingFileIds, uploading, downloadFile, uploadFile } = useMongocampBucket()
+const { isBucketCollection, fileIdForRow, downloadingFileIds, uploading, downloadFile, uploadFile } = useMongocampFiles()
 const { ensureMetaData } = useMongocampDocument()
 const { and, like, or } = useMongocampQuery()
 const { schemaFromSamples } = useMongocampSchema()

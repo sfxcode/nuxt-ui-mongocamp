@@ -9,8 +9,8 @@ enableAutoUnmount(afterEach)
 
 const mockFetchBlob = vi.fn()
 
-vi.mock('../../src/runtime/composables/useMongocampBucket', () => ({
-  useMongocampBucket: () => ({ fetchFileBlob: mockFetchBlob, downloadFile: vi.fn(), downloadingFileIds: new Set() }),
+vi.mock('../../src/runtime/composables/useMongocampFiles', () => ({
+  useMongocampFiles: () => ({ fetchFileBlob: mockFetchBlob, downloadFile: vi.fn(), downloadingFileIds: new Set() }),
 }))
 
 const file = (filename: string, length = 10) => ({ id: 'f1', filename, length, chunkSize: 255, uploadDate: new Date(), metadata: {} })

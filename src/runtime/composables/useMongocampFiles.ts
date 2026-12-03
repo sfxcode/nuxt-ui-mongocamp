@@ -58,7 +58,7 @@ function triggerBrowserDownload(blob: Blob, filename: string) {
   URL.revokeObjectURL(url)
 }
 
-export function useMongocampBucket() {
+export function useMongocampFiles() {
   const { t } = useI18n()
   const { describeServerError } = useMongocampError()
   const { fileApi, bucketApi } = useMongocampClientApi()

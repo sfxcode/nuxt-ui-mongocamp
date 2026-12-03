@@ -105,7 +105,7 @@ export default defineConfig({
             { text: 'useMongocampCollectionPaging', link: '/composables/use-mongocamp-collection-paging' },
             { text: 'useMongocampDocument', link: '/composables/use-mongocamp-document' },
             { text: 'useMongocampSchema', link: '/composables/use-mongocamp-schema' },
-            { text: 'useMongocampBucket', link: '/composables/use-mongocamp-bucket' },
+            { text: 'useMongocampFiles', link: '/composables/use-mongocamp-files' },
             { text: 'useMongocampIndex', link: '/composables/use-mongocamp-index' },
             { text: 'useMongocampJobs', link: '/composables/use-mongocamp-jobs' },
             { text: 'useMongocampAccount', link: '/composables/use-mongocamp-account' },

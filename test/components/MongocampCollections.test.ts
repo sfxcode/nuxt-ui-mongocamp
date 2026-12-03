@@ -41,7 +41,7 @@ vi.mock('../../src/runtime/composables/useMongocampAdmin', () => ({
   default: () => ({ clearCollection: mockClearCollection, deleteCollection: mockDeleteCollection }),
 }))
 
-// The real useMongocampRoles and useMongocampBucket run on top of these two mocks.
+// The real useMongocampRoles and useMongocampFiles run on top of these two mocks.
 mockNuxtImport('useMongocampStorage', () => () => ({ value: { profile: { user: 'alice@example.com', isAdmin: state.isAdmin } } }))
 mockNuxtImport('useMongocampClientApi', () => () => ({
   collectionApi: { listCollections: mockListCollections, listCollectionInformation: mockGetInfo, renameCollection: mockRenameCollection },

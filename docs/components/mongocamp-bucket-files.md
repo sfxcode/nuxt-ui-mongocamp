@@ -64,21 +64,21 @@ const list = useTemplateRef<{ refresh: () => void }>('list')
 
 ## Filtering, sorting, pagination
 
-The filter input searches `filename` (debounced, case-insensitive): server 2.6 searches files with Lucene in the body of `POST …/files/search`, so the term is sent as `filename:*term*` (Lucene characters escaped) with `filterCaseInsensitive` — no URL length limit. Sorting and pagination both refetch through [`useMongocampBucket`](/composables/use-mongocamp-bucket)'s `listFiles`, which reads the total row count from the `x-pagination-count-rows` response header. Under `PAGING_MAX_ROWS` (2.6 caps file lists too) the list pages with the size the server used and says so (`data-test="row-cap-note"`). An upload larger than the server's `GRIDFS_UPLOAD_MAX_BYTES` ([`useMongocampLimits`](/composables/use-mongocamp-limits)) is listed as failed without being sent.
+The filter input searches `filename` (debounced, case-insensitive): server 2.6 searches files with Lucene in the body of `POST …/files/search`, so the term is sent as `filename:*term*` (Lucene characters escaped) with `filterCaseInsensitive` — no URL length limit. Sorting and pagination both refetch through [`useMongocampFiles`](/composables/use-mongocamp-files)'s `listFiles`, which reads the total row count from the `x-pagination-count-rows` response header. Under `PAGING_MAX_ROWS` (2.6 caps file lists too) the list pages with the size the server used and says so (`data-test="row-cap-note"`). An upload larger than the server's `GRIDFS_UPLOAD_MAX_BYTES` ([`useMongocampLimits`](/composables/use-mongocamp-limits)) is listed as failed without being sent.
 
 ## Actions
 
-- **Download** — reuses `useMongocampBucket`'s `downloadFile`, tracked via `downloadingFileIds`
+- **Download** — reuses `useMongocampFiles`'s `downloadFile`, tracked via `downloadingFileIds`
 - **Preview** — opens [`MongocampFilePreview`](/components/mongocamp-file-preview) in a drawer
 - **Rename / edit metadata** — a dialog with the filename and the metadata as one **JSON text** (must be a single JSON object, empty = none; invalid text shows an error and disables Save), saved via `updateFileInformation`. Nested values are kept as typed
 - **Delete** — behind a confirmation modal, calls `deleteFile`; a file that is already gone counts as deleted and the list reloads
 - **Upload** — toolbar button (several files at once) **or drag and drop** files onto the component. Files go up one after the other via `uploadFiles`; progress ("Uploading 2 of 5") and a summary with the failed files (name and server message) are shown, a failure never stops the rest, and the table reloads when anything was uploaded
 
-Download, rename and delete are tracked via `useMongocampBucket`'s own loading-state refs (`downloadingFileIds`, `fileActionInFlight`, `uploading`) and show success/error toasts from the composable itself — the component doesn't duplicate that feedback.
+Download, rename and delete are tracked via `useMongocampFiles`'s own loading-state refs (`downloadingFileIds`, `fileActionInFlight`, `uploading`) and show success/error toasts from the composable itself — the component doesn't duplicate that feedback.
 
 ## Related
 
-- [`useMongocampBucket`](/composables/use-mongocamp-bucket) — `listFiles`/`deleteFile`/`updateFileInformation`/`downloadFile`/`uploadFile`
+- [`useMongocampFiles`](/composables/use-mongocamp-files) — `listFiles`/`deleteFile`/`updateFileInformation`/`downloadFile`/`uploadFile`
 - [`MongocampCollections`](/components/mongocamp-collections) — the `bucketFilesPath`-linked entry point
 - [`MongocampCollectionData`](/components/mongocamp-collection-data) — the generic raw-document view that still covers `<bucket>.files`/`<bucket>.chunks` collections directly
 

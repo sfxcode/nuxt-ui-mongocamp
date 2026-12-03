@@ -728,7 +728,7 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
 
       // KNOWN SERVER BUG (2.8.0): the upload parser (busboy) reads the part's filename as latin1, so a UTF-8 name — what
       // browsers send — is stored garbled; the `fileName` query parameter (UTF-8 through the URL) is stored as sent. The
-      // module's `useMongocampBucket` always sends `fileName: file.name`, so it is not affected — keep it that way. A fixed
+      // module's `useMongocampFiles` always sends `fileName: file.name`, so it is not affected — keep it that way. A fixed
       // server fails the first expectation.
       it('stores a multipart filename as latin1; the fileName query is stored as sent', async () => {
         expect(await filename(await upload('Übersicht.txt'))).toBe('Ã\u009Cbersicht.txt')

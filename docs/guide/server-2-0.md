@@ -52,7 +52,7 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
   and documents in the data table. `useMongocampError` has a `notFound` kind. A missing collection shows an error on its info
   page.
 - **`byId` / `byIds`** also take `{ $oid }`. The `filter` of the bucket file list
-  ([`useMongocampBucket().listFiles`](/composables/use-mongocamp-bucket)) is a MongoDB query as JSON text, not Lucene; the
+  ([`useMongocampFiles().listFiles`](/composables/use-mongocamp-files)) is a MongoDB query as JSON text, not Lucene; the
   server ignores a Lucene string there and returns every file.
 - **NDJSON import is all or nothing.** After an aborted import, nothing is kept; send the whole file again.
 
@@ -94,6 +94,14 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 - **`FILTER_TIME_ZONE`**: the zone of dates without one in a filter (default UTC). The module always writes UTC (`Z`).
 - **`IMPORT_MAX_BYTES`**: the size limit of an NDJSON import (`413` above it).
 
+## Updating from 2.8 to 2.11
+
+- Raise `@sfxcode/nuxt-mongocamp-server` to ^2.11.0.
+- **`useMongocampBucket` is renamed to [`useMongocampFiles`](/composables/use-mongocamp-files).** The dependency now
+  auto-imports its own typed bucket composable `useMongocampBucket(name)` (`list`, `info`, `upload`, `update`, `remove`, `link` of one declared
+  bucket), which wins the auto-import — a call of the old `useMongocampBucket()` without a name now reaches the dependency's
+  composable. Replace it with `useMongocampFiles()`; the returned functions and refs are unchanged.
+
 ## Updating from 2.6 to 2.8
 
 - Raise `@sfxcode/nuxt-mongocamp-server` to ^2.8.0; nothing else to change in an app that only uses this module.
@@ -127,7 +135,7 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 - The edit form relies on nuxt-ui-formkit 1.6 for irregular documents: a field that is `null` where other rows hold an
   object opens as an empty group (its fields optional) and is saved as `null` again; system and protected fields use its
   `readonly` overrides.
-- `useMongocampBucket().listFiles` has a `lucene` option (`POST …/files/search`); the JSON `filter` option still works.
+- `useMongocampBucket().listFiles` (now `useMongocampFiles`) has a `lucene` option (`POST …/files/search`); the JSON `filter` option still works.
   `uploadFiles` takes `maxBytes`. New: [`useMongocampLimits`](/composables/use-mongocamp-limits).
 - Server proxy mode builds its client with `createMongocampApis` of `@sfxcode/nuxt-mongocamp-server/client`;
   `useMongocampAdmin().regenerateUserApiKey` calls `generateNewApiKeyForUser`.

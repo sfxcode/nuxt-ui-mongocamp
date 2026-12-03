@@ -25,7 +25,7 @@ vi.mock('#imports', () => ({
   useToast: () => ({ add: mockToastAdd }),
 }))
 
-const { useMongocampBucket } = await import('../src/runtime/composables/useMongocampBucket')
+const { useMongocampFiles } = await import('../src/runtime/composables/useMongocampFiles')
 
 function stubDom() {
   const anchor = { click: vi.fn(), href: '', download: '' }
@@ -44,7 +44,7 @@ beforeEach(() => {
 })
 
 describe('isBucketCollection', () => {
-  const { isBucketCollection } = useMongocampBucket()
+  const { isBucketCollection } = useMongocampFiles()
 
   it('returns true for a .files collection', () => {
     expect(isBucketCollection('test_images.files')).toBe(true)
@@ -60,7 +60,7 @@ describe('isBucketCollection', () => {
 })
 
 describe('bucketNameFor', () => {
-  const { bucketNameFor } = useMongocampBucket()
+  const { bucketNameFor } = useMongocampFiles()
 
   it('strips the .files suffix', () => {
     expect(bucketNameFor('test_images.files')).toBe('test_images')
@@ -76,7 +76,7 @@ describe('bucketNameFor', () => {
 })
 
 describe('fileIdForRow', () => {
-  const { fileIdForRow } = useMongocampBucket()
+  const { fileIdForRow } = useMongocampFiles()
 
   it('reads _id for a .files collection', () => {
     expect(fileIdForRow('test_images.files', { _id: 'abc' })).toBe('abc')
@@ -105,7 +105,7 @@ describe('downloadFile', () => {
     mockFileApi.getFileInformation.mockResolvedValueOnce({ filename: 'photo.png' })
     mockFileApi.getFile.mockResolvedValueOnce(new Blob(['data']))
 
-    const { downloadFile, downloadingFileIds } = useMongocampBucket()
+    const { downloadFile, downloadingFileIds } = useMongocampFiles()
     const promise = downloadFile('test_images.files', 'file-1')
     expect(downloadingFileIds.value.has('file-1')).toBe(true)
     await promise
@@ -124,7 +124,7 @@ describe('downloadFile', () => {
     mockFileApi.getFileInformation.mockResolvedValueOnce({ filename: '' })
     mockFileApi.getFile.mockResolvedValueOnce(new Blob(['data']))
 
-    const { downloadFile } = useMongocampBucket()
+    const { downloadFile } = useMongocampFiles()
     await downloadFile('test_images.files', 'file-1')
 
     expect(anchor.download).toBe('file-1')
@@ -134,7 +134,7 @@ describe('downloadFile', () => {
     stubDom()
     mockFileApi.getFileInformation.mockRejectedValueOnce(new Error('boom'))
 
-    const { downloadFile, downloadingFileIds } = useMongocampBucket()
+    const { downloadFile, downloadingFileIds } = useMongocampFiles()
     await downloadFile('test_images.files', 'file-1')
 
     expect(mockToastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'error' }))
@@ -147,7 +147,7 @@ describe('uploadFile', () => {
     mockFileApi.insertFile.mockResolvedValueOnce({})
     const file = new File(['data'], 'photo.png', { type: 'image/png' })
 
-    const { uploadFile, uploading } = useMongocampBucket()
+    const { uploadFile, uploading } = useMongocampFiles()
     const promise = uploadFile('test_images.files', file)
     expect(uploading.value).toBe(true)
     const result = await promise
@@ -167,7 +167,7 @@ describe('uploadFile', () => {
     mockFileApi.insertFile.mockResolvedValueOnce({})
     const file = new File(['data'], 'photo.png')
 
-    const { uploadFile } = useMongocampBucket()
+    const { uploadFile } = useMongocampFiles()
     await uploadFile('test_images.chunks', file)
 
     expect(mockFileApi.insertFile).toHaveBeenCalledWith(expect.objectContaining({ bucketName: 'test_images' }))
@@ -177,7 +177,7 @@ describe('uploadFile', () => {
     mockFileApi.insertFile.mockRejectedValueOnce(new Error('boom'))
     const file = new File(['data'], 'photo.png')
 
-    const { uploadFile, uploading } = useMongocampBucket()
+    const { uploadFile, uploading } = useMongocampFiles()
     const result = await uploadFile('test_images.files', file)
 
     expect(result).toBe(false)
@@ -199,7 +199,7 @@ describe('listFiles', () => {
     const files = [{ id: 'f1', filename: 'a.png', length: 10, chunkSize: 1, uploadDate: new Date(), metadata: {} }]
     mockFileApi.listFilesRaw.mockResolvedValueOnce(mockRawResponse(files, '7'))
 
-    const { listFiles } = useMongocampBucket()
+    const { listFiles } = useMongocampFiles()
     const result = await listFiles('test_images', { filter: '{"filename":{"$regex":"\\\\.png$"}}', sort: '-uploadDate', projection: 'filename', page: 2, rowsPerPage: 10 })
 
     expect(mockFileApi.listFilesRaw).toHaveBeenCalledWith({
@@ -217,7 +217,7 @@ describe('listFiles', () => {
     const files = [{ id: 'f1', filename: 'Report.PDF', length: 10, chunkSize: 1, uploadDate: new Date(), metadata: {} }]
     mockFileApi.searchFilesRaw.mockResolvedValueOnce(mockRawResponse(files, '3', '1'))
 
-    const { listFiles } = useMongocampBucket()
+    const { listFiles } = useMongocampFiles()
     const result = await listFiles('docs', { lucene: 'filename:*report*', filterCaseInsensitive: true, sort: '-uploadDate,filename', page: 1, rowsPerPage: 10 })
 
     expect(mockFileApi.searchFilesRaw).toHaveBeenCalledWith({
@@ -233,19 +233,19 @@ describe('listFiles', () => {
 
   it('an empty Lucene filter lists everything through the search, without the case flag', async () => {
     mockFileApi.searchFilesRaw.mockResolvedValueOnce(mockRawResponse([], '0'))
-    await useMongocampBucket().listFiles('docs', { lucene: '', filterCaseInsensitive: true })
+    await useMongocampFiles().listFiles('docs', { lucene: '', filterCaseInsensitive: true })
     expect(mockFileApi.searchFilesRaw.mock.calls[0]![0]).toEqual({ bucketName: 'docs', searchRequest: { filter: undefined, sort: undefined, projection: undefined }, page: undefined, rowsPerPage: undefined })
   })
 
   it('refuses a filter too long for the server URI with a clear error and makes no request', async () => {
-    const { listFiles } = useMongocampBucket()
+    const { listFiles } = useMongocampFiles()
 
     await expect(listFiles('test_images', { filter: `filename:${'a'.repeat(6100)}` })).rejects.toThrow('nuxtUiMongocamp.bucket.filterTooLong')
     expect(mockFileApi.listFilesRaw).not.toHaveBeenCalled()
   })
 
   it('counts the URL-encoded length: characters that expand when encoded can tip a filter over the limit', async () => {
-    const { listFiles } = useMongocampBucket()
+    const { listFiles } = useMongocampFiles()
     // 2100 x '"' is 2100 characters raw but 6300 encoded (%22)
     await expect(listFiles('test_images', { filter: '"'.repeat(2100) })).rejects.toThrow('filterTooLong')
 
@@ -256,7 +256,7 @@ describe('listFiles', () => {
   it('defaults every option to undefined when omitted', async () => {
     mockFileApi.listFilesRaw.mockResolvedValueOnce(mockRawResponse([], '0'))
 
-    const { listFiles } = useMongocampBucket()
+    const { listFiles } = useMongocampFiles()
     await listFiles('test_images')
 
     expect(mockFileApi.listFilesRaw).toHaveBeenCalledWith({
@@ -272,7 +272,7 @@ describe('listFiles', () => {
   it('defaults total to 0 when the pagination header is missing', async () => {
     mockFileApi.listFilesRaw.mockResolvedValueOnce(mockRawResponse([]))
 
-    const { listFiles } = useMongocampBucket()
+    const { listFiles } = useMongocampFiles()
     const result = await listFiles('test_images')
 
     expect(result.total).toBe(0)
@@ -283,7 +283,7 @@ describe('deleteFile', () => {
   it('tracks in-flight state, shows a success toast, and returns wasAcknowledged', async () => {
     mockFileApi.deleteFile.mockResolvedValueOnce({ wasAcknowledged: true, deletedCount: 1 })
 
-    const { deleteFile, fileActionInFlight } = useMongocampBucket()
+    const { deleteFile, fileActionInFlight } = useMongocampFiles()
     const promise = deleteFile('test_images', 'file-1')
     expect(fileActionInFlight.value.has('file-1')).toBe(true)
     const result = await promise
@@ -296,7 +296,7 @@ describe('deleteFile', () => {
 
   it('treats a file that is already gone (404) as deleted, so the list is reloaded', async () => {
     mockFileApi.deleteFile.mockRejectedValueOnce(Object.assign(new Error('Response returned an error code'), { name: 'ResponseError', response: { status: 404 } }))
-    const result = await useMongocampBucket().deleteFile('test_images', 'gone')
+    const result = await useMongocampFiles().deleteFile('test_images', 'gone')
     expect(result).toBe(true)
     expect(mockToastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'success' }))
   })
@@ -304,7 +304,7 @@ describe('deleteFile', () => {
   it('shows an error toast, clears in-flight state and returns false when the call fails', async () => {
     mockFileApi.deleteFile.mockRejectedValueOnce(new Error('boom'))
 
-    const { deleteFile, fileActionInFlight } = useMongocampBucket()
+    const { deleteFile, fileActionInFlight } = useMongocampFiles()
     const result = await deleteFile('test_images', 'file-1')
 
     expect(result).toBe(false)
@@ -317,7 +317,7 @@ describe('updateFileInformation', () => {
   it('nests filename/metadata under updateFileInformationRequest, shows a success toast, and returns wasAcknowledged', async () => {
     mockFileApi.updateFileInformation.mockResolvedValueOnce({ wasAcknowledged: true, modifiedCount: 1, matchedCount: 1 })
 
-    const { updateFileInformation, fileActionInFlight } = useMongocampBucket()
+    const { updateFileInformation, fileActionInFlight } = useMongocampFiles()
     const promise = updateFileInformation('test_images', 'file-1', { filename: 'renamed.png', metadata: { owner: 'alice' } })
     expect(fileActionInFlight.value.has('file-1')).toBe(true)
     const result = await promise
@@ -335,7 +335,7 @@ describe('updateFileInformation', () => {
   it('shows an error toast, clears in-flight state and returns false when the call fails', async () => {
     mockFileApi.updateFileInformation.mockRejectedValueOnce(new Error('boom'))
 
-    const { updateFileInformation, fileActionInFlight } = useMongocampBucket()
+    const { updateFileInformation, fileActionInFlight } = useMongocampFiles()
     const result = await updateFileInformation('test_images', 'file-1', { filename: 'renamed.png' })
 
     expect(result).toBe(false)
@@ -348,7 +348,7 @@ describe('listBuckets', () => {
   it('passes through the bucket name list', async () => {
     mockBucketApi.listBuckets.mockResolvedValueOnce(['test_images', 'test_docs'])
 
-    const { listBuckets } = useMongocampBucket()
+    const { listBuckets } = useMongocampFiles()
     const result = await listBuckets()
 
     expect(mockBucketApi.listBuckets).toHaveBeenCalledWith()
@@ -361,7 +361,7 @@ describe('getBucketInfo', () => {
     const info = { name: 'test_images', files: 3, size: 1024, avgObjectSize: 341 }
     mockBucketApi.getBucket.mockResolvedValueOnce(info)
 
-    const { getBucketInfo } = useMongocampBucket()
+    const { getBucketInfo } = useMongocampFiles()
     const result = await getBucketInfo('test_images')
 
     expect(mockBucketApi.getBucket).toHaveBeenCalledWith({ bucketName: 'test_images' })
@@ -373,7 +373,7 @@ describe('clearBucket', () => {
   it('tracks in-flight state, shows a success toast, and returns the API boolean', async () => {
     mockBucketApi.clearBucket.mockResolvedValueOnce({ value: true })
 
-    const { clearBucket, bucketActionInFlight } = useMongocampBucket()
+    const { clearBucket, bucketActionInFlight } = useMongocampFiles()
     const promise = clearBucket('test_images')
     expect(bucketActionInFlight.value.has('test_images')).toBe(true)
     const result = await promise
@@ -387,7 +387,7 @@ describe('clearBucket', () => {
   it('shows an error toast, clears in-flight state and returns false when the call fails', async () => {
     mockBucketApi.clearBucket.mockRejectedValueOnce(new Error('boom'))
 
-    const { clearBucket, bucketActionInFlight } = useMongocampBucket()
+    const { clearBucket, bucketActionInFlight } = useMongocampFiles()
     const result = await clearBucket('test_images')
 
     expect(result).toBe(false)
@@ -400,7 +400,7 @@ describe('deleteBucket', () => {
   it('tracks in-flight state, shows a success toast, and returns the API boolean', async () => {
     mockBucketApi.deleteBucket.mockResolvedValueOnce({ value: true })
 
-    const { deleteBucket, bucketActionInFlight } = useMongocampBucket()
+    const { deleteBucket, bucketActionInFlight } = useMongocampFiles()
     const promise = deleteBucket('test_images')
     expect(bucketActionInFlight.value.has('test_images')).toBe(true)
     const result = await promise
@@ -414,7 +414,7 @@ describe('deleteBucket', () => {
   it('shows an error toast, clears in-flight state and returns false when the call fails', async () => {
     mockBucketApi.deleteBucket.mockRejectedValueOnce(new Error('boom'))
 
-    const { deleteBucket, bucketActionInFlight } = useMongocampBucket()
+    const { deleteBucket, bucketActionInFlight } = useMongocampFiles()
     const result = await deleteBucket('test_images')
 
     expect(result).toBe(false)
@@ -429,7 +429,7 @@ describe('uploadFiles', () => {
     const files = ['a.txt', 'b.txt', 'c.txt'].map(n => new File(['x'], n))
     const progress: number[] = []
 
-    const { uploadFiles, uploading } = useMongocampBucket()
+    const { uploadFiles, uploading } = useMongocampFiles()
     const result = await uploadFiles('pics', files, { onProgress: done => progress.push(done) })
 
     expect(result).toEqual({ uploaded: ['a.txt', 'c.txt'], failed: [{ name: 'b.txt', message: 'too big' }], aborted: false })
@@ -443,7 +443,7 @@ describe('uploadFiles', () => {
   it('sends a non-ASCII file name as fileName, from both upload paths', async () => {
     mockFileApi.insertFile.mockResolvedValue({})
     const file = new File(['x'], 'Übersicht – März.pdf')
-    const { uploadFile, uploadFiles } = useMongocampBucket()
+    const { uploadFile, uploadFiles } = useMongocampFiles()
     await uploadFile('pics.files', file)
     await uploadFiles('pics', [file])
 
@@ -455,7 +455,7 @@ describe('uploadFiles', () => {
       name: 'ResponseError',
       response: new Response(JSON.stringify({ code: -1, msg: 'the file is greater than GRIDFS_UPLOAD_MAX_BYTES' }), { status: 413 }),
     }))
-    const { uploadFiles } = useMongocampBucket()
+    const { uploadFiles } = useMongocampFiles()
     const result = await uploadFiles('pics', [new File(['x'], 'big.bin')])
     expect(result.failed).toEqual([{ name: 'big.bin', message: 'nuxtUiMongocamp.errors.tooLargeDetail' }])
   })
@@ -465,14 +465,14 @@ describe('uploadFiles', () => {
       name: 'ResponseError',
       response: new Response(JSON.stringify({ code: 4132, msg: 'the file is greater than GRIDFS_UPLOAD_MAX_BYTES' }), { status: 413 }),
     }))
-    const { uploadFiles } = useMongocampBucket()
+    const { uploadFiles } = useMongocampFiles()
     const result = await uploadFiles('pics', [new File(['x'], 'big.bin')])
     expect(result.failed).toEqual([{ name: 'big.bin', message: 'nuxtUiMongocamp.errors.tooLargeUpload' }])
   })
 
   it('refuses a file over the known upload limit without sending it, and uploads the others', async () => {
     mockFileApi.insertFile.mockResolvedValue({})
-    const { uploadFiles } = useMongocampBucket()
+    const { uploadFiles } = useMongocampFiles()
     const result = await uploadFiles('pics', [new File(['0123456789ab'], 'big.bin'), new File(['x'], 'small.txt')], { maxBytes: 10 })
     expect(result.failed).toEqual([{ name: 'big.bin', message: 'nuxtUiMongocamp.bucket.fileOverLimit' }])
     expect(result.uploaded).toEqual(['small.txt'])
@@ -486,7 +486,7 @@ describe('uploadFiles', () => {
     })
     const files = ['a.txt', 'b.txt'].map(n => new File(['x'], n))
 
-    const { uploadFiles } = useMongocampBucket()
+    const { uploadFiles } = useMongocampFiles()
     const result = await uploadFiles('pics', files, { signal: controller.signal })
 
     expect(result).toEqual({ uploaded: ['a.txt'], failed: [], aborted: true })
@@ -498,7 +498,7 @@ describe('fetchFileBlob', () => {
   it('returns the blob without downloading', async () => {
     const blob = new Blob(['x'])
     mockFileApi.getFile.mockResolvedValueOnce(blob)
-    const { fetchFileBlob } = useMongocampBucket()
+    const { fetchFileBlob } = useMongocampFiles()
     expect(await fetchFileBlob('pics', 'f1')).toBe(blob)
     expect(mockFileApi.getFile).toHaveBeenCalledWith({ bucketName: 'pics', fileId: 'f1' })
   })
