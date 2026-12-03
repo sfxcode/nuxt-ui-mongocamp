@@ -367,7 +367,17 @@
       "fileRefHelp": "Die ID einer Datei im Bucket {bucket}",
       "fileRefOpen": "Datei {name} anzeigen",
       "fileRefOpenFailed": "Die Datei konnte nicht geöffnet werden",
-      "notWithSearch": "Nicht mit einer Volltextsuche: Der Server würde sie hier nicht beachten."
+      "notWithSearch": "Nicht mit einer Volltextsuche: Der Server würde sie hier nicht beachten.",
+      "showDrafts": "Entwürfe",
+      "showDraftsHint": "Arbeitskopien zeigen, auch von noch nicht veröffentlichten Dokumenten",
+      "notWithDrafts": "Nicht während Entwürfe gezeigt werden: Der Server würde hier die veröffentlichten Dokumente verwenden.",
+      "savedAsDraft": "Als Entwurf gespeichert",
+      "savedAsDraftHint": "Neue Dokumente dieser Collection sind Entwürfe, bis sie veröffentlicht werden. Schalten Sie Entwürfe ein, um es zu sehen.",
+      "draftState": {
+        "draft": "Entwurf",
+        "published": "Veröffentlicht",
+        "changed": "Unveröffentlichte Änderungen"
+      }
     },
     "bucketFiles": {
       "filterPlaceholder": "Nach Dateiname filtern...",

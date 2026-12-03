@@ -49,4 +49,5 @@ Server 2.10/2.11 add (each absent when the declaration does not have it; read de
   references, which the server lists among `refs` with a `bucket` key; they are **left out of `refs`**, so the reference
   picker, the expand menu and the lookups never treat a file id as a document id. Helper `fileRefOf(declaration, field)`.
 
-`behavioursOf` also flags `search`, `tenant`, `drafts` and `access`.
+`behavioursOf` also flags `search`, `tenant`, `drafts` and `access`. Drafts helpers: `draftStateOf(row, declaration)` →
+`'draft' | 'published' | 'changed' | undefined` (`changed` only when the row carries `_draft`) and `withoutDraftInternals(row)`.

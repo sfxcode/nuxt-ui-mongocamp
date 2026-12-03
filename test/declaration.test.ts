@@ -8,6 +8,8 @@ import {
   normalizeDeclaration,
   preservedOnInsert,
   fileRefOf,
+  draftStateOf,
+  withoutDraftInternals,
   versionOf,
   declaredIndexNamed,
   isManagedIndexName,
@@ -289,5 +291,24 @@ describe('server 2.10/2.11 declaration parts', () => {
   it('behavioursOf flags the new parts', () => {
     const all = normalizeDeclaration({ name: 'x', search: { fields: { a: 1 } }, tenant: { field: 't' }, drafts: {}, access: {} })
     expect(behavioursOf(all)).toMatchObject({ search: true, tenant: true, drafts: true, access: true })
+  })
+})
+
+describe('drafts (server 2.11)', () => {
+  const drafts = normalizeDeclaration({ name: 'articles', drafts: { readers: { kind: 'all' } } })
+
+  it('draftStateOf: draft, published, changed (a pending _draft), nothing without drafts or status', () => {
+    expect(draftStateOf({ _status: 'draft' }, drafts)).toBe('draft')
+    expect(draftStateOf({ _status: 'published' }, drafts)).toBe('published')
+    expect(draftStateOf({ _status: 'published', _draft: { qty: 3 }, _draftReplace: true }, drafts)).toBe('changed')
+    expect(draftStateOf({ _status: 'published', _draft: null }, drafts)).toBe('published')
+    expect(draftStateOf({ name: 'x' }, drafts)).toBeUndefined()
+    expect(draftStateOf({ _status: 'draft' }, normalizeDeclaration({ name: 'plain' }))).toBeUndefined()
+  })
+
+  it('withoutDraftInternals drops _draft and _draftReplace, keeps the rest (same object when there is nothing to drop)', () => {
+    expect(withoutDraftInternals({ name: 'd1', _status: 'published', _draft: { qty: 3 }, _draftReplace: true })).toEqual({ name: 'd1', _status: 'published' })
+    const plain = { name: 'd1' }
+    expect(withoutDraftInternals(plain)).toBe(plain)
   })
 })

@@ -110,8 +110,8 @@ mockNuxtImport('useMongocampApi', () => {
     documentApi: {
       listDocumentsRaw: mockListDocumentsRaw,
       // the table POSTs the search; the assertions keep reading the flat `{ filter, sort, projection, page }` shape
-      searchDocumentsRaw: (request: { collectionName: string, searchRequest: object, page?: number, after?: string, rowsPerPage?: number, extendedJson?: string, filterCaseInsensitive?: boolean, withDeleted?: boolean, q?: string }, init?: unknown) =>
-        (init === undefined ? mockListDocumentsRaw : (r: object) => mockListDocumentsRaw(r, init))({ collectionName: request.collectionName, ...request.searchRequest, page: request.page, ...(request.after !== undefined ? { after: request.after } : {}), rowsPerPage: request.rowsPerPage, extendedJson: request.extendedJson, ...(request.filterCaseInsensitive ? { filterCaseInsensitive: true } : {}), ...(request.withDeleted ? { withDeleted: true } : {}), ...(request.q ? { q: request.q } : {}) }),
+      searchDocumentsRaw: (request: { collectionName: string, searchRequest: object, page?: number, after?: string, rowsPerPage?: number, extendedJson?: string, filterCaseInsensitive?: boolean, withDeleted?: boolean, q?: string, drafts?: boolean }, init?: unknown) =>
+        (init === undefined ? mockListDocumentsRaw : (r: object) => mockListDocumentsRaw(r, init))({ collectionName: request.collectionName, ...request.searchRequest, page: request.page, ...(request.after !== undefined ? { after: request.after } : {}), rowsPerPage: request.rowsPerPage, extendedJson: request.extendedJson, ...(request.filterCaseInsensitive ? { filterCaseInsensitive: true } : {}), ...(request.withDeleted ? { withDeleted: true } : {}), ...(request.q ? { q: request.q } : {}), ...(request.drafts ? { drafts: true } : {}) }),
       getDocumentRaw: mockGetDocumentRaw,
       insert: mockInsert,
       update: mockUpdate,
@@ -3242,6 +3242,79 @@ describe('MongocampCollectionData', () => {
       await wait()
       expect(modal().find('.mongocamp-collection-view').exists()).toBe(true)
       expect(modal().text()).toContain('Views of customers')
+    })
+  })
+
+  // server 2.11: drafts — readers see the published state, editors may list the working copies (plan 38 phase 1 answers)
+  describe('drafts (server 2.11)', () => {
+    const DRAFTS = { systemFields: ['_status', '_draft', '_draftReplace', 'publishedAt', 'publishedBy'], drafts: { readers: { kind: 'all' } } }
+    const PUBLISHED = { _id: { $oid: 'a'.repeat(24) }, name: 'd1', qty: 1, _status: 'published', publishedAt: { $date: '2026-12-03T20:48:53.271Z' }, publishedBy: 'ann' }
+    const CHANGED = { _id: { $oid: 'b'.repeat(24) }, _status: 'published', _draft: { name: 'd2', qty: 3 }, _draftReplace: true, name: 'd2', qty: 3 }
+    const DRAFT = { _id: { $oid: 'c'.repeat(24) }, name: 'd3', qty: 1, _status: 'draft' }
+
+    async function mountDrafts(rows: unknown[] = [PUBLISHED]) {
+      declare(DRAFTS)
+      mockListDocumentsRaw.mockResolvedValue(mockRawResponse(rows, String(rows.length)))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers' } })
+      await wait()
+      return component
+    }
+    const toggleDrafts = async (component: Awaited<ReturnType<typeof mountDrafts>>) => {
+      await component.find('[data-test="show-drafts"]').trigger('click')
+      await wait()
+    }
+
+    it('offers Drafts to a writer; it is off at first', async () => {
+      const writer = await mountDrafts()
+      expect(writer.find('[data-test="show-drafts"]').exists()).toBe(true)
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).not.toHaveProperty('drafts')
+    })
+
+    it('offers no Drafts to a reader without the write grant', async () => {
+      session.grants = [{ name: 'customers', read: true, write: false, administrate: false }]
+      const reader = await mountDrafts()
+      expect(reader.find('[data-test="show-drafts"]').exists()).toBe(false)
+    })
+
+    it('Drafts lists the working copies: drafts=true from page 1, a badge per state, no _draft column', async () => {
+      const component = await mountDrafts()
+      mockListDocumentsRaw.mockResolvedValue(mockRawResponse([PUBLISHED, CHANGED, DRAFT], '3'))
+      await toggleDrafts(component)
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).toMatchObject({ drafts: true, page: undefined })
+      expect(component.findAll('[data-test="draft-state"]').map(b => b.text())).toEqual(['Published', 'Unpublished changes', 'Draft'])
+      expect(component.findAll('th').map(th => th.text())).not.toContain('_draft')
+      expect(component.findAll('th').some(th => th.text().includes('_draftReplace'))).toBe(false)
+    })
+
+    it('the edit form starts from the working copy (drafts=true) without its bookkeeping', async () => {
+      const component = await mountDrafts()
+      serveTyped({ ...PUBLISHED, qty: { $numberInt: '2' }, _draft: { qty: 2 } })
+      await component.find('[aria-label="Edit document"]').trigger('click')
+      await wait()
+      expect(mockGetDocumentRaw).toHaveBeenCalledWith({ collectionName: 'customers', documentId: 'a'.repeat(24), extendedJson: 'canonical', drafts: true })
+      expect((findInputByLabel(modal(), 'Qty').element as HTMLInputElement).value).toBe('2')
+      expect(modal().findAll('label').some(label => label.text().startsWith('Draft'))).toBe(false)
+    })
+
+    it('says a new document is a draft while Drafts is off', async () => {
+      mockInsert.mockResolvedValue({ insertedIds: ['d'.repeat(24)] })
+      const component = await mountDrafts()
+      await component.find('[aria-label="Insert document"]').trigger('click')
+      await wait()
+      await findInputByLabel(modal(), 'Name').setValue('new one')
+      await wait(200)
+      await modal().find('form').trigger('submit')
+      await wait(200)
+      expect(mockInsert).toHaveBeenCalled()
+      expect(document.body.textContent).toContain('Saved as a draft')
+    })
+
+    it('turns off export all, the aggregate link and select-all-matching while drafts are shown', async () => {
+      const component = await mountDrafts()
+      await toggleDrafts(component)
+      const exportMenu = component.findAllComponents({ name: 'UDropdownMenu' }).map(m => m.props('items') as Array<{ label: string, disabled?: boolean }>).find(items => items.some(i => i.label === 'Export all matching…'))
+      expect(exportMenu?.find(i => i.label === 'Export all matching…')?.disabled).toBe(true)
+      expect(component.findComponent(MongocampBulkDelete).props('total')).toBeUndefined()
     })
   })
 })

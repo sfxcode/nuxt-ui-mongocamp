@@ -367,7 +367,17 @@
       "fileRefHelp": "The id of a file in the bucket {bucket}",
       "fileRefOpen": "Show the file {name}",
       "fileRefOpenFailed": "Could not open the file",
-      "notWithSearch": "Not with a full-text search: the server would ignore it here."
+      "notWithSearch": "Not with a full-text search: the server would ignore it here.",
+      "showDrafts": "Drafts",
+      "showDraftsHint": "Show the working copies, also of documents not published yet",
+      "notWithDrafts": "Not while drafts are shown: the server would use the published documents here.",
+      "savedAsDraft": "Saved as a draft",
+      "savedAsDraftHint": "New documents of this collection are drafts until they are published. Turn on Drafts to see it.",
+      "draftState": {
+        "draft": "Draft",
+        "published": "Published",
+        "changed": "Unpublished changes"
+      }
     },
     "bucketFiles": {
       "filterPlaceholder": "Filter by filename...",

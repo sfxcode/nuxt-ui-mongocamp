@@ -487,3 +487,28 @@ export function fileRefOf(declaration: Declaration | null | undefined, field: st
 export function refOf(declaration: Declaration | null | undefined, field: string): DeclaredRef | undefined {
   return declaration?.refs.find(ref => ref.field === field)
 }
+
+export type DraftState = 'draft' | 'published' | 'changed'
+
+/**
+ * Server 2.11 drafts: what a row of a drafts collection is — `draft` (never published, or unpublished: only editors see it),
+ * `published`, or `changed` (published, with pending changes the working copy shows as `_draft`). The server marks pending
+ * changes only after a replace; after a partial update the working copy has them merged in without a marker (plan 38
+ * phase 1), so `changed` is a lower bound. `undefined` without drafts or without a status.
+ */
+export function draftStateOf(row: unknown, declaration: Declaration | null | undefined): DraftState | undefined {
+  if (!declaration?.drafts || typeof row !== 'object' || row === null) return undefined
+  const document = row as Record<string, unknown>
+  const status = document[DRAFT_FIELDS.status]
+  if (status === 'draft') return 'draft'
+  if (status !== 'published') return undefined
+  const pending = document[DRAFT_FIELDS.draft]
+  return pending !== undefined && pending !== null ? 'changed' : 'published'
+}
+
+/** A copy without the drafts bookkeeping of a working copy (`_draft`, `_draftReplace`) — not data to show or edit. */
+export function withoutDraftInternals<T extends Record<string, unknown>>(row: T): T {
+  if (!(DRAFT_FIELDS.draft in row) && !(DRAFT_FIELDS.replace in row)) return row
+  const { _draft: _pending, _draftReplace: _replace, ...rest } = row as Record<string, unknown>
+  return rest as T
+}

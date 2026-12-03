@@ -215,6 +215,13 @@ the declaration once ([`useMongocampDeclaration`](/composables/use-mongocamp-dec
   expand JSON/NDJSON. Server 2.6: the edit form **picks** a reference by name (a search over the target), the filter
   button next to a reference narrows the table to its rows, and a row of a referenced collection links to the rows that
   point to it (**Referenced by**). See [Declared collections](/guide/declared-collections#references).
+- **drafts** (2.11): readers see the published state only (a never-published document is hidden). A writer gets a
+  **Drafts** switch (`data-test="show-drafts"`, off at first) that lists the working copies (`drafts=true`, from page 1);
+  the `_status` column is a badge — *Draft*, *Published*, or *Unpublished changes* when the server marks pending changes
+  (it does so only after a replace; a partial edit's pending values show without a marker); `_draft`/`_draftReplace` are
+  never shown. The edit form always starts from the working copy (the save goes there). A new document is a draft: with
+  **Drafts** off a toast says so. Export all, the aggregate link, the chart and *select all matching* are off while drafts
+  are shown (the server has no `drafts` there).
 - **views** (2.10): a **Views** button (only when the collection declares views) opens [`MongocampCollectionView`](/components/mongocamp-collection-view) in a dialog.
 - **search** (2.10): the query bar's search box sends `q` with the page read — relevance order without a sort (the table then
   sends no `_id` tie-breaker) and pages by page number (the server has no cursor for `q`). The server ignores `q` in exports,

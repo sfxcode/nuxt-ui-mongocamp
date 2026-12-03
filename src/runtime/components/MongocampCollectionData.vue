@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, ref, resolveComponent, watch } from 'vue'
+import { computed, h, ref, resolveComponent, toRaw, watch } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import type { Column } from '@tanstack/vue-table'
 import { useI18n, useMongocampClientApi, useMongocampError, useMongocampPermissions, useMongocampRoles, useMongocampSchema, useToast, useMongocampPaths } from '#imports'
@@ -31,12 +31,12 @@ import { useMongocampFieldTypes } from '../composables/useMongocampFieldTypes'
 import { useMongocampDeclaration } from '../composables/useMongocampDeclaration'
 import { useMongocampLimits } from '../composables/useMongocampLimits'
 import { useMongocampReferenceOptions } from '../composables/useMongocampReferenceOptions'
-import type { DeclaredRef } from '../utils/declaration'
+import type { DeclaredRef, DraftState } from '../utils/declaration'
 import type { ReferenceOption } from '../utils/references'
 import { useFormKitNodeById } from '@formkit/vue'
 import { useMongocampSoftDelete } from '../composables/useMongocampSoftDelete'
 import { declaredPartialBody, versionedReplaceBody, withoutServerOwnedChanges, withoutServerOwnedFields } from '../utils/declaredWrite'
-import { deletedMarkOf, isServerOwnedField } from '../utils/declaration'
+import { deletedMarkOf, DRAFT_FIELDS, draftStateOf, isServerOwnedField, withoutDraftInternals } from '../utils/declaration'
 import { wireValue } from '../utils/bsonTypes'
 import type { BsonType } from '../utils/bsonTypes'
 import MongocampDocumentView from './MongocampDocumentView.vue'
@@ -223,11 +223,15 @@ async function openInsert() {
 // wrapper of its type — `{ $oid }`, `{ $date }`, `{ $numberInt | $numberLong | $numberDouble | $numberDecimal }`, and
 // `{ $string }` for text that looks like a date. (`relaxed` is lighter but writes int, long and double all as a bare number, so the types cannot be told apart.)
 // The table's own page stays a plain read: every number as a wrapper would triple its size.
-async function loadTypedRow(row: Row): Promise<Row | undefined> {
+// Server 2.11 drafts: an edit (and the view while **Drafts** is on) reads the working copy (`drafts=true`), without its
+// bookkeeping — the save goes to the working copy anyway, so it must start from it.
+async function loadTypedRow(row: Row, workingCopy = false): Promise<Row | undefined> {
   const id = getDocId(row)
   if (!id) return undefined
-  const res = await documentApi.getDocumentRaw({ collectionName: props.collectionName, documentId: id, extendedJson: 'canonical' })
-  return withoutSensitiveFields(await readJsonKeepingLongs<Row>(res), props.collectionName)
+  const drafts = workingCopy && hasDrafts.value
+  const res = await documentApi.getDocumentRaw({ collectionName: props.collectionName, documentId: id, extendedJson: 'canonical', ...(drafts ? { drafts: true } : {}) })
+  const typed = withoutSensitiveFields(await readJsonKeepingLongs<Row>(res), props.collectionName)
+  return drafts ? withoutDraftInternals(typed) : typed
 }
 
 // An edit always starts from the typed document: the save then writes every value back as the type it had (an int stays an
@@ -237,7 +241,7 @@ async function openEdit(row: Row) {
   const projected = activeProjection.value.length > 0
   let source: Row
   try {
-    const [typed] = await Promise.all([loadTypedRow(row), loadPickerPermissions()])
+    const [typed] = await Promise.all([loadTypedRow(row, true), loadPickerPermissions()])
     if (!typed) throw new Error('no id')
     source = typed
   }
@@ -309,6 +313,10 @@ async function handleSave() {
       await documentApi.insert({ collectionName: props.collectionName, requestBody: document as { [key: string]: string } })
       // the new document may have fields the collection did not have
       void fieldTypes.load(true)
+      // server 2.11: a new document of a drafts collection is a draft — hidden from the list until it is published
+      if (hasDrafts.value && !listsDrafts.value) {
+        toast.add({ title: t('nuxtUiMongocamp.collectionData.savedAsDraft'), description: t('nuxtUiMongocamp.collectionData.savedAsDraftHint'), color: 'info' })
+      }
     }
     else {
       if (!editDocId.value) return
@@ -622,6 +630,14 @@ const canShowDeleted = computed(() => softDeletes.value && canAdminister(props.c
 const showDeleted = ref(false)
 const listsDeleted = computed(() => showDeleted.value && canShowDeleted.value)
 const isDeletedRow = (row: Row) => softDeletes.value && deletedMarkOf(row, declaration.value) !== undefined
+// Server 2.11 drafts: readers see the published state only (never-published documents are hidden); an editor (write grant)
+// may switch **Drafts** on to list the working copies (`drafts=true`, else 403). New documents start as drafts.
+const hasDrafts = computed(() => Boolean(declaration.value?.drafts))
+const canShowDrafts = computed(() => hasDrafts.value && writable.value)
+const showDrafts = ref(false)
+const listsDrafts = computed(() => showDrafts.value && canShowDrafts.value)
+// the state of each row on screen, taken before `_draft` is dropped (rows are replaced by every read)
+const draftStates = new WeakMap<Row, DraftState>()
 // Server 2.4: the declared references; the query bar turns `expand` on per field, the page read sends it (display only —
 // edits, bulk actions, counts and charts read the documents without it)
 const refFields = computed(() => (declaration.value?.refs ?? []).map(ref => ref.field))
@@ -1016,7 +1032,7 @@ function openView(row: Row) {
 
 async function showTyped(row: Row) {
   try {
-    const typed = await loadTypedRow(row)
+    const typed = await loadTypedRow(row, listsDrafts.value)
     if (typed && viewRow === row && !viewWithReferences.value) viewDoc.value = typed
   }
   catch {
@@ -1118,6 +1134,19 @@ function makeCell(key: string, type: string) {
     if (fileRefFields.value.includes(key)) {
       const file = fileReferenceCell(key, raw)
       if (file) return file
+    }
+    // server 2.11: the drafts status as a badge (a published document with changes the working copy shows as pending)
+    if (key === DRAFT_FIELDS.status && hasDrafts.value) {
+      const state = draftStates.get(toRaw(row.original)) ?? draftStateOf(row.original, declaration.value)
+      if (state) {
+        return h(UBadge, {
+          'label': t(`nuxtUiMongocamp.collectionData.draftState.${state}`),
+          'color': state === 'published' ? 'success' : state === 'changed' ? 'info' : 'warning',
+          ...ui.value.badge,
+          'size': 'sm',
+          'data-test': 'draft-state',
+        })
+      }
     }
     if (expandedFields.value.includes(key)) {
       const reference = referenceCell(key, raw)
@@ -1399,8 +1428,9 @@ async function fetchDocuments() {
   const insensitive = insensitiveFor(filter)
   const page = pagination.value.pageIndex
   const withDeleted = listsDeleted.value
+  const drafts = listsDrafts.value
   const expand = usableExpand(query.value.expand, expandableFields.value, projection ?? [])
-  const listKey = JSON.stringify([props.collectionName, filter, sort, projection, pagination.value.pageSize, insensitive, withDeleted, expand, q])
+  const listKey = JSON.stringify([props.collectionName, filter, sort, projection, pagination.value.pageSize, insensitive, withDeleted, expand, q, drafts])
   const after = q ? undefined : cursorFor(cursorMemory, listKey, page)
   try {
     // POST, so a long filter is no URL (a proxy in front of the server may limit the URL). Relaxed Extended JSON — the server's
@@ -1410,6 +1440,7 @@ async function fetchDocuments() {
       extendedJson: 'relaxed',
       filterCaseInsensitive: insensitive,
       ...(withDeleted ? { withDeleted: true } : {}),
+      ...(drafts ? { drafts: true } : {}),
       ...(q ? { q } : {}),
       rowsPerPage: pagination.value.pageSize,
       // `after` and `page` together are a 400
@@ -1426,7 +1457,14 @@ async function fetchDocuments() {
     }
     total.value = +(res.raw.headers.get('x-pagination-count-rows') ?? 0)
     // read from the response text: the generated client's JSON.parse would round integers beyond 2^53
-    const rows = (await readJsonKeepingLongs<Row[]>(res)).map(row => withoutSensitiveFields(row, props.collectionName))
+    // server 2.11: a working copy's state is kept for its badge; the bookkeeping itself (`_draft`) is no data to show
+    const rows = (await readJsonKeepingLongs<Row[]>(res)).map((read) => {
+      const row = withoutSensitiveFields(read, props.collectionName)
+      const state = draftStateOf(row, declaration.value)
+      const clean = withoutDraftInternals(row)
+      if (state) draftStates.set(clean, state)
+      return clean
+    })
     documents.value = rows
     // fallback: derive columns from first row if schema produced nothing
     const firstRow = rows[0]
@@ -1544,8 +1582,12 @@ const chartItems = computed(() => chartFields.value.map(key => ({ label: key, va
 const chartFilter = computed(() => buildLuceneFilter(filterText.value))
 // the aggregate page gets the filter in its own URL (`?filter=`): a filter too long for a URL leaves the link disabled
 const aggregateLinkTooLong = computed(() => isFilterTooLong(chartFilter.value))
-// what the server would compute without the search (it ignores `q` in aggregations and exports)
-const searchHint = computed(() => (searching.value ? t('nuxtUiMongocamp.collectionData.notWithSearch') : undefined))
+// what the server would compute without the search or the working copies (it ignores `q` and has no `drafts` in
+// aggregations, exports and filter-based bulk writes): those are off in either list mode, with the reason as the title
+const searchHint = computed(() => searching.value
+  ? t('nuxtUiMongocamp.collectionData.notWithSearch')
+  : listsDrafts.value ? t('nuxtUiMongocamp.collectionData.notWithDrafts') : undefined)
+const listOnlyMode = computed(() => searching.value || listsDrafts.value)
 
 function openChart() {
   if (!chartFields.value.includes(chartField.value)) chartField.value = chartFields.value[0] ?? ''
@@ -1559,7 +1601,7 @@ const exportMenuItems = computed(() => [
   // text that starts like a formula (=, +, -, @) is shown by a spreadsheet instead of run
   { label: t('nuxtUiMongocamp.collectionData.exportCsvSafe'), icon: 'i-lucide-shield-check', onSelect: () => exportPage('csv', { escapeFormulas: true }) },
   // the server's export file would contain the hidden fields
-  ...(hidesSensitiveFields.value ? [] : [{ label: t('nuxtUiMongocamp.exportAll.menuItem'), icon: 'i-lucide-download-cloud', disabled: searching.value, ...(searching.value ? { description: searchHint.value } : {}), onSelect: () => (exportAllOpen.value = true) }]),
+  ...(hidesSensitiveFields.value ? [] : [{ label: t('nuxtUiMongocamp.exportAll.menuItem'), icon: 'i-lucide-download-cloud', disabled: listOnlyMode.value, ...(listOnlyMode.value ? { description: searchHint.value } : {}), onSelect: () => (exportAllOpen.value = true) }]),
 ])
 
 // Values a text field really has, for the filter builder's suggestions. Only offered when the whole
@@ -1614,6 +1656,7 @@ async function init() {
   void declarationState.load()
   void loadLimits()
   showDeleted.value = false
+  showDrafts.value = false
   query.value = { ...emptyQueryState(), ...initialFilterState(), sort: sorting.value.map(e => (e.desc ? `-${e.id}` : e.id)) }
   queryBar.value?.closePanel()
   columnVisibility.value = Object.fromEntries(
@@ -1644,8 +1687,8 @@ watch(() => [props.initialFilter, props.initialMatchCase] as const, () => {
   pagination.value.pageIndex = 1
   void fetchDocuments()
 })
-// "Show deleted" changes the list: back to its first page
-watch(showDeleted, () => {
+// "Show deleted" and "Drafts" change the list: back to its first page
+watch([showDeleted, showDrafts], () => {
   if (isInitializing.value) return
   pagination.value.pageIndex = 1
   void fetchDocuments()
@@ -1749,7 +1792,7 @@ defineExpose({ refresh: init })
           v-if="aggregatePath && !isBucketCollection(collectionName)"
           icon="i-lucide-sigma"
           v-bind="ui.iconButton"
-          :disabled="aggregateLinkTooLong || searching"
+          :disabled="aggregateLinkTooLong || listOnlyMode"
           :title="searchHint"
           :to="{ path: `${aggregatePath}/${collectionName}/aggregate`, query: chartFilter ? { filter: chartFilter, ...(query.matchCase ? { matchCase: 'true' } : {}) } : {} }"
           :aria-label="t('nuxtUiMongocamp.collectionData.aggregateTooltip')"
@@ -1768,7 +1811,7 @@ defineExpose({ refresh: init })
           v-if="!isBucketCollection(collectionName)"
           icon="i-lucide-chart-column"
           v-bind="ui.iconButton"
-          :disabled="chartFields.length === 0 || documents.length === 0 || searching"
+          :disabled="chartFields.length === 0 || documents.length === 0 || listOnlyMode"
           :title="searchHint"
           :aria-label="t('nuxtUiMongocamp.collectionData.chartTooltip')"
           @click="openChart"
@@ -1817,6 +1860,15 @@ defineExpose({ refresh: init })
     />
 
     <USwitch
+      v-if="canShowDrafts"
+      v-model="showDrafts"
+      :label="t('nuxtUiMongocamp.collectionData.showDrafts')"
+      :description="t('nuxtUiMongocamp.collectionData.showDraftsHint')"
+      :size="ui.controlSize"
+      data-test="show-drafts"
+    />
+
+    <USwitch
       v-if="canShowDeleted"
       v-model="showDeleted"
       :label="t('nuxtUiMongocamp.collectionData.showDeleted')"
@@ -1843,7 +1895,7 @@ defineExpose({ refresh: init })
       :selected="bulkIds"
       :selected-count="bulkCount"
       :page-count="selectablePageCount"
-      :total="searching ? undefined : total"
+      :total="listOnlyMode ? undefined : total"
       :all-matching="matching !== null"
       :counting="counting"
       :note="bulkNote"
