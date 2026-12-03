@@ -245,4 +245,52 @@ describe('MongocampQueryBar', () => {
       expect(refItems(component).map(i => i.disabled)).toEqual([false, false, false, false, false, true])
     })
   })
+
+  // server 2.10: full-text search (`q`) for a collection declared with `search`
+  describe('full-text search', () => {
+    async function mountSearch(search: boolean | undefined, initial: Partial<QueryState> = {}) {
+      const applied: QueryState[] = []
+      const model = ref<QueryState>({ ...emptyQueryState(), ...initial })
+      const Host = defineComponent({
+        setup: () => () => h(UApp, () => h(MongocampQueryBar, {
+          'modelValue': model.value,
+          'onUpdate:modelValue': (v: QueryState) => (model.value = v),
+          'onApply': (v: QueryState) => applied.push(v),
+          fields,
+          columns,
+          'collection': 'orders',
+          search,
+        })),
+      })
+      const component = await mountSuspended(Host, { route: '/' })
+      await flushPromises()
+      return { component, applied, model }
+    }
+
+    it('has no search box without a declared search', async () => {
+      const { component } = await mountSearch(undefined)
+      expect(component.find('[data-test="full-text-search"]').exists()).toBe(false)
+    })
+
+    it('applies the trimmed words with Enter (once) and clears them with the button', async () => {
+      const { component, applied, model } = await mountSearch(true)
+      const input = component.find('input[data-test="full-text-search"]')
+      await input.setValue('  apple pie ')
+      await input.trigger('keydown', { key: 'Enter' })
+      await input.trigger('blur')
+      await flushPromises()
+      expect(applied).toHaveLength(1)
+      expect(model.value.q).toBe('apple pie')
+
+      await component.find('[data-test="full-text-search-clear"]').trigger('click')
+      await flushPromises()
+      expect(applied).toHaveLength(2)
+      expect(model.value).not.toHaveProperty('q')
+    })
+
+    it('shows the search of the applied query', async () => {
+      const { component } = await mountSearch(true, { q: 'banana' })
+      expect((component.find('input[data-test="full-text-search"]').element as HTMLInputElement).value).toBe('banana')
+    })
+  })
 })

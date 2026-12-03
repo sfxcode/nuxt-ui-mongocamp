@@ -22,9 +22,20 @@ export interface QueryState {
    * ids, for display only. Absent or empty = none. See `usableExpand`.
    */
   expand?: string[]
+  /**
+   * Server 2.10: the words of a full-text search (`q`) — only for a collection declared with `search` (400 otherwise).
+   * Relevance order unless a sort is set. Absent or '' = none. See `activeSearch`.
+   */
+  q?: string
 }
 
 export const MAX_SORT_ENTRIES = 5
+
+/** The full-text search to send: the trimmed words, or `undefined` without any or when the collection has no search. */
+export function activeSearch(state: Pick<QueryState, 'q'>, searchable: boolean): string | undefined {
+  const words = state.q?.trim()
+  return searchable && words ? words : undefined
+}
 
 export function emptyGroup(): FilterGroup {
   return { match: 'all', conditions: [] }
@@ -35,7 +46,7 @@ export function emptyQueryState(): QueryState {
 }
 
 export function isEmptyQuery(state: QueryState): boolean {
-  return state.lucene === '' && state.sort.length === 0 && state.projection.length === 0 && (state.expand ?? []).length === 0
+  return state.lucene === '' && state.sort.length === 0 && state.projection.length === 0 && (state.expand ?? []).length === 0 && !state.q?.trim()
 }
 
 /**
@@ -62,6 +73,7 @@ export function toSavedQuery(state: QueryState): SavedQuery {
   if (state.sort.length > 0) query.sort = [...state.sort]
   if (state.projection.length > 0) query.projection = [...state.projection]
   if ((state.expand ?? []).length > 0) query.expand = [...state.expand!]
+  if (state.q?.trim()) query.q = state.q.trim()
   // only worth keeping with a filter it applies to
   if (state.matchCase && (query.filterGroup || query.lucene)) query.matchCase = true
   return query
@@ -74,7 +86,7 @@ export function toSavedQuery(state: QueryState): SavedQuery {
 export function fromSavedQuery(query: SavedQuery, fieldTypes: Record<string, FilterFieldType>): QueryState {
   const filterGroup = query.filterGroup ? { ...query.filterGroup, conditions: query.filterGroup.conditions.map(c => ({ ...c })) } : emptyGroup()
   const lucene = query.filterGroup ? buildFilterQuery(filterGroup, fieldTypes) : (query.lucene ?? '')
-  return { filterGroup, lucene, sort: [...(query.sort ?? [])], projection: [...(query.projection ?? [])], matchCase: query.matchCase === true, ...(query.expand?.length ? { expand: [...query.expand] } : {}) }
+  return { filterGroup, lucene, sort: [...(query.sort ?? [])], projection: [...(query.projection ?? [])], matchCase: query.matchCase === true, ...(query.expand?.length ? { expand: [...query.expand] } : {}), ...(query.q ? { q: query.q } : {}) }
 }
 
 export function parseSortEntry(entry: string): { field: string, desc: boolean } {
@@ -130,8 +142,9 @@ export function usableProjection(projection: string[], all: string[]): string[] 
 const MAX_DESCRIPTION = 60
 
 /** A short one-line description for the history and saved menus; `labels` supplies the (translated) words. */
-export function describeQuery(query: SavedQuery, labels: { filter: string, sort: string, fields: string }, fieldTypes: Record<string, FilterFieldType> = {}): string {
+export function describeQuery(query: SavedQuery, labels: { filter: string, sort: string, fields: string, search?: string }, fieldTypes: Record<string, FilterFieldType> = {}): string {
   const parts: string[] = []
+  if (query.q) parts.push(`${labels.search ?? 'q'}: ${query.q.length > MAX_DESCRIPTION ? `${query.q.slice(0, MAX_DESCRIPTION - 1)}…` : query.q}`)
   const filter = query.filterGroup ? buildFilterQuery(query.filterGroup, fieldTypes) || query.lucene || '' : (query.lucene ?? '')
   if (filter) parts.push(`${labels.filter}: ${filter.length > MAX_DESCRIPTION ? `${filter.slice(0, MAX_DESCRIPTION - 1)}…` : filter}`)
   else if (query.filterGroup && countActiveConditions(query.filterGroup, fieldTypes) > 0) parts.push(labels.filter)

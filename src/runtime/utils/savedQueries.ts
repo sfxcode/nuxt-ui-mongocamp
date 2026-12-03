@@ -13,6 +13,8 @@ export interface SavedQuery {
   expand?: string[]
   /** The filter's wildcards match case exactly (see `QueryState.matchCase`); absent = case-insensitive. */
   matchCase?: true
+  /** Server 2.10: the words of a full-text search (`q`, collections declared with `search`). */
+  q?: string
 }
 
 export interface SavedQueryEntry {
@@ -28,6 +30,8 @@ export const MAX_CONDITIONS = 50
 export const MAX_FIELDS = 100
 export const MAX_FIELD_LENGTH = 200
 export const MAX_VALUE_LENGTH = 500
+/** The longest full-text search (`q`) kept. */
+export const MAX_SEARCH_LENGTH = 500
 /** Largest stored store / imported file, serialised. */
 export const MAX_STORE_BYTES = 128 * 1024
 export const EXPORT_FORMAT = 'nuxt-ui-mongocamp-saved-queries'
@@ -91,6 +95,7 @@ export function sanitizeQuery(value: unknown): SavedQuery | undefined {
   // at most the server's 5 references; the caller keeps only the declared ones
   const expand = sanitizeStrings(value.expand, 5)
   if (expand) query.expand = expand
+  if (typeof value.q === 'string' && value.q.trim() !== '' && value.q.length <= MAX_SEARCH_LENGTH) query.q = value.q.trim()
   // a flag on its own is no query
   if (Object.keys(query).length > 0 && value.matchCase === true) query.matchCase = true
   return Object.keys(query).length > 0 ? query : undefined

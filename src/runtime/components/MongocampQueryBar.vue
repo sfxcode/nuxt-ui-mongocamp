@@ -39,6 +39,8 @@ const props = defineProps<{
   loadDistinct?: (field: string) => Promise<string[]>
   // server 2.4: the declared references of the collection; with any, a References menu turns `expand` on per field
   refs?: string[]
+  // server 2.10: the collection is declared with full-text search — a search box sends `q` (relevance order unless sorted)
+  search?: boolean
 }>()
 
 const model = defineModel<QueryState>({ required: true })
@@ -69,6 +71,22 @@ function commit(next: QueryState, options: { remember?: boolean } = {}) {
 // changes how the server matches wildcards (server 2.0), so the list is loaded again; not a query of its own for the history
 function toggleMatchCase() {
   commit({ ...model.value, matchCase: !model.value.matchCase }, { remember: false })
+}
+
+// ---- full-text search (server 2.10): typed into a draft, applied with Enter, cleared with the button
+const searchText = ref(model.value.q ?? '')
+watch(() => model.value.q, q => (searchText.value = q ?? ''))
+
+function applySearch() {
+  const words = searchText.value.trim()
+  if (words === (model.value.q ?? '')) return
+  const { q: _previous, ...rest } = model.value
+  commit(words ? { ...rest, q: words } : rest, { remember: words !== '' })
+}
+
+function clearSearch() {
+  searchText.value = ''
+  applySearch()
 }
 
 function onBuilderApply(lucene: string) {
@@ -145,6 +163,7 @@ const labels = computed(() => ({
   filter: t('nuxtUiMongocamp.queryBar.wordFilter'),
   sort: t('nuxtUiMongocamp.queryBar.wordSort'),
   fields: t('nuxtUiMongocamp.queryBar.wordFields'),
+  search: t('nuxtUiMongocamp.queryBar.wordSearch'),
 }))
 const describe = (q: SavedQuery) => describeQuery(q, labels.value, fieldTypes.value) || '—'
 
@@ -159,6 +178,8 @@ function restore(query: SavedQuery) {
   // references this collection does not declare (any more) are dropped too
   const expand = usableExpand(state.expand, refFields.value)
   state.expand = expand.length > 0 ? expand : undefined
+  // a search only where the collection has one (the server answers 400 otherwise)
+  if (!props.search) delete state.q
   commit(state)
 }
 
@@ -177,6 +198,32 @@ function saveCurrent() {
 <template>
   <div class="mongocamp-query-bar flex flex-col gap-3">
     <div class="flex flex-wrap items-center gap-1">
+      <UInput
+        v-if="search"
+        v-model="searchText"
+        icon="i-lucide-text-search"
+        :size="ui.controlSize"
+        class="w-full sm:w-64"
+        :placeholder="t('nuxtUiMongocamp.queryBar.searchPlaceholder')"
+        :aria-label="t('nuxtUiMongocamp.queryBar.searchLabel')"
+        :title="t('nuxtUiMongocamp.queryBar.searchHint')"
+        data-test="full-text-search"
+        @keydown.enter="applySearch"
+        @blur="applySearch"
+      >
+        <template
+          v-if="searchText"
+          #trailing
+        >
+          <UButton
+            icon="i-lucide-x"
+            v-bind="ui.compactButton"
+            :aria-label="t('nuxtUiMongocamp.queryBar.searchClear')"
+            data-test="full-text-search-clear"
+            @click="clearSearch"
+          />
+        </template>
+      </UInput>
       <UChip
         :text="activeFilterCount"
         :show="activeFilterCount > 0"

@@ -215,6 +215,10 @@ the declaration once ([`useMongocampDeclaration`](/composables/use-mongocamp-dec
   expand JSON/NDJSON. Server 2.6: the edit form **picks** a reference by name (a search over the target), the filter
   button next to a reference narrows the table to its rows, and a row of a referenced collection links to the rows that
   point to it (**Referenced by**). See [Declared collections](/guide/declared-collections#references).
+- **search** (2.10): the query bar's search box sends `q` with the page read — relevance order without a sort (the table then
+  sends no `_id` tie-breaker) and pages by page number (the server has no cursor for `q`). The server ignores `q` in exports,
+  aggregations and filter-based bulk writes, so **Export all matching…**, the aggregate link, **Chart a field** and *select
+  all matching* are off while a search is active (the page export still works).
 - **file references** (2.11, a ref with `bucket`): the cell shows the file — its name when expanded (the References menu
   offers file references too; bucket grants are not in `/auth/permissions`, so they are offered and an unreadable one shows
   *not readable*), else its id — and opens [`MongocampFilePreview`](/components/mongocamp-file-preview) (an unexpanded id loads

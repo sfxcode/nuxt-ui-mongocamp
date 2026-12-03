@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addSort, describeQuery, emptyQueryState, formatSortEntry, fromSavedQuery, isEmptyQuery, MAX_SORT_ENTRIES,
+  activeSearch, addSort, describeQuery, emptyQueryState, formatSortEntry, fromSavedQuery, isEmptyQuery, MAX_SORT_ENTRIES,
   parseSortEntry, removeSort, setSortField, toggleExpand, toggleProjectionField, toggleSortDirection, toSavedQuery,
   usableExpand, usableProjection,
 } from '../src/runtime/utils/queryState'
@@ -133,5 +133,24 @@ describe('expand (server 2.4 references)', () => {
     expect(fromSavedQuery({ expand: ['customerId'] }, {}).expand).toEqual(['customerId'])
     expect(fromSavedQuery({ lucene: 'a:1' }, {})).not.toHaveProperty('expand')
     expect(toSavedQuery({ ...emptyQueryState(), expand: [] })).toEqual({})
+  })
+})
+
+describe('full-text search q (server 2.10)', () => {
+  it('activeSearch: trimmed words, nothing when empty or the collection has no search', () => {
+    expect(activeSearch({ q: '  apple ' }, true)).toBe('apple')
+    expect(activeSearch({ q: '   ' }, true)).toBeUndefined()
+    expect(activeSearch({}, true)).toBeUndefined()
+    expect(activeSearch({ q: 'apple' }, false)).toBeUndefined()
+  })
+
+  it('a search alone is a query worth keeping; it is saved, restored and described', () => {
+    const state = { ...emptyQueryState(), q: ' apple ' }
+    expect(isEmptyQuery(state)).toBe(false)
+    expect(isEmptyQuery({ ...emptyQueryState(), q: '  ' })).toBe(true)
+    expect(toSavedQuery(state)).toEqual({ q: 'apple' })
+    expect(fromSavedQuery({ q: 'apple' }, {})).toMatchObject({ q: 'apple', lucene: '' })
+    expect(fromSavedQuery({ lucene: 'a:1' }, {})).not.toHaveProperty('q')
+    expect(describeQuery({ q: 'apple', sort: ['name'] }, { filter: 'Filter', sort: 'Sort', fields: 'Fields', search: 'Search' })).toBe('Search: apple · Sort: name ↑')
   })
 })

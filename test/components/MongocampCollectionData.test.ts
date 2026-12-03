@@ -12,6 +12,8 @@ import MongocampExportAll from '../../src/runtime/components/MongocampExportAll.
 import MongocampBulkEdit from '../../src/runtime/components/MongocampBulkEdit.vue'
 import MongocampVersionConflict from '../../src/runtime/components/MongocampVersionConflict.vue'
 import { emptyQueryState } from '../../src/runtime/utils/queryState'
+import type { QueryState } from '../../src/runtime/utils/queryState'
+import MongocampBulkDelete from '../../src/runtime/components/MongocampBulkDelete.vue'
 
 // UModal's close transition is timer-based, so a stale modal from a previous test can still
 // be in document.body (which modal() queries globally) when the next test starts — force an
@@ -108,8 +110,8 @@ mockNuxtImport('useMongocampApi', () => {
     documentApi: {
       listDocumentsRaw: mockListDocumentsRaw,
       // the table POSTs the search; the assertions keep reading the flat `{ filter, sort, projection, page }` shape
-      searchDocumentsRaw: (request: { collectionName: string, searchRequest: object, page?: number, after?: string, rowsPerPage?: number, extendedJson?: string, filterCaseInsensitive?: boolean, withDeleted?: boolean }, init?: unknown) =>
-        (init === undefined ? mockListDocumentsRaw : (r: object) => mockListDocumentsRaw(r, init))({ collectionName: request.collectionName, ...request.searchRequest, page: request.page, ...(request.after !== undefined ? { after: request.after } : {}), rowsPerPage: request.rowsPerPage, extendedJson: request.extendedJson, ...(request.filterCaseInsensitive ? { filterCaseInsensitive: true } : {}), ...(request.withDeleted ? { withDeleted: true } : {}) }),
+      searchDocumentsRaw: (request: { collectionName: string, searchRequest: object, page?: number, after?: string, rowsPerPage?: number, extendedJson?: string, filterCaseInsensitive?: boolean, withDeleted?: boolean, q?: string }, init?: unknown) =>
+        (init === undefined ? mockListDocumentsRaw : (r: object) => mockListDocumentsRaw(r, init))({ collectionName: request.collectionName, ...request.searchRequest, page: request.page, ...(request.after !== undefined ? { after: request.after } : {}), rowsPerPage: request.rowsPerPage, extendedJson: request.extendedJson, ...(request.filterCaseInsensitive ? { filterCaseInsensitive: true } : {}), ...(request.withDeleted ? { withDeleted: true } : {}), ...(request.q ? { q: request.q } : {}) }),
       getDocumentRaw: mockGetDocumentRaw,
       insert: mockInsert,
       update: mockUpdate,
@@ -3163,6 +3165,64 @@ describe('MongocampCollectionData', () => {
       await wait()
       expect(modal().text()).toContain('The id of a file in the bucket avatars')
       expect((findInputByLabel(modal(), 'Avatar Id').element as HTMLInputElement).value).toBe(FILE_ID)
+    })
+  })
+
+  // server 2.10: full-text search for a collection declared with `search` (plan 38 phase 1: relevance order, page numbers,
+  // export / aggregate / filter-based bulk writes ignore `q`)
+  describe('full-text search (server 2.10)', () => {
+    const SEARCH = { systemFields: [], search: { fields: { name: 10, notes: 1 }, language: 'english' } }
+    const ROWS = [{ _id: { $oid: 'a'.repeat(24) }, name: 'Apple pie' }, { _id: { $oid: 'b'.repeat(24) }, name: 'Banana' }]
+
+    async function mountSearchable(declaration: Record<string, unknown> = SEARCH) {
+      declare(declaration)
+      mockListDocumentsRaw.mockResolvedValue(mockRawResponse(ROWS, '40'))
+      const component = await mountSuspended(withUApp(MongocampCollectionData), { route: '/', props: { collectionName: 'customers', aggregatePath: '/agg' } })
+      await wait()
+      return component
+    }
+    const search = async (component: Awaited<ReturnType<typeof mountSearchable>>, state: Partial<QueryState>) => {
+      component.findComponent(MongocampQueryBar).vm.$emit('apply', { ...emptyQueryState(), ...state })
+      await wait()
+    }
+
+    it('offers the search box only for a collection declared with search', async () => {
+      expect((await mountSearchable()).findComponent(MongocampQueryBar).props('search')).toBe(true)
+      clearNuxtState('mongocamp-declarations')
+      expect((await mountSearchable({ systemFields: [] })).findComponent(MongocampQueryBar).props('search')).toBe(false)
+    })
+
+    it('sends q with no sort (relevance) and pages by number, not by cursor', async () => {
+      const component = await mountSearchable()
+      await search(component, { q: 'apple' })
+      const request = mockListDocumentsRaw.mock.calls.at(-1)![0]
+      expect(request).toMatchObject({ q: 'apple', page: 1 })
+      expect(request.sort).toBeUndefined()
+      expect(request).not.toHaveProperty('after')
+    })
+
+    it('a sort overrides the relevance order (with _id as tie-breaker)', async () => {
+      const component = await mountSearchable()
+      await search(component, { q: 'apple', sort: ['name'] })
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).toMatchObject({ q: 'apple', sort: ['name', '_id'], page: 1 })
+    })
+
+    it('a q left in a query of an undeclared collection is not sent', async () => {
+      const component = await mountSearchable({ systemFields: [] })
+      await search(component, { q: 'apple' })
+      expect(mockListDocumentsRaw.mock.calls.at(-1)![0]).not.toHaveProperty('q')
+    })
+
+    it('turns off export all, the aggregate link and the chart while searching (the server would ignore q)', async () => {
+      const component = await mountSearchable()
+      expect(component.find('[data-test="aggregate-link"]').attributes('aria-disabled') ?? component.find('[data-test="aggregate-link"]').attributes('disabled')).toBeUndefined()
+      await search(component, { q: 'apple' })
+      const link = component.find('[data-test="aggregate-link"]')
+      expect(link.attributes('aria-disabled') ?? link.attributes('disabled')).toBeDefined()
+      expect(link.attributes('title')).toBe('Not with a full-text search: the server would ignore it here.')
+      const exportMenu = component.findAllComponents({ name: 'UDropdownMenu' }).map(m => m.props('items') as Array<{ label: string, disabled?: boolean }>).find(items => items.some(i => i.label === 'Export all matching…'))
+      expect(exportMenu?.find(i => i.label === 'Export all matching…')?.disabled).toBe(true)
+      expect(component.findComponent(MongocampBulkDelete).props('total')).toBeUndefined()
     })
   })
 })

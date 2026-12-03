@@ -127,3 +127,12 @@ describe('sanitizeQuery — expand (server 2.4)', () => {
     expect(sanitizeQuery({ expand: 'customerId' })).toBeUndefined()
   })
 })
+
+describe('sanitizeQuery: q (server 2.10)', () => {
+  it('keeps trimmed words of a sane length, drops anything else', () => {
+    expect(sanitizeQuery({ q: ' apple ' })).toEqual({ q: 'apple' })
+    expect(sanitizeQuery({ q: '' })).toBeUndefined()
+    expect(sanitizeQuery({ q: 3 })).toBeUndefined()
+    expect(sanitizeQuery({ q: 'x'.repeat(501) })).toBeUndefined()
+  })
+})

@@ -20,7 +20,7 @@ import { isObjectIdHex } from '../utils/objectId'
 import { createSelectColumn } from '../utils/createSelectColumn'
 import { operatorsFor, toFilterFieldType } from '../utils/filterBuilder'
 import type { FilterFieldType } from '../utils/filterBuilder'
-import { emptyGroup, emptyQueryState, parseSortEntry, usableExpand, usableProjection } from '../utils/queryState'
+import { activeSearch, emptyGroup, emptyQueryState, parseSortEntry, usableExpand, usableProjection } from '../utils/queryState'
 import type { QueryState } from '../utils/queryState'
 import useMongocampDocument from '../composables/useMongocampDocument'
 import { useMongocampQuery } from '../composables/useMongocampQuery'
@@ -633,6 +633,10 @@ const fileRefFields = computed(() => fileRefs.value.map(ref => ref.field))
 // what `expand` may name: document references and file references
 const expandableFields = computed(() => [...refFields.value, ...fileRefFields.value])
 const offeredExpandFields = computed(() => [...readableRefFields.value, ...fileRefFields.value])
+// Server 2.10: full-text search (`q`) for a collection declared with `search`. The server ignores `q` in exports, aggregations
+// and filter-based bulk writes (plan 38 phase 1), so those are off while a search is active.
+const searchable = computed(() => Boolean(declaration.value?.search))
+const searching = computed(() => activeSearch(query.value, searchable.value) !== undefined)
 
 // ---- reference picker (plan 32, server 2.6): a declared ref field is a searchable select of the target's documents ----
 // The form value stays the id (hex); the save writes it back as `{ $oid }` (typed original, or the hints below). Options
@@ -1382,16 +1386,18 @@ async function fetchDocuments() {
   clearMatching()
   filterRejected.value = false
   const filter = buildLuceneFilter(filterText.value)
-  // a total order (the sort, then `_id`), so pages loaded by cursor and by number agree
-  const sort = stableSort(sorting.value.length ? sortingToMongoSort(sorting.value) : undefined)
+  const q = activeSearch(query.value, searchable.value)
+  // a total order (the sort, then `_id`), so pages loaded by cursor and by number agree — except a search without a sort,
+  // which keeps the server's relevance order (best matches first) and pages by number (no cursor for `q`)
+  const sort = q && sorting.value.length === 0 ? undefined : stableSort(sorting.value.length ? sortingToMongoSort(sorting.value) : undefined)
   // only the fields asked for are loaded (the server always adds `_id`); never an empty list, which is a 500
   const projection = activeProjection.value.length > 0 ? activeProjection.value : undefined
   const insensitive = insensitiveFor(filter)
   const page = pagination.value.pageIndex
   const withDeleted = listsDeleted.value
   const expand = usableExpand(query.value.expand, expandableFields.value, projection ?? [])
-  const listKey = JSON.stringify([props.collectionName, filter, sort, projection, pagination.value.pageSize, insensitive, withDeleted, expand])
-  const after = cursorFor(cursorMemory, listKey, page)
+  const listKey = JSON.stringify([props.collectionName, filter, sort, projection, pagination.value.pageSize, insensitive, withDeleted, expand, q])
+  const after = q ? undefined : cursorFor(cursorMemory, listKey, page)
   try {
     // POST, so a long filter is no URL (a proxy in front of the server may limit the URL). Relaxed Extended JSON — the server's
     // default, asked for by name: ids `{ $oid }`, dates `{ $date }`, long > 2^53, decimals and date-looking text wrapped.
@@ -1400,6 +1406,7 @@ async function fetchDocuments() {
       extendedJson: 'relaxed',
       filterCaseInsensitive: insensitive,
       ...(withDeleted ? { withDeleted: true } : {}),
+      ...(q ? { q } : {}),
       rowsPerPage: pagination.value.pageSize,
       // `after` and `page` together are a 400
       ...(after !== undefined ? { after } : { page }),
@@ -1533,6 +1540,8 @@ const chartItems = computed(() => chartFields.value.map(key => ({ label: key, va
 const chartFilter = computed(() => buildLuceneFilter(filterText.value))
 // the aggregate page gets the filter in its own URL (`?filter=`): a filter too long for a URL leaves the link disabled
 const aggregateLinkTooLong = computed(() => isFilterTooLong(chartFilter.value))
+// what the server would compute without the search (it ignores `q` in aggregations and exports)
+const searchHint = computed(() => (searching.value ? t('nuxtUiMongocamp.collectionData.notWithSearch') : undefined))
 
 function openChart() {
   if (!chartFields.value.includes(chartField.value)) chartField.value = chartFields.value[0] ?? ''
@@ -1546,7 +1555,7 @@ const exportMenuItems = computed(() => [
   // text that starts like a formula (=, +, -, @) is shown by a spreadsheet instead of run
   { label: t('nuxtUiMongocamp.collectionData.exportCsvSafe'), icon: 'i-lucide-shield-check', onSelect: () => exportPage('csv', { escapeFormulas: true }) },
   // the server's export file would contain the hidden fields
-  ...(hidesSensitiveFields.value ? [] : [{ label: t('nuxtUiMongocamp.exportAll.menuItem'), icon: 'i-lucide-download-cloud', onSelect: () => (exportAllOpen.value = true) }]),
+  ...(hidesSensitiveFields.value ? [] : [{ label: t('nuxtUiMongocamp.exportAll.menuItem'), icon: 'i-lucide-download-cloud', disabled: searching.value, ...(searching.value ? { description: searchHint.value } : {}), onSelect: () => (exportAllOpen.value = true) }]),
 ])
 
 // Values a text field really has, for the filter builder's suggestions. Only offered when the whole
@@ -1736,7 +1745,8 @@ defineExpose({ refresh: init })
           v-if="aggregatePath && !isBucketCollection(collectionName)"
           icon="i-lucide-sigma"
           v-bind="ui.iconButton"
-          :disabled="aggregateLinkTooLong"
+          :disabled="aggregateLinkTooLong || searching"
+          :title="searchHint"
           :to="{ path: `${aggregatePath}/${collectionName}/aggregate`, query: chartFilter ? { filter: chartFilter, ...(query.matchCase ? { matchCase: 'true' } : {}) } : {} }"
           :aria-label="t('nuxtUiMongocamp.collectionData.aggregateTooltip')"
           data-test="aggregate-link"
@@ -1745,7 +1755,8 @@ defineExpose({ refresh: init })
           v-if="!isBucketCollection(collectionName)"
           icon="i-lucide-chart-column"
           v-bind="ui.iconButton"
-          :disabled="chartFields.length === 0 || documents.length === 0"
+          :disabled="chartFields.length === 0 || documents.length === 0 || searching"
+          :title="searchHint"
           :aria-label="t('nuxtUiMongocamp.collectionData.chartTooltip')"
           @click="openChart"
         />
@@ -1788,6 +1799,7 @@ defineExpose({ refresh: init })
       :collection="collectionName"
       :load-distinct="loadDistinctSuggestions"
       :refs="offeredExpandFields"
+      :search="searchable"
       @apply="onQueryApply"
     />
 
@@ -1818,7 +1830,7 @@ defineExpose({ refresh: init })
       :selected="bulkIds"
       :selected-count="bulkCount"
       :page-count="selectablePageCount"
-      :total="total"
+      :total="searching ? undefined : total"
       :all-matching="matching !== null"
       :counting="counting"
       :note="bulkNote"

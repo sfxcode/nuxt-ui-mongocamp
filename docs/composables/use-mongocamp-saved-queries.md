@@ -22,6 +22,7 @@ interface SavedQuery {
   sort?: string[]             // e.g. ['-createdAt']
   projection?: string[]
   matchCase?: true            // the filter's wildcards match case exactly; absent = ignore case
+  q?: string                  // server 2.10: the words of a full-text search (trimmed, ≤ 500 characters)
 }
 ```
 

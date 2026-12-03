@@ -366,7 +366,8 @@
       "showReferences": "Verweise zeigen",
       "fileRefHelp": "Die ID einer Datei im Bucket {bucket}",
       "fileRefOpen": "Datei {name} anzeigen",
-      "fileRefOpenFailed": "Die Datei konnte nicht geöffnet werden"
+      "fileRefOpenFailed": "Die Datei konnte nicht geöffnet werden",
+      "notWithSearch": "Nicht mit einer Volltextsuche: Der Server würde sie hier nicht beachten."
     },
     "bucketFiles": {
       "filterPlaceholder": "Nach Dateiname filtern...",
@@ -945,7 +946,12 @@
       "matchCase": "Groß-/Kleinschreibung beachten",
       "matchCaseHint": "Aus: Suche und Platzhalter im Filter ignorieren Groß- und Kleinschreibung. An: sie müssen genau passen, was bei großen Collections schneller ist.",
       "referencesButton": "Verweise",
-      "referencesHint": "Die verwiesenen Dokumente statt ihrer IDs zeigen (höchstens 5)"
+      "referencesHint": "Die verwiesenen Dokumente statt ihrer IDs zeigen (höchstens 5)",
+      "wordSearch": "Suche",
+      "searchPlaceholder": "Wörter suchen…",
+      "searchLabel": "Volltextsuche",
+      "searchHint": "Durchsucht die deklarierten Textfelder; beste Treffer zuerst, solange nicht sortiert wird. Mit Enter bestätigen.",
+      "searchClear": "Suche löschen"
     },
     "indexes": {
       "columnUsage": "Nutzung",
