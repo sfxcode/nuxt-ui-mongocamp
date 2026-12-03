@@ -24,7 +24,9 @@
       "user": "Benutzer",
       "password": "Passwort",
       "submit": "Anmelden",
-      "error": "Falscher Benutzername oder falsches Passwort!"
+      "error": "Falscher Benutzername oder falsches Passwort!",
+      "rateLimited": "Zu viele fehlgeschlagene Anmeldungen. Warten Sie einen Moment und versuchen Sie es erneut.",
+      "rateLimitedFor": "Zu viele fehlgeschlagene Anmeldungen. Versuchen Sie es in {seconds} s erneut."
     },
     "users": {
       "heading": "Benutzer",
@@ -499,6 +501,8 @@
       "gridfsUploadMaxBytes": "Größter Upload",
       "pagingMaxRows": "Höchstens Zeilen pro Seite",
       "exportMaxDocuments": "Höchstens Dokumente pro Export",
+      "rateLimitLogin": "Fehlgeschlagene Anmeldungen (pro Benutzer und Adresse)",
+      "rateLimitRequests": "Anfragen (pro API-Key, Token, Benutzer oder Adresse)",
       "limitOff": "keine Grenze",
       "grantDeniedStatus": "Status bei fehlender Berechtigung",
       "deniedStages": "Abgelehnte Aggregations-Operatoren",

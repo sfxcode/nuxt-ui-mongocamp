@@ -149,6 +149,29 @@ describe('MongocampLogin', () => {
     expect(component.text()).not.toContain('invalid_grant')
   })
 
+  it('server 2.11: after too many failed logins (429) says so, with the wait when the server sent Retry-After', async () => {
+    const limited = (headers: Record<string, string>) => Object.assign(new Error('Response returned an error code'), {
+      name: 'ResponseError',
+      response: new Response(JSON.stringify({ code: 4291, msg: 'too many failed logins, try again later' }), { status: 429, headers }),
+    })
+    mockLogin.mockRejectedValueOnce(limited({ 'retry-after': '7' })).mockRejectedValueOnce(limited({}))
+    const component = await mountSuspended(withUApp(MongocampLogin), { route: '/' })
+    const form = component.find('form')
+
+    await findInputByLabel(form, 'Email').setValue('user@example.com')
+    await wait()
+    await findInputByLabel(form, 'Password').setValue('secret')
+    await wait(200)
+    await form.trigger('submit')
+    await flushPromises()
+    expect(component.text()).toContain('Too many failed logins. Try again in 7 s.')
+    expect(component.text()).not.toContain('Wrong Login or Password')
+
+    await form.trigger('submit')
+    await flushPromises()
+    expect(component.text()).toContain('Too many failed logins. Wait a moment and try again.')
+  })
+
   it('persists the entered userId in the mongocamp_login cookie on success', async () => {
     mockLogin.mockResolvedValueOnce(undefined)
     const component = await mountSuspended(withUApp(MongocampLogin), { route: '/' })

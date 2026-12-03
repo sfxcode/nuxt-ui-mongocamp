@@ -17,12 +17,13 @@ export default () => {
     return adminApi.listUsers({ filter })
   }
 
+  // an empty api key means "no key": it is left out (server 2.9 stores `""` as no key too)
   async function addUser(userId: string, password: string, apiKey: string = '', roles: string[] = []): Promise<UserProfile> {
     return adminApi.addUser({
       userInformation: {
         userId,
         password,
-        apiKey,
+        ...(apiKey ? { apiKey } : {}),
         roles,
       },
     })

@@ -24,7 +24,9 @@
       "user": "User",
       "password": "Password",
       "submit": "Login",
-      "error": "Wrong Login or Password !"
+      "error": "Wrong Login or Password !",
+      "rateLimited": "Too many failed logins. Wait a moment and try again.",
+      "rateLimitedFor": "Too many failed logins. Try again in {seconds} s."
     },
     "users": {
       "heading": "Users",
@@ -499,6 +501,8 @@
       "gridfsUploadMaxBytes": "Largest upload",
       "pagingMaxRows": "Most rows per page",
       "exportMaxDocuments": "Most documents per export",
+      "rateLimitLogin": "Failed logins (per user and address)",
+      "rateLimitRequests": "Requests (per API key, token, user or address)",
       "limitOff": "no limit",
       "grantDeniedStatus": "Status for a missing grant",
       "deniedStages": "Refused aggregation operators",

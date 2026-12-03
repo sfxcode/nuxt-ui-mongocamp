@@ -10,5 +10,8 @@ describe('normalizeLimits', () => {
     expect(normalizeLimits({ pagingMaxRows: 50.7, exportMaxDocuments: '10', gridfsUploadMaxBytes: -1, bodyMaxBytes: Number.NaN })).toEqual({ pagingMaxRows: 50 })
     expect(normalizeLimits(undefined)).toEqual({})
     expect(normalizeLimits('x')).toEqual({})
+    // server 2.11: the rate limits are text (count per duration), '' is off
+    expect(normalizeLimits({ rateLimitLogin: ' 10/15m ', rateLimitRequests: '' })).toEqual({ rateLimitLogin: '10/15m' })
+    expect(normalizeLimits({ rateLimitLogin: 10, rateLimitRequests: '600/1m' })).toEqual({ rateLimitRequests: '600/1m' })
   })
 })

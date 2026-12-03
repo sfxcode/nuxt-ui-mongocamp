@@ -24,7 +24,7 @@ const capabilities = {
   serverVersion: '1.9.0',
   mongoDbMajor: 9,
   features: ['permissions', 'export'],
-  limits: { importMaxBytes: 1073741824, bodyMaxBytes: 67108864, pagingMaxRows: 50, exportMaxDocuments: 0, gridfsUploadMaxBytes: 0, grantDeniedStatus: 401 },
+  limits: { importMaxBytes: 1073741824, bodyMaxBytes: 67108864, pagingMaxRows: 50, exportMaxDocuments: 0, gridfsUploadMaxBytes: 0, grantDeniedStatus: 401, rateLimitLogin: '10/15m', rateLimitRequests: '' },
   aggregationStagesDenied: ['$out', '$function'],
 }
 
@@ -63,6 +63,10 @@ describe('MongocampServerInfo', () => {
     expect(c.find('[data-testid="limit-pagingMaxRows"]').text()).toBe('50')
     expect(c.find('[data-testid="limit-exportMaxDocuments"]').text()).toBe('no limit')
     expect(c.find('[data-testid="limit-gridfsUploadMaxBytes"]').text()).toBe('no limit')
+    // server 2.11: rate limits as configured, '' is off
+    expect(c.find('[data-testid="limit-rateLimitLogin"]').text()).toBe('10/15m')
+    expect(c.find('[data-testid="limit-rateLimitRequests"]').text()).toBe('no limit')
+    expect(c.text()).toContain('Failed logins (per user and address)')
     expect(c.find('[data-testid="denied-stages"]').text()).toContain('$function')
   })
 

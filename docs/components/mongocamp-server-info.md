@@ -26,7 +26,7 @@ Exposes `refresh()`.
 
 - **Server** — MongoCamp name/version, the server core (server 2.8, when the server names it), MongoDB version and major version, uptime of the database server, replica set (name, state, healthy members) when there is one.
 - **Database load** — connections in use / available (with a bar) / opened since start, and the operation counters (insert, query, update, delete, getmore, command; totals since the database server started). A database user without the `clusterMonitor` role makes the server answer `partial: true` without those numbers — the card says so instead of showing zeros.
-- **Capabilities** — feature names, the limits (largest import; server 2.6: largest request, largest upload, most rows per page, most documents per export — *no limit* when off), the status a missing grant is answered with, and the aggregation operators the server refuses.
+- **Capabilities** — feature names, the limits (largest import; server 2.6: largest request, largest upload, most rows per page, most documents per export; server 2.11: failed logins and requests per caller as configured, e.g. `10/15m` — *no limit* when off), the status a missing grant is answered with, and the aggregation operators the server refuses.
 
 The three parts load independently: one that fails is named and leaves the others on screen.
 

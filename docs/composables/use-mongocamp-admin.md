@@ -5,7 +5,7 @@ Wraps `adminApi` and `collectionApi` (from `useMongocampApi()`) for user and rol
 ```ts
 const {
   listUsers,          // (filter?: string) => Promise<UserProfile[]>
-  addUser,            // (userId, password, apiKey?, roles?) => Promise<UserProfile>
+  addUser,            // (userId, password, apiKey?, roles?) => Promise<UserProfile> — an empty apiKey is left out (no key)
   deleteUser,         // (userId) => Promise<JsonValueBoolean>  — a user that is already gone (404) counts as deleted
   updateUserRoles,    // (userId, roles) => Promise<UserProfile>
   updateUserPassword, // (userId, password) => Promise<void>

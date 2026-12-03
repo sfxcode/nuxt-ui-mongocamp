@@ -11,7 +11,7 @@ if (limits.value.gridfsUploadMaxBytes !== undefined && file.size > limits.value.
 
 | Return | Description |
 |---|---|
-| `limits` | `ComputedRef<ServerLimits>` — only the limits that are **on** (`0` on the wire is "off" and left out): `bodyMaxBytes`, `pagingMaxRows`, `exportMaxDocuments`, `gridfsUploadMaxBytes`, `importMaxBytes`. Empty until loaded and after a failure — treat "unknown" like "no limit", the server still refuses what is too large |
+| `limits` | `ComputedRef<ServerLimits>` — only the limits that are **on** (`0` on the wire is "off" and left out): `bodyMaxBytes`, `pagingMaxRows`, `exportMaxDocuments`, `gridfsUploadMaxBytes`, `importMaxBytes`, and since server 2.11 the rate limits as configured text (`rateLimitLogin` `10/15m`, `rateLimitRequests`). Empty until loaded and after a failure — treat "unknown" like "no limit", the server still refuses what is too large |
 | `status` | `'idle' \| 'loading' \| 'ready' \| 'failed'` |
 | `load(force?)` | Asks once per signed-in user; callers asking together share one request. Never throws; 15 s timeout |
 

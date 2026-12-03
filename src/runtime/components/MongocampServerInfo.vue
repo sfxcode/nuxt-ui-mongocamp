@@ -42,6 +42,9 @@ const extraLimits = computed(() => {
     { key: 'gridfsUploadMaxBytes', text: text(limits.gridfsUploadMaxBytes, true) },
     { key: 'pagingMaxRows', text: text(limits.pagingMaxRows, false) },
     { key: 'exportMaxDocuments', text: text(limits.exportMaxDocuments, false) },
+    // server 2.11: count per duration as configured (`10/15m`)
+    { key: 'rateLimitLogin', text: limits.rateLimitLogin ?? t('nuxtUiMongocamp.serverInfo.limitOff') },
+    { key: 'rateLimitRequests', text: limits.rateLimitRequests ?? t('nuxtUiMongocamp.serverInfo.limitOff') },
   ]
 })
 

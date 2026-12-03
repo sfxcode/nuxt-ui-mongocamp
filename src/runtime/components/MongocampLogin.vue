@@ -2,6 +2,7 @@
 import { consola } from 'consola'
 import { ref, reactive } from 'vue'
 import { useI18n, useMongocampAuth } from '#imports'
+import { readServerError } from '../utils/serverError'
 import { navigateTo, useCookie, useNuxtApp } from '#app'
 
 const props = defineProps<{
@@ -64,6 +65,14 @@ async function actionLogin() {
   }
   catch (e) {
     consola.log(e)
+    // server 2.11 RATE_LIMIT_LOGIN: after too many failed logins even the right password is refused (429) for a while
+    if ((e as { response?: { status?: number } } | null)?.response?.status === 429) {
+      const { retryAfter } = await readServerError(e)
+      errorMessage.value = retryAfter
+        ? t('nuxtUiMongocamp.login.rateLimitedFor', { seconds: retryAfter })
+        : t('nuxtUiMongocamp.login.rateLimited')
+      return
+    }
     errorMessage.value = t('nuxtUiMongocamp.login.error')
   }
 }

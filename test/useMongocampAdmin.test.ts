@@ -66,15 +66,15 @@ describe('addUser', () => {
     })
   })
 
-  it('defaults apiKey and roles', async () => {
-    mockAdminApi.addUser.mockResolvedValueOnce({ user: 'alice' })
+  it('leaves an empty api key out (no key) and defaults the roles', async () => {
+    mockAdminApi.addUser.mockResolvedValue({ user: 'alice' })
 
     const { addUser } = useMongocampAdmin()
     await addUser('alice', 'secret')
+    await addUser('alice', 'secret', '', ['reader'])
 
-    expect(mockAdminApi.addUser).toHaveBeenCalledWith({
-      userInformation: { userId: 'alice', password: 'secret', apiKey: '', roles: [] },
-    })
+    expect(mockAdminApi.addUser).toHaveBeenNthCalledWith(1, { userInformation: { userId: 'alice', password: 'secret', roles: [] } })
+    expect(mockAdminApi.addUser).toHaveBeenNthCalledWith(2, { userInformation: { userId: 'alice', password: 'secret', roles: ['reader'] } })
   })
 })
 
