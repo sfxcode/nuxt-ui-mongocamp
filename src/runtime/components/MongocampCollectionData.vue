@@ -950,6 +950,12 @@ async function restoreRow(row: Row) {
     restoringIds.value = next
   }
 }
+// server 2.11: a version restored from the history drawer changed the document (or brought a deleted one back)
+async function onVersionRestored() {
+  await fetchDocuments()
+  emit('changed')
+}
+
 // ---- drafts workflow (server 2.11): publish / unpublish / discard the working copy of a row ----
 const drafts = useMongocampDrafts()
 const draftBusyIds = ref<Set<string>>(new Set())
@@ -2246,6 +2252,8 @@ defineExpose({ refresh: init })
       v-model:open="historyOpen"
       :collection="collectionName"
       :document-id="historyDocId"
+      :can-restore="writable"
+      @restored="onVersionRestored"
     />
 
     <MongocampVersionConflict

@@ -72,7 +72,14 @@ describe('changedPaths', () => {
 describe('drafts operations (server 2.11)', () => {
   it('knows publish, unpublish and discardDraft', () => {
     for (const operation of ['publish', 'unpublish', 'discardDraft']) {
-      expect(toHistoryRow({ _id: { $oid: '1'.repeat(24) }, operation, user: 'ann', at: { $date: '2026-12-03T20:48:53.272Z' }, documentId: { $oid: 'd'.repeat(24) } }).operation).toBe(operation)
+      expect(toHistoryRow({ _id: { $oid: '1'.repeat(24) }, operation, user: 'ann', at: { $date: '2026-12-03T20:48:53.272Z' }, documentId: { $oid: 'd'.repeat(24) } })?.operation).toBe(operation)
     }
+  })
+})
+
+describe('restoredFrom (server 2.11)', () => {
+  it('reads the record a restore came from', () => {
+    expect(toHistoryRow({ _id: { $oid: '1'.repeat(24) }, operation: 'restore', at: { $date: '2026-12-03T20:49:35.799Z' }, restoredFrom: { $oid: '2'.repeat(24) }, documentId: { $oid: 'd'.repeat(24) } })?.restoredFrom).toBe('2'.repeat(24))
+    expect(toHistoryRow({ _id: { $oid: '1'.repeat(24) }, operation: 'restore', at: { $date: '2026-12-03T20:49:35.799Z' } })).not.toHaveProperty('restoredFrom')
   })
 })

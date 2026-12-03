@@ -1401,7 +1401,17 @@
         "unpublish": "Unpublished",
         "discardDraft": "Changes discarded",
         "other": "Other"
-      }
+      },
+      "restoredFrom": "from the record of {record}",
+      "restoreAfter": "Restore this version",
+      "restoreBefore": "Restore the state before",
+      "restoreTitle": "Restore a version",
+      "restoreAfterDescription": "The document is put back to its state after this write. The restore is a new write: validation, behaviours and access rules apply, a versioned document gets a new version, and the history records it.",
+      "restoreBeforeDescription": "The document is put back to its state before this write. The restore is a new write: validation, behaviours and access rules apply, a versioned document gets a new version, and the history records it.",
+      "restoreConfirm": "Restore",
+      "restoredTitle": "Version restored",
+      "restoreDraftNote": "This collection has drafts: for a published document the restored state becomes its working copy and readers see it once it is published.",
+      "restoredDraftHint": "It waits in the working copy until it is published."
     },
     "collectionView": {
       "noViews": "This collection declares no views.",

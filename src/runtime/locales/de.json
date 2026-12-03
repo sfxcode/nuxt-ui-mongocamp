@@ -1401,7 +1401,17 @@
         "unpublish": "Zurückgezogen",
         "discardDraft": "Änderungen verworfen",
         "other": "Sonstiges"
-      }
+      },
+      "restoredFrom": "aus dem Eintrag vom {record}",
+      "restoreAfter": "Diese Fassung wiederherstellen",
+      "restoreBefore": "Stand davor wiederherstellen",
+      "restoreTitle": "Fassung wiederherstellen",
+      "restoreAfterDescription": "Das Dokument wird auf seinen Stand nach diesem Schreiben zurückgesetzt. Das Wiederherstellen ist ein neues Schreiben: Validierung, Verhalten und Zugriffsregeln gelten, ein versioniertes Dokument bekommt eine neue Version, und die Historie zeichnet es auf.",
+      "restoreBeforeDescription": "Das Dokument wird auf seinen Stand vor diesem Schreiben zurückgesetzt. Das Wiederherstellen ist ein neues Schreiben: Validierung, Verhalten und Zugriffsregeln gelten, ein versioniertes Dokument bekommt eine neue Version, und die Historie zeichnet es auf.",
+      "restoreConfirm": "Wiederherstellen",
+      "restoredTitle": "Fassung wiederhergestellt",
+      "restoreDraftNote": "Diese Collection hat Entwürfe: Bei einem veröffentlichten Dokument wird der wiederhergestellte Stand zur Arbeitskopie, und Lesende sehen ihn nach der Veröffentlichung.",
+      "restoredDraftHint": "Er wartet in der Arbeitskopie, bis er veröffentlicht wird."
     },
     "collectionView": {
       "noViews": "Diese Collection deklariert keine Ansichten.",

@@ -13,6 +13,10 @@ const recent = await collectionHistory('orders', { since: '2026-11-01T00:00:00.0
 |---|---|
 | `documentHistory(collection, documentId, { page, rowsPerPage, signal })` | `GET …/documents/{id}/history` — read grant (a deleted document: administrators only) |
 | `collectionHistory(collection, { since, operation, page, rowsPerPage, signal })` | `GET /mongodb/collections/{name}/history` — administrate grant; a 403 rejects |
+| `restoreVersion(collection, documentId, auditId, state = 'after')` | Server 2.11 `POST …/documents/{id}/history/{auditId}/restore` — puts the content back to the state after (or `before`) the record: a replace through validation, behaviours and access rules (a versioned document gets a new version; on a drafts collection a published document's working copy), or an insert when the document was deleted. The draft state itself is not restored. Write grant; rejects on failure (404 unknown record, 403 a rule) |
+
+Server 2.11 also adds `restoredFrom` to a `restore` record (`HistoryRow.restoredFrom`, the source record's id) and the
+operations `publish`, `unpublish`, `discardDraft`.
 
 Both resolve with `{ rows: HistoryRow[], total, audited }`: `total` from `x-pagination-count-rows`, `audited: false` (and
 no rows) for the server's 404 — a collection without audit, or a deleted document the user may not see. An unknown

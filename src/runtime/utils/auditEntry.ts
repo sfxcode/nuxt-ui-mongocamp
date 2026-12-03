@@ -23,6 +23,8 @@ export interface HistoryRow {
   after?: Record<string, unknown>
   /** A many-write beyond the per-document records: what the server wrote about it. */
   summary?: Record<string, unknown>
+  /** Server 2.11: a `restore` that put the document back to the state of this record (its id). */
+  restoredFrom?: string
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -53,6 +55,7 @@ export function toHistoryRow(entry: unknown, index = 0): HistoryRow | null {
     ...(isRecord(entry.before) ? { before: entry.before } : {}),
     ...(isRecord(entry.after) ? { after: entry.after } : {}),
     ...(isRecord(entry.summary) ? { summary: entry.summary } : {}),
+    ...(idOf(entry.restoredFrom) !== undefined ? { restoredFrom: idOf(entry.restoredFrom) } : {}),
   }
 }
 

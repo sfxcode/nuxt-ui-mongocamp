@@ -74,5 +74,18 @@ export function useMongocampHistory() {
     }
   }
 
-  return { documentHistory, collectionHistory }
+  /**
+   * Server 2.11: puts a document back to its state after (`state: 'after'`, default) or before an audit record — a replace
+   * through validation, behaviours and access rules (a versioned document gets a new version), or an insert when the document
+   * was deleted. Audited as `restore` with `restoredFrom`. Write grant; rejects like any write (400 without audit or invalid,
+   * 403/4033 a rule, 404 an unknown record).
+   */
+  async function restoreVersion(collection: string, documentId: string, auditId: string, state: 'after' | 'before' = 'after'): Promise<void> {
+    await documentApi.restoreDocumentVersion(
+      { collectionName: collection, documentId, auditId, ...(state === 'before' ? { state: 'before' } : {}) },
+      { signal: withTimeout() },
+    )
+  }
+
+  return { documentHistory, collectionHistory, restoreVersion }
 }

@@ -12,6 +12,11 @@ and what: a drawer (`USlideover`) with the newest records first.
 | `collection` | — | Required. The collection. |
 | `documentId` | — | Required. The document's id (hex of an ObjectId, or the plain id). |
 | `pageSize` | `20` | Records per request; **Load older** asks for the next page. |
+| `canRestore` | `false` | Server 2.11: an opened record offers **Restore this version** (the state after it) and **Restore the state before** — confirmed, then `restoreVersion`; the list reloads and `restored` (document id) is emitted. A refusal (a rule, validation) stays in the dialog. On a drafts collection the confirmation and the toast say the restored state waits in the working copy. |
+
+A `restore` record names the record it came from (**from the record of …**, server 2.11 `restoredFrom`); clicking it opens
+that record. [`MongocampCollectionData`](/components/mongocamp-collection-data) sets `canRestore` for writers and reloads on
+`restored`.
 | `v-model:open` | `false` | Open state. Nothing is asked before it opens; closing it or another document aborts a running request. |
 
 Each record shows the operation (*Inserted*, *Updated*, *Replaced*, *Deleted*, *Moved to deleted*, *Restored*), the user,
