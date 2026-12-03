@@ -438,7 +438,11 @@
       "metadataHelp": "A JSON object; leave empty for no metadata",
       "distribution": "Distribution of the stored files",
       "distributionField": "Field",
-      "distributionNone": "No field of the stored files can be charted."
+      "distributionNone": "No field of the stored files can be charted.",
+      "declared": "Declared bucket",
+      "declaredHint": "Declared on the server: it may limit file size and types and add rules; a refused upload says why.",
+      "referencedBy": "Referenced by:",
+      "deleteReferencedWarning": "Documents may refer to this file ({fields}); after the delete their reference points at nothing."
     },
     "jobs": {
       "heading": "Jobs",

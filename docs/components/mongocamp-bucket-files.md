@@ -25,6 +25,16 @@ Typically reached via [`MongocampCollections`](/components/mongocamp-collections
 |---|---|---|
 | `bucketName` | `string` | The GridFS bucket to browse (no `.files`/`.chunks` suffix — the bare bucket name) |
 | `hideRefresh` | `boolean` | Hide the component's own reload button, e.g. when the page calls the exposed `refresh()` from its own header. Default `false`. |
+| `collectionsPath` | `string` | Where a referencing collection's data page lives (the **Referenced by** links); falls back to the module option `paths.collections`. |
+
+## Declared buckets (server 2.11)
+
+A bucket declared on the server (`defineMongocampBucket`) gets a **Declared bucket** badge, and the file references of
+declared collections that point here are listed as **Referenced by** links (`collection.field` → that collection's data
+page). The delete dialog then warns that documents may refer to the file. The server does not tell the allowed types or
+image variants, so the file picker is not narrowed; an upload of a refused type (checked by content, 415) is listed with
+"The bucket only accepts these types of file: …". The information comes from `useMongocampFiles().getBucketInfo`
+(`utils/bucketInfo.ts` `bucketDeclarationOf`); a failure just leaves the line out.
 
 ## In a page with its own header
 

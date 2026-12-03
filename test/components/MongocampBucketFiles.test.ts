@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { enableAutoUnmount } from '@vue/test-utils'
+import { DOMWrapper, enableAutoUnmount } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { UApp, USelect } from '#components'
 import { clearNuxtState } from '#app'
@@ -15,13 +15,14 @@ const mockListFilesRaw = vi.fn()
 const mockGetFieldDetails = vi.fn()
 const mockAggregateRaw = vi.fn()
 const mockUserPermissions = vi.fn()
+const mockGetBucket = vi.fn()
 const session: { isAdmin: boolean } = { isAdmin: true }
 
 mockNuxtImport('useMongocampStorage', () => () => ({ value: { profile: { user: 'carol@example.com', isAdmin: session.isAdmin, roles: [] } } }))
 mockNuxtImport('useMongocampApi', () => () => ({
   // server 2.6: the list is searched with Lucene (`POST …/files/search`); the mock answers like the GET did
   fileApi: { listFilesRaw: mockListFilesRaw, searchFilesRaw: mockListFilesRaw },
-  bucketApi: {},
+  bucketApi: { getBucket: mockGetBucket },
   collectionApi: { getFieldDetails: mockGetFieldDetails, aggregateRaw: mockAggregateRaw },
   authApi: { userPermissions: mockUserPermissions },
 }))
@@ -168,5 +169,38 @@ describe('bucket distribution', () => {
     const component = await mountFiles()
     expect(component.find('[data-mongocamp-part="error"]').exists()).toBe(true)
     expect(component.text()).not.toContain('No files found')
+  })
+
+  // server 2.11: a declared bucket and the file references pointing at it (phase 1 answer)
+  describe('declared bucket (server 2.11)', () => {
+    const FILE = { id: 'f'.repeat(24), filename: 'dot.png', length: 70, chunkSize: 261120, uploadDate: new Date('2026-12-03T20:00:00Z'), metadata: {} }
+    const page = (rows: unknown[], total: number) => ({ raw: { headers: { get: () => String(total) } }, value: () => Promise.resolve(rows) })
+    it('shows the declared badge and links each referencing collection', async () => {
+      mockListFilesRaw.mockResolvedValue(page([FILE], 1))
+      mockGetBucket.mockResolvedValue({ name: 'photos', files: 1, size: 70, avgObjectSize: 70, declared: true, referencedBy: [{ collection: 'profiles', database: 'db', field: 'avatarId', many: false }] })
+      const component = await mountFiles()
+      expect(mockGetBucket).toHaveBeenCalledWith({ bucketName: 'photos' })
+      expect(component.find('[data-test="bucket-declared"]').text()).toBe('Declared bucket')
+      const link = component.find('[data-test="bucket-referenced-by"]')
+      expect(link.text()).toBe('profiles.avatarId')
+      expect(link.attributes('href')).toBe('/secured/admin/collections/profiles/data')
+    })
+
+    it('warns in the delete dialog that documents may refer to the file', async () => {
+      mockListFilesRaw.mockResolvedValue(page([FILE], 1))
+      mockGetBucket.mockResolvedValue({ name: 'photos', declared: true, referencedBy: [{ collection: 'profiles', field: 'avatarId', many: false }] })
+      const component = await mountFiles()
+      await component.find('[aria-label="Delete file"]').trigger('click')
+      await wait()
+      expect(new DOMWrapper(document.body).find('[data-test="delete-referenced-warning"]').text()).toContain('profiles.avatarId')
+    })
+
+    it('shows nothing for an undeclared bucket or when the information fails', async () => {
+      mockListFilesRaw.mockResolvedValue(page([FILE], 1))
+      mockGetBucket.mockResolvedValue({ name: 'photos', declared: false, referencedBy: [] })
+      expect((await mountFiles()).find('[data-test="bucket-declaration"]').exists()).toBe(false)
+      mockGetBucket.mockRejectedValue(new Error('boom'))
+      expect((await mountFiles()).find('[data-test="bucket-declaration"]').exists()).toBe(false)
+    })
   })
 })

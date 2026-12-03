@@ -13,11 +13,16 @@ import MongocampCollectionCharts from './MongocampCollectionCharts.vue'
 import { useMongocampQuery } from '../composables/useMongocampQuery'
 import { parseMetadataJson } from '../utils/filePreview'
 import { useMongocampUi } from '../composables/useMongocampUi'
+import { useMongocampPaths } from '../composables/useMongocampPaths'
+import { bucketDeclarationOf } from '../utils/bucketInfo'
+import type { BucketDeclarationInfo } from '../utils/bucketInfo'
 
 const props = defineProps<{
   bucketName: string
   // hide the component's own reload button, e.g. when the page calls the exposed `refresh()` from its own header
   hideRefresh?: boolean
+  // where a referencing collection's data page lives (falls back to the module option `paths.collections`)
+  collectionsPath?: string
 }>()
 
 const emit = defineEmits<{
@@ -37,7 +42,27 @@ const {
   uploadFiles,
   uploading,
   fileActionInFlight,
+  getBucketInfo,
 } = useMongocampFiles()
+const paths = useMongocampPaths()
+
+// Server 2.11: a declared bucket (`defineMongocampBucket`) and the file references of declared collections that point here.
+// Its allowed types and variants are not answered (plan 38 phase 1) — a refused upload says why (415). Failure = no line.
+const bucketDeclaration = ref<BucketDeclarationInfo | null>(null)
+async function loadBucketDeclaration(bucket: string) {
+  try {
+    const info = bucketDeclarationOf(await getBucketInfo(bucket))
+    if (bucket === props.bucketName) bucketDeclaration.value = info
+  }
+  catch {
+    if (bucket === props.bucketName) bucketDeclaration.value = null
+  }
+}
+const referencingLinks = computed(() => (bucketDeclaration.value?.referencedBy ?? []).map(ref => ({
+  key: `${ref.collection}:${ref.field}`,
+  label: `${ref.collection}.${ref.field}`,
+  to: `${props.collectionsPath ?? paths.collections}/${encodeURIComponent(ref.collection)}/data`,
+})))
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
 
@@ -406,6 +431,8 @@ async function init() {
   pagination.value.pageIndex = 1
   filterText.value = ''
   files.value = []
+  bucketDeclaration.value = null
+  void loadBucketDeclaration(props.bucketName)
   await fetchFiles()
   isInitializing.value = false
 }
@@ -490,6 +517,32 @@ defineExpose({ refresh: init })
     >
       {{ t('nuxtUiMongocamp.bucket.serverRowCap', { count: serverRowCap }) }}
     </p>
+    <div
+      v-if="bucketDeclaration && (bucketDeclaration.declared || referencingLinks.length > 0)"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+      data-test="bucket-declaration"
+    >
+      <UBadge
+        v-if="bucketDeclaration.declared"
+        :label="t('nuxtUiMongocamp.bucketFiles.declared')"
+        :title="t('nuxtUiMongocamp.bucketFiles.declaredHint')"
+        v-bind="{ ...ui.badge, color: 'primary' }"
+        size="sm"
+        data-test="bucket-declared"
+      />
+      <template v-if="referencingLinks.length > 0">
+        <span class="text-muted">{{ t('nuxtUiMongocamp.bucketFiles.referencedBy') }}</span>
+        <ULink
+          v-for="link in referencingLinks"
+          :key="link.key"
+          :to="link.to"
+          class="font-mono text-primary"
+          data-test="bucket-referenced-by"
+        >
+          {{ link.label }}
+        </ULink>
+      </template>
+    </div>
     <UAlert
       v-if="uploadProgress"
       color="neutral"
@@ -643,6 +696,13 @@ defineExpose({ refresh: init })
     >
       <template #body>
         <p>{{ t('nuxtUiMongocamp.bucketFiles.confirmDeleteFile') }}</p>
+        <p
+          v-if="referencingLinks.length > 0"
+          class="mt-2 text-sm text-warning"
+          data-test="delete-referenced-warning"
+        >
+          {{ t('nuxtUiMongocamp.bucketFiles.deleteReferencedWarning', { fields: referencingLinks.map(link => link.label).join(', ') }) }}
+        </p>
       </template>
       <template #footer>
         <UButton

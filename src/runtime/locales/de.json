@@ -438,7 +438,11 @@
       "metadataHelp": "Ein JSON-Objekt; leer lassen für keine Metadaten",
       "distribution": "Verteilung der gespeicherten Dateien",
       "distributionField": "Feld",
-      "distributionNone": "Kein Feld der gespeicherten Dateien lässt sich darstellen."
+      "distributionNone": "Kein Feld der gespeicherten Dateien lässt sich darstellen.",
+      "declared": "Deklarierter Bucket",
+      "declaredHint": "Auf dem Server deklariert: Er kann Dateigröße und -typen begrenzen und Regeln haben; ein abgelehnter Upload nennt den Grund.",
+      "referencedBy": "Verwiesen von:",
+      "deleteReferencedWarning": "Dokumente können auf diese Datei verweisen ({fields}); nach dem Löschen zeigt ihr Verweis ins Leere."
     },
     "jobs": {
       "heading": "Jobs",
