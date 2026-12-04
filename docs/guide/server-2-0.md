@@ -1,6 +1,6 @@
 # Server 2.0
 
-The module needs **MongoCamp server 2.8** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^2.8.0) and `@sfxcode/nuxt-ui-formkit` ^1.8.0. It runs
+The module needs **MongoCamp server 2.11** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^2.11.0) and `@sfxcode/nuxt-ui-formkit` ^1.8.0. It runs
 **embedded** in your Nuxt app (`mongocamp.server.enabled`) or as the **standalone** image of the same package. The Scala
 `mongocamp-server` and the 1.x line are no longer supported, and there is no compatibility code for them.
 
@@ -101,6 +101,24 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
   auto-imports its own typed bucket composable `useMongocampBucket(name)` (`list`, `info`, `upload`, `update`, `remove`, `link` of one declared
   bucket), which wins the auto-import — a call of the old `useMongocampBucket()` without a name now reaches the dependency's
   composable. Replace it with `useMongocampFiles()`; the returned functions and refs are unchanged.
+- Everything else is additive and only shows where your server declares it:
+  - full-text **search** (`search` in a declaration) — a search box in the query bar;
+  - declared **views** — a **Views** button in the data table, [`MongocampCollectionView`](/components/mongocamp-collection-view);
+  - **drafts** — the Drafts switch, status badges, the Publishing menu ([`useMongocampDrafts`](/composables/use-mongocamp-drafts));
+  - **restore a version** from the history (`useMongocampHistory().restoreVersion`);
+  - **access rules** and **tenants** on the declaration card, and readable refusals (403, code 4033);
+  - **file references** and **declared buckets** — file cells, the bucket badge and referencing collections;
+  - **signed file links** (Share link, Revoke all links) — in proxy mode let `/files/signed/` through your guard hook
+    ([Server proxy auth](/guide/server-proxy-auth#signed-file-links));
+  - **image variants** by preset (`thumbnailPreset`, `previewPreset`; needs `sharp` where the server runs);
+  - **health** (`/health/ready` in the status block, `/health/live` for the offline check), **rate limits** on the server
+    page and the login form;
+  - **backups and migrations** — [`MongocampMaintenance`](/components/mongocamp-maintenance) under `paths.maintenance`
+    (add a page there if you use the module's navigation).
+- Server 2.9 stores an empty API key as no key; the module no longer sends one.
+- Known server gaps (2.11.0): export and aggregate ignore `q`; a partial edit of a published document leaves no "pending
+  changes" marker in the working copy; `fields/detail` lists fields a field rule hides; the bucket information does not
+  answer the declared types or variants.
 
 ## Updating from 2.6 to 2.8
 

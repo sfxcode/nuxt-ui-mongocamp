@@ -23,6 +23,13 @@ as before; a failed request is treated like "not declared", and a write is never
 | `owner` | nothing extra: the server hides other users' documents (404), so the table simply shows what the user may see |
 | `indexes` (2.4) | the card lists them (2.6: with *sparse*, the behaviour that asked for one, the soft-delete partial filter); [`MongocampIndexes`](/components/mongocamp-indexes#declared-collections) marks them *declared* (2.6: *for owner* …), warns that a dropped one comes back at the next start, and notes that lasting indexes belong in the declaration |
 | `refs` (2.4) | the card links each reference to its target; the data table's **References** menu expands them on the page read (≤ 5); the edit form picks them by name; lookups both ways (2.6) — see [references](#references) |
+| file references (2.11, `{ avatarId: { bucket: 'avatars' } }`) | kept apart from document references (`declaration.fileRefs`): the card's **Files** line links the bucket; the cell shows the file (its name when expanded) and opens the file preview; the edit form takes the 24-hex file id; never offered to the reference picker, lookups or bulk edit |
+| `search` (2.10) | the query bar gets a search box (`q`): best matches first unless sorted, paged by number; while searching, export all, the aggregate link, the chart and *select all matching* are off (the server ignores `q` there) |
+| `views` (2.10) | a **Views** button in the data table runs one ([`MongocampCollectionView`](/components/mongocamp-collection-view)): parameters as a JSON object, refused ones named, table or chart |
+| `drafts` (2.11) | readers see published states only; writers get **Drafts** (working copies), a status badge (*Draft* / *Published* / *Unpublished changes*) and a **Publishing** menu (publish, publish changes, discard changes, unpublish); the edit form starts from the working copy |
+| `audit` + restore (2.11) | an opened history record offers **Restore this version** / **Restore the state before** (write grant); a restore record links the record it came from. On a drafts collection the restored state waits in the working copy |
+| `access` (2.10) | the card lists the rule per operation (everyone / nobody / roles … / a rule of the server); a refusal is "The access rules of this collection do not allow this." (403, code 4033) — the module does not hide buttons by rule, it shows the server's verdict. A field rule hides fields from rows; a filter on such a field is reported as a rejected filter with **Clear filters** |
+| `tenant` (2.10) | the card names the field; it is a system field (read-only in the form). Which tenant a user belongs to is decided by the server |
 
 ## Version conflicts
 
@@ -83,8 +90,22 @@ The links open a data page with `?filter=…` — the page hands it to `Mongocam
 | **Restore** | write grant |
 | document history | read grant (a deleted document: administrators only) |
 | collection history | administrate grant (without it the card shows a note) |
+| **Drafts** (working copies), **Publishing** | write grant (and the collection's update rule, or `drafts.readers`) |
+| restore a version | write grant (the access rules apply to the restore too) |
+| run a view | read grant (the server applies the read scope first) |
+| bucket **Share link** / **Revoke all links** | read / write grant of the bucket |
+
+## Declared buckets
+
+A bucket declared with `defineMongocampBucket` (server 2.11, `server/mongocamp/buckets/<name>.ts`) shows a **Declared
+bucket** badge and the collections whose file references point at it ([`MongocampBucketFiles`](/components/mongocamp-bucket-files#declared-buckets-server-2-11)).
+A refused upload names the allowed types. The server does not announce the bucket's types or image variants, so the
+component cannot narrow the file picker; give it the preset names you declared (`thumbnailPreset`, `previewPreset`) for
+thumbnails and smaller previews (`sharp` must be installed in the app that runs the server, else the column goes away with
+a note). Signed links work for any bucket.
 
 ## Not covered
 
-Live updates (`…/documents/watch`, `useMongocampLive`, also their `expand`) need a replica set and have no UI in the module. Changing an
+Live updates (`…/documents/watch`, `useMongocampLive`, also their `expand` and `followRefs`), batch writes (`POST /batch`,
+`useMongocampBatch`) and transactions need a replica set for their atomic forms and have no UI in the module. Changing an
 owner, purging soft-deleted documents and editing declarations (they are code) are not part of the UI either.
