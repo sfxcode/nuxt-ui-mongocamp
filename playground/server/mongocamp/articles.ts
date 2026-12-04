@@ -9,4 +9,6 @@ export default defineMongocampCollection({
   timestamps: { createdBy: true, updatedBy: true },
   drafts: true,
   audit: true,
+  // server 2.10 access rule: only managers delete (administrators bypass); anyone else with the write grant gets 403 code 4033
+  access: { delete: ['manager'] },
 })

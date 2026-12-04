@@ -105,7 +105,9 @@ else {
 // Demo accounts for checking the non-admin views (plan 34): a manager — `manager` is the playground's manager role
 // (nuxt.config.ts `managerRoles`) — and a standard user `demo-reader`: notes read-only, orders read/write without
 // administrate (no "Show deleted"), nothing on customers (the reference picker of an order falls back to the id input),
-// and read on the bucket test_images — a BUCKET grant: server 2.6 opens a bucket's files only with bucket grants. Passwords from playground/.env; an unset one skips that account.
+// and read on the bucket test_images — a BUCKET grant: server 2.6 opens a bucket's files only with bucket grants. Server 2.11:
+// articles (drafts) for both — the manager edits and publishes, the reader sees published articles only; `articles` deletes are
+// for the role `manager` (an access rule: a reader with a write grant would get 403 code 4033). Passwords from playground/.env; an unset one skips that account.
 // Idempotent: present roles get their grants again, present users their roles and password.
 async function admin(method, path, body) {
   const response = await fetch(`${base}/admin/${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
@@ -117,8 +119,9 @@ async function admin(method, path, body) {
 
 const grant = (name, write, administrate = write) => ({ name, read: true, write, administrate, grantType: 'COLLECTION' })
 const DEMO_ROLES = [
-  { name: 'manager', collectionGrants: ['customers', 'orders', 'notes'].map(name => grant(name, true)) },
-  { name: 'demo-reader', collectionGrants: [grant('orders', true, false), grant('notes', false), { name: 'test_images', read: true, write: false, administrate: false, grantType: 'BUCKET' }] },
+  { name: 'manager', collectionGrants: [...['customers', 'orders', 'notes', 'articles'].map(name => grant(name, true)), { name: 'avatars', read: true, write: true, administrate: false, grantType: 'BUCKET' }] },
+  // server 2.11 (plan 38): articles read-only — published states only, no Drafts switch, no Publishing menu
+  { name: 'demo-reader', collectionGrants: [grant('orders', true, false), grant('notes', false), grant('articles', false), { name: 'test_images', read: true, write: false, administrate: false, grantType: 'BUCKET' }] },
 ]
 const DEMO_USERS = [
   { userId: 'demo-manager', password: env.MONGOCAMP_DEMO_MANAGER_PASSWORD, roles: ['manager'] },
