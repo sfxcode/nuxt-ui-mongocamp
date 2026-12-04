@@ -5,6 +5,7 @@ All components are auto-imported — no manual import needed once the module is 
 | Component | Purpose |
 |---|---|
 | [`MongocampLogin`](/components/mongocamp-login) | FormKit schema-driven login form |
+| [`MongocampLoginLink`](/components/mongocamp-login-link) | Page of the mailed login link (server 3.0 passwordless) |
 | [`MongocampRegister`](/components/mongocamp-register) | Registration and invitation page (server 3.0) |
 | [`MongocampResetPassword`](/components/mongocamp-reset-password) | Forgot / reset password page (server 3.0) |
 | [`MongocampVerifyEmail`](/components/mongocamp-verify-email) | Page of the e-mail verification link, request a new one (server 3.0) |

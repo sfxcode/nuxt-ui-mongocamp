@@ -30,6 +30,8 @@ function findInputByLabel(scope: DOMWrapper<Element>, labelText: string) {
 }
 
 const mockLogin = vi.fn()
+const mockRequestLoginLink = vi.fn()
+const mockLoginWithLink = vi.fn()
 
 // useMongocampAuth is a genuine Nuxt auto-import (from '#imports', re-exported by
 // @sfxcode/nuxt-mongocamp-server) — mockNuxtImport is the right tool, same as
@@ -39,7 +41,7 @@ const mockLogin = vi.fn()
 // temporal-dead-zone error. A real `navigateTo('/secured')` against a route this fixture
 // doesn't define just resolves with no match — it doesn't throw.
 mockNuxtImport('useMongocampAuth', () => {
-  return () => ({ login: mockLogin })
+  return () => ({ login: mockLogin, requestLoginLink: mockRequestLoginLink, loginWithLink: mockLoginWithLink })
 })
 
 beforeEach(() => {
@@ -216,5 +218,67 @@ describe('MongocampLogin', () => {
     const withLink = await mountSuspended(defineComponent({ setup: () => () => h(UApp, () => h(MongocampLogin, { forgotPassword: true })) }), { route: '/' })
     expect(withLink.find('[data-test="forgot-password"]').attributes('href')).toBe('/reset-password')
     expect(withLink.find('[data-test="forgot-password"]').text()).toBe('Forgot password?')
+  })
+})
+
+describe('MongocampLogin passwordless (server 3.0)', () => {
+  const failure = (status: number, body: unknown = {}) => Object.assign(new Error('Response returned an error code'), { response: new Response(JSON.stringify(body), { status }) })
+  const mountWith = (passwordless: boolean | 'only') => mountSuspended(defineComponent({ setup: () => () => h(UApp, () => h(MongocampLogin, { passwordless })) }), { route: '/' })
+
+  async function submit(component: Awaited<ReturnType<typeof mountWith>>, label: string, value: string) {
+    await findInputByLabel(component as never, label).setValue(value)
+    await wait(200)
+    await component.find('form').trigger('submit')
+    await flushPromises()
+    await wait()
+  }
+
+  it('without the prop there is no passwordless choice', async () => {
+    const component = await mountSuspended(withUApp(MongocampLogin), { route: '/' })
+    expect(component.find('[data-test="use-passwordless"]').exists()).toBe(false)
+  })
+
+  it('true: switches to the address, mails a code, logs in with address and code', async () => {
+    mockRequestLoginLink.mockResolvedValue(undefined)
+    mockLoginWithLink.mockResolvedValue({ user: 'me@example.org' })
+    const component = await mountWith(true)
+    expect(component.text()).toContain('Password')
+    await component.find('[data-test="use-passwordless"]').trigger('click')
+    await wait()
+    await submit(component, 'Email', 'me@example.org')
+    expect(mockRequestLoginLink).toHaveBeenCalledWith('me@example.org')
+    expect(component.find('[data-test="passwordless-sent"]').text()).toContain('If me@example.org has an account')
+
+    await submit(component, 'Code', '123456')
+    expect(mockLoginWithLink).toHaveBeenCalledWith({ email: 'me@example.org', code: '123456' })
+    expect(mockLogin).not.toHaveBeenCalled()
+  })
+
+  it('only: no password form; a wrong or spent code (4403) and too many tries (429) say so', async () => {
+    mockRequestLoginLink.mockResolvedValue(undefined)
+    const component = await mountWith('only')
+    expect(component.find('[data-test="use-password"]').exists()).toBe(false)
+    expect(component.text()).not.toContain('Password')
+    await submit(component, 'Email', 'me@example.org')
+
+    mockLoginWithLink.mockRejectedValueOnce(failure(400, { code: 4403, msg: 'invalid code' }))
+    await submit(component, 'Code', '000000')
+    expect(component.find('[role="alert"]').text()).toContain('This code or link is no longer valid')
+
+    mockLoginWithLink.mockRejectedValueOnce(Object.assign(new Error('x'), { response: new Response('{}', { status: 429, headers: { 'retry-after': '60' } }) }))
+    await submit(component, 'Code', '000001')
+    expect(component.find('[role="alert"]').text()).toContain('60')
+  })
+
+  it('a code that is not 6 digits is not sent; passwordless switched off (404) says so', async () => {
+    mockRequestLoginLink.mockRejectedValueOnce(failure(404))
+    const component = await mountWith('only')
+    await submit(component, 'Email', 'me@example.org')
+    expect(component.find('[role="alert"]').text()).toBe('Login by e-mail is not switched on on this server.')
+
+    mockRequestLoginLink.mockResolvedValue(undefined)
+    await submit(component, 'Email', 'me@example.org')
+    await submit(component, 'Code', '12ab')
+    expect(mockLoginWithLink).not.toHaveBeenCalled()
   })
 })

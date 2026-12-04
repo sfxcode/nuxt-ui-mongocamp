@@ -17,7 +17,12 @@ FormKit schema-driven login form. Persists the last entered user ID in a cookie 
 | `redirectPath` | `string` | `'/'` | Path to navigate to after a successful login. |
 | `userIdType` | `'email' \| 'text'` | `'email'` | `'email'` labels the first field *Email* and checks the address; `'text'` labels it *User* and takes any MongoCamp user id (a server's own `admin`, `demo-reader`). |
 | `hideHeading` | `boolean` | `false` | Hide the heading inside the card, e.g. when the page or the `header` slot already has one. |
+| `passwordless` | `boolean \| 'only'` | `false` | Server 3.0 with `AUTH_PASSWORDLESS=true`: `true` adds **E-mail me a login code instead**, `'only'` shows nothing else (see below). |
 | `forgotPassword` | `boolean` | `false` | Server 3.0 with `AUTH_PASSWORD_RESET=true`: a **Forgot password?** link below the form, to [`paths.resetPassword`](/guide/configuration#paths) ([`MongocampResetPassword`](/components/mongocamp-reset-password)). |
+
+## Login by e-mail (server 3.0)
+
+With `passwordless` the card asks for the address ⇒ `useMongocampAuth().requestLoginLink` (always `202`: *if the address has an account, a mail with a code and a login link is on its way*), then for the **6-digit code** of the mail ⇒ `loginWithLink({ email, code })` and on to `redirectPath`. The mail's link logs in too, on [`MongocampLoginLink`](/components/mongocamp-login-link). A wrong, used or expired code (`400`, code `4403` — after 5 wrong codes the code ends) says so, `429` shows the wait (wrong codes count as failed logins with `RATE_LIMIT_LOGIN`), `404` = not switched on. **Use another address or get a new code** goes back to the address; with `true` a link switches between password and e-mail.
 
 ## Slots
 

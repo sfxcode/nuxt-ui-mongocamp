@@ -29,7 +29,18 @@
       "rateLimitedFor": "Too many failed logins. Try again in {seconds} s.",
       "accountDisabled": "This account is disabled. Ask an administrator.",
       "emailUnverified": "Confirm your e-mail address first: open the link of the confirmation mail.",
-      "forgotPassword": "Forgot password?"
+      "forgotPassword": "Forgot password?",
+      "code": "Code",
+      "codeFormat": "The code has 6 digits.",
+      "codeHelp": "The 6 digits of the mail — or open its link",
+      "passwordlessHeading": "Log in by e-mail",
+      "requestCode": "E-mail me a code",
+      "codeSent": "If {email} has an account, a mail with a code and a login link is on its way.",
+      "requestAgain": "Use another address or get a new code",
+      "usePasswordless": "E-mail me a login code instead",
+      "usePassword": "Log in with a password",
+      "codeInvalid": "This code or link is no longer valid (wrong, used or expired). Get a new one.",
+      "passwordlessOff": "Login by e-mail is not switched on on this server."
     },
     "users": {
       "heading": "Users",
@@ -1572,6 +1583,13 @@
       "done": "Your new password is set. Every earlier session of the account has ended — log in with the new password.",
       "linkInvalid": "This link is no longer valid (used, expired or unknown). Ask for a new one.",
       "notAvailable": "Password reset is not switched on on this server."
+    },
+    "loginLink": {
+      "heading": "Logging in",
+      "working": "Logging you in…",
+      "invalid": "This login link is no longer valid (used or expired). Ask for a new one on the login page.",
+      "missing": "This page needs the link from the mail.",
+      "toLogin": "To the login"
     }
   }
 }

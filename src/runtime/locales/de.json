@@ -29,7 +29,18 @@
       "rateLimitedFor": "Zu viele fehlgeschlagene Anmeldungen. Versuchen Sie es in {seconds} s erneut.",
       "accountDisabled": "Dieses Konto ist deaktiviert. Wenden Sie sich an einen Administrator.",
       "emailUnverified": "Bestätigen Sie zuerst Ihre E-Mail-Adresse: Öffnen Sie den Link der Bestätigungsmail.",
-      "forgotPassword": "Passwort vergessen?"
+      "forgotPassword": "Passwort vergessen?",
+      "code": "Code",
+      "codeFormat": "Der Code hat 6 Ziffern.",
+      "codeHelp": "Die 6 Ziffern der Mail — oder öffnen Sie ihren Link",
+      "passwordlessHeading": "Per E-Mail anmelden",
+      "requestCode": "Code per E-Mail senden",
+      "codeSent": "Wenn {email} ein Konto hat, ist eine Mail mit Code und Anmeldelink unterwegs.",
+      "requestAgain": "Andere Adresse oder neuen Code anfordern",
+      "usePasswordless": "Stattdessen Code per E-Mail",
+      "usePassword": "Mit Passwort anmelden",
+      "codeInvalid": "Dieser Code oder Link ist nicht mehr gültig (falsch, benutzt oder abgelaufen). Fordern Sie einen neuen an.",
+      "passwordlessOff": "Die Anmeldung per E-Mail ist auf diesem Server nicht eingeschaltet."
     },
     "users": {
       "heading": "Benutzer",
@@ -1572,6 +1583,13 @@
       "done": "Ihr neues Passwort ist gesetzt. Alle bisherigen Sitzungen des Kontos sind beendet — melden Sie sich mit dem neuen Passwort an.",
       "linkInvalid": "Dieser Link ist nicht mehr gültig (benutzt, abgelaufen oder unbekannt). Fordern Sie einen neuen an.",
       "notAvailable": "Das Zurücksetzen des Passworts ist auf diesem Server nicht eingeschaltet."
+    },
+    "loginLink": {
+      "heading": "Anmeldung",
+      "working": "Sie werden angemeldet…",
+      "invalid": "Dieser Anmeldelink ist nicht mehr gültig (benutzt oder abgelaufen). Fordern Sie auf der Anmeldeseite einen neuen an.",
+      "missing": "Diese Seite braucht den Link aus der Mail.",
+      "toLogin": "Zur Anmeldung"
     }
   }
 }

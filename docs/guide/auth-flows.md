@@ -11,6 +11,7 @@ prop.
 | `AUTH_REGISTRATION=invite` | **Invite User** of [`MongocampUsers`](/components/mongocamp-users) (`invite` prop) + `MongocampRegister` | `/register?token=` |
 | (verification mails of an open registration) | [`MongocampVerifyEmail`](/components/mongocamp-verify-email) | `paths.verifyEmail` (`/verify-email`) |
 | `AUTH_PASSWORD_RESET=true` | [`MongocampResetPassword`](/components/mongocamp-reset-password) + `forgot-password` of [`MongocampLogin`](/components/mongocamp-login) | `paths.resetPassword` (`/reset-password`) |
+| `AUTH_PASSWORDLESS=true` | `passwordless` of [`MongocampLogin`](/components/mongocamp-login) + [`MongocampLoginLink`](/components/mongocamp-login-link) | `paths.loginLink` (`/login-link`) |
 | `AUTH_SESSIONS=true` | **Sessions** card of [`MongocampAccount`](/components/mongocamp-account) | — |
 
 `open` and `invite` exclude each other. `AUTH_REQUIRE_VERIFIED_EMAIL=true` refuses the login of an unverified address

@@ -1,8 +1,9 @@
 <script setup lang='ts'>
 import { consola } from 'consola'
-import { ref, reactive } from 'vue'
+import { computed, ref, reactive } from 'vue'
 import { useI18n, useMongocampAuth, useMongocampPaths } from '#imports'
-import { ACCOUNT_DISABLED_CODE, EMAIL_UNVERIFIED_CODE, readServerError } from '../utils/serverError'
+import { ACCOUNT_DISABLED_CODE, AUTH_LINK_INVALID_CODE, EMAIL_UNVERIFIED_CODE, readServerError } from '../utils/serverError'
+import { statusOf } from '../utils/authFlows'
 import { navigateTo, useCookie, useNuxtApp } from '#app'
 
 const props = defineProps<{
@@ -13,10 +14,13 @@ const props = defineProps<{
   userIdType?: 'email' | 'text'
   // server 3.0 with AUTH_PASSWORD_RESET=true: a "Forgot password?" link to `paths.resetPassword` (`MongocampResetPassword`)
   forgotPassword?: boolean
+  // server 3.0 with AUTH_PASSWORDLESS=true: `true` adds "E-mail me a sign-in code" (code from the mail, or its link —
+  // `MongocampLoginLink`), `'only'` offers nothing else
+  passwordless?: boolean | 'only'
 }>()
 
 const { t } = useI18n()
-const { login } = useMongocampAuth()
+const { login, requestLoginLink, loginWithLink } = useMongocampAuth()
 const errorMessage = ref('')
 const nuxtApp = useNuxtApp()
 const paths = useMongocampPaths()
@@ -53,6 +57,73 @@ const schema = reactive(
     },
   ],
 )
+
+// Passwordless (server 3.0): 'request' = the address, 'code' = the 6 digits of the mail (the mail's link logs in too)
+const mode = ref<'password' | 'request' | 'code'>(props.passwordless === 'only' ? 'request' : 'password')
+const codeEmail = ref('')
+const requestData = ref({ email: loginMail.value ?? '' })
+const codeData = ref({ code: '' })
+const requestSchema = reactive([
+  { $formkit: 'nuxtUIInput', name: 'email', label: t('nuxtUiMongocamp.login.email'), inputType: 'email', validation: 'required|email', ...fullWidth },
+])
+const codeSchema = reactive([
+  {
+    $formkit: 'nuxtUIInput',
+    name: 'code',
+    label: t('nuxtUiMongocamp.login.code'),
+    inputMode: 'numeric',
+    autocomplete: 'one-time-code',
+    validation: 'required|matches:/^[0-9]{6}$/',
+    validationMessages: { matches: t('nuxtUiMongocamp.login.codeFormat') },
+    help: t('nuxtUiMongocamp.login.codeHelp'),
+    ...fullWidth,
+  },
+])
+const showHeading = computed(() => !props.hideHeading && mode.value !== 'password')
+
+function switchMode(next: 'password' | 'request') {
+  errorMessage.value = ''
+  mode.value = next
+}
+
+async function passwordlessFailure(e: unknown, notOnKey: string) {
+  if (statusOf(e) === 429) {
+    const { retryAfter } = await readServerError(e)
+    return retryAfter ? t('nuxtUiMongocamp.login.rateLimitedFor', { seconds: retryAfter }) : t('nuxtUiMongocamp.login.rateLimited')
+  }
+  if (statusOf(e) === 404) return t(notOnKey)
+  const { code } = await readServerError(e)
+  if (code === AUTH_LINK_INVALID_CODE) return t('nuxtUiMongocamp.login.codeInvalid')
+  if (code === ACCOUNT_DISABLED_CODE) return t('nuxtUiMongocamp.login.accountDisabled')
+  return t('nuxtUiMongocamp.login.error')
+}
+
+async function actionRequestCode() {
+  errorMessage.value = ''
+  const email = (requestData.value.email ?? '').trim()
+  try {
+    // always 202: the page cannot tell whether the address has an account
+    await requestLoginLink(email)
+    codeEmail.value = email
+    codeData.value = { code: '' }
+    mode.value = 'code'
+  }
+  catch (e) {
+    errorMessage.value = await passwordlessFailure(e, 'nuxtUiMongocamp.login.passwordlessOff')
+  }
+}
+
+async function actionLoginWithCode() {
+  errorMessage.value = ''
+  try {
+    await loginWithLink({ email: codeEmail.value, code: (codeData.value.code ?? '').trim() })
+    loginMail.value = codeEmail.value
+    await nuxtApp.runWithContext(() => navigateTo(props.redirectPath ?? '/'))
+  }
+  catch (e) {
+    errorMessage.value = await passwordlessFailure(e, 'nuxtUiMongocamp.login.passwordlessOff')
+  }
+}
 
 async function actionLogin() {
   errorMessage.value = ''
@@ -98,11 +169,51 @@ async function actionLogin() {
       <!-- above the form: a logo, a title, a hint -->
       <slot name="header" />
       <FUDataEdit
+        v-if="mode === 'password'"
         :data="data"
         :schema="schema"
         :submit-label="t('nuxtUiMongocamp.login.submit')"
         @data-saved="actionLogin"
       />
+      <template v-else>
+        <h3
+          v-if="showHeading"
+          data-mongocamp-part="heading"
+        >
+          {{ t('nuxtUiMongocamp.login.passwordlessHeading') }}
+        </h3>
+        <FUDataEdit
+          v-if="mode === 'request'"
+          :data="requestData"
+          :schema="requestSchema"
+          :submit-label="t('nuxtUiMongocamp.login.requestCode')"
+          submit-icon="i-lucide-mail"
+          data-test="passwordless-request"
+          @data-saved="actionRequestCode"
+        />
+        <template v-else>
+          <p
+            class="text-sm text-muted"
+            data-test="passwordless-sent"
+          >
+            {{ t('nuxtUiMongocamp.login.codeSent', { email: codeEmail }) }}
+          </p>
+          <FUDataEdit
+            :data="codeData"
+            :schema="codeSchema"
+            :submit-label="t('nuxtUiMongocamp.login.submit')"
+            data-test="passwordless-code"
+            @data-saved="actionLoginWithCode"
+          />
+          <UButton
+            :label="t('nuxtUiMongocamp.login.requestAgain')"
+            variant="link"
+            color="neutral"
+            class="self-start px-0"
+            @click="switchMode('request')"
+          />
+        </template>
+      </template>
       <div
         v-if="errorMessage.length > 0"
         role="alert"
@@ -110,8 +221,33 @@ async function actionLogin() {
       >
         {{ errorMessage }}
       </div>
+      <div
+        v-if="passwordless && passwordless !== 'only'"
+        class="mt-2"
+      >
+        <UButton
+          v-if="mode === 'password'"
+          :label="t('nuxtUiMongocamp.login.usePasswordless')"
+          icon="i-lucide-mail"
+          variant="link"
+          color="neutral"
+          class="px-0"
+          data-test="use-passwordless"
+          @click="switchMode('request')"
+        />
+        <UButton
+          v-else
+          :label="t('nuxtUiMongocamp.login.usePassword')"
+          icon="i-lucide-key-round"
+          variant="link"
+          color="neutral"
+          class="px-0"
+          data-test="use-password"
+          @click="switchMode('password')"
+        />
+      </div>
       <ULink
-        v-if="forgotPassword"
+        v-if="forgotPassword && mode === 'password'"
         :to="paths.resetPassword"
         class="mt-2 inline-block text-sm text-muted hover:text-default"
         data-test="forgot-password"

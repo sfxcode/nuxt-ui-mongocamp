@@ -53,6 +53,7 @@ export default defineConfig({
             { text: 'Overview', link: '/components/' },
             { text: 'MongocampLogin', link: '/components/mongocamp-login' },
             { text: 'MongocampUsers', link: '/components/mongocamp-users' },
+            { text: 'MongocampLoginLink', link: '/components/mongocamp-login-link' },
             { text: 'MongocampRegister', link: '/components/mongocamp-register' },
             { text: 'MongocampVerifyEmail', link: '/components/mongocamp-verify-email' },
             { text: 'MongocampResetPassword', link: '/components/mongocamp-reset-password' },

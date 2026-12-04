@@ -78,7 +78,8 @@ Kept in sync with `docs/components/index.md` (the canonical, per-component-docum
 
 | Component | Purpose |
 |---|---|
-| `MongocampLogin` | FormKit schema-driven login form; persists last userId in a cookie; `userIdType` `'email'` (default, checked as an address) or `'text'` (label *User*, any MongoCamp user id such as `admin` — the playground uses it); server 3.0: 4013/4035 messages, `forgotPassword` link to `paths.resetPassword` |
+| `MongocampLogin` | FormKit schema-driven login form; persists last userId in a cookie; `userIdType` `'email'` (default, checked as an address) or `'text'` (label *User*, any MongoCamp user id such as `admin` — the playground uses it); server 3.0: 4013/4035 messages, `forgotPassword` link to `paths.resetPassword`, `passwordless` (`true` | `'only'`: address ⇒ `requestLoginLink` ⇒ 6-digit code ⇒ `loginWithLink({ email, code })`; 4403 code invalid) |
+| `MongocampLoginLink` | Server 3.0 page of the mailed login link (`paths.loginLink`): `?token=` ⇒ `loginWithLink({ token })` once on mount ⇒ `redirectPath`; 4403/4013/404/429 messages + **To the login** |
 | `MongocampRegister` | Server 3.0 registration page (`paths.register`, public): e-mail/display name/password + repetition (`minPasswordLength` 8) ⇒ `useMongocampAuth().register` (always 202 ⇒ "if the address can be registered…"); `?token=` = invitation (`inviteToken`, "account ready"); 4403/404/429 messages via `utils/authFlows.ts` `authFlowFailure`; proxy mode ⇒ note |
 | `MongocampResetPassword` | Server 3.0 (`AUTH_PASSWORD_RESET=true`, `paths.resetPassword`): no token ⇒ request form (always "if an account has this address…"), `?token=` ⇒ new password + repetition ⇒ `resetPassword` (ends every session; 4403 ⇒ back to the request form); `MongocampLogin` `forgotPassword` prop links here |
 | `MongocampVerifyEmail` | Server 3.0 page of the verification link (`paths.verifyEmail`): `?token=` ⇒ `verifyEmail` once on mount; none/invalid (4403) ⇒ request-a-new-link form |
