@@ -1,6 +1,6 @@
 # Server 2.0 and later
 
-The module needs **MongoCamp server 3.0** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^3.0.0) and `@sfxcode/nuxt-ui-formkit` ^1.8.0. It runs
+The module needs **MongoCamp server 3.1** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^3.1.0) and `@sfxcode/nuxt-ui-formkit` ^1.8.0. It runs
 **embedded** in your Nuxt app (`mongocamp.server.enabled`) or as the **standalone** image of the same package. The Scala
 `mongocamp-server` and the 1.x line are no longer supported, and there is no compatibility code for them.
 
@@ -93,6 +93,19 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
   strips `password` and `apiKey` from every `mc_users` row anyway.
 - **`FILTER_TIME_ZONE`**: the zone of dates without one in a filter (default UTC). The module always writes UTC (`Z`).
 - **`IMPORT_MAX_BYTES`**: the size limit of an NDJSON import (`413` above it).
+
+## Updating from 3.0 to 3.1
+
+- Raise `@sfxcode/nuxt-mongocamp-server` to ^3.1.0. Nothing breaks; the module uses what 3.1 adds:
+  - the capabilities announce the auth flows — **Invite User** in [`MongocampUsers`](/components/mongocamp-users) shows
+    itself when the server runs `AUTH_REGISTRATION=invite` (the `invite` prop still forces it). The logged-out pages keep
+    their props: the capabilities need a login;
+  - users change their **own display name** on [`MongocampAccount`](/components/mongocamp-account) (`PATCH /auth/profile`);
+  - deleting a **running** queue job says so (`409`, code `4094`) instead of "gone";
+  - a `mongocamp:ready` listener added after the core started is called, so the documented queue-handler pattern works in
+    any plugin order;
+  - `createMongocampApis` shares one middleware list across its APIs again (3.0 gave each its own).
+- Still not possible: a user changing their own e-mail address (an administrator does it in the users list).
 
 ## Updating from 2.11 to 3.0
 
