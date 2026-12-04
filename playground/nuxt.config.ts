@@ -6,6 +6,12 @@ export default defineNuxtConfig({
   ],
   ssr: false,
   devtools: { enabled: true },
+  // Own icon: without one the browser shows whatever it cached for localhost:3000 (another app's)
+  app: {
+    head: {
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+    },
+  },
   // The admin of .env, created in the embedded database by server/plugins/mongocamp-admin.ts (server only)
   runtimeConfig: {
     playgroundAdmin: {
