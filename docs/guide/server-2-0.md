@@ -127,8 +127,9 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
   - **embeddings** — a row on the declaration card.
 - The four auth pages are public: `paths.register`, `verifyEmail`, `resetPassword`, `loginLink` default to the paths of the
   server's mailed links (`AUTH_APP_URL` + `/register` …) and must not match a protected route pattern.
-- Server code: register queue handlers on the core (`useMongocampCore().then(server => server.queue.handle(...))`) when
-  another plugin may start the core first — a `mongocamp:ready` hook registered after that never fires.
+- Server code on 3.0.0: a `mongocamp:ready` hook registered after another plugin started the core never fires — register
+  queue handlers on the core (`useMongocampCore().then(server => server.queue.handle(...))`). Server 3.1 calls such a late
+  listener at once, so the documented hook works again.
 - In [server proxy mode](/guide/server-proxy-auth) there is no login: the auth pages show a note, the account page has no
   sessions card.
 - Not covered: OAuth / identities, two-factor login, the MCP endpoint, the outbox, vector search, hooks in the declaration.
