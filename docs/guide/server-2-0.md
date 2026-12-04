@@ -1,6 +1,6 @@
-# Server 2.0
+# Server 2.0 and later
 
-The module needs **MongoCamp server 2.11** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^2.11.0) and `@sfxcode/nuxt-ui-formkit` ^1.8.0. It runs
+The module needs **MongoCamp server 3.0** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^3.0.0) and `@sfxcode/nuxt-ui-formkit` ^1.8.0. It runs
 **embedded** in your Nuxt app (`mongocamp.server.enabled`) or as the **standalone** image of the same package. The Scala
 `mongocamp-server` and the 1.x line are no longer supported, and there is no compatibility code for them.
 
@@ -93,6 +93,45 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
   strips `password` and `apiKey` from every `mc_users` row anyway.
 - **`FILTER_TIME_ZONE`**: the zone of dates without one in a filter (default UTC). The module always writes UTC (`Z`).
 - **`IMPORT_MAX_BYTES`**: the size limit of an NDJSON import (`413` above it).
+
+## Updating from 2.11 to 3.0
+
+- Raise `@sfxcode/nuxt-mongocamp-server` to ^3.0.0 and read the server's own migration guide (`docs/migration/to-3.0.md`
+  of the server): its breaking changes are server defaults, each with a way back.
+- What changes in the module, and what you may have to do:
+
+| Server change | In the module | Your part |
+|---|---|---|
+| `*` grants no longer reach `mc_*`, `system.*`, a bucket's `.files` / `.chunks`, `.variants` | the [permission matrix](/components/mongocamp-permission-matrix) and `useMongocampPermissions` follow the new rule | a role that really needs one of them gets a grant naming it (way back: none — use an administrator role) |
+| `mc_users` reads leave out `apiKey` too (`USERS_READ_HIDE_API_KEY=true`) | the data table already stripped it | — |
+| plain whole numbers are stored as Int64 | the data table's typed saves keep the original types; a new field goes in as the server stores it | send `{ "$numberInt": "3" }` where you need Int32 |
+| `RATE_LIMIT_LOGIN` defaults to `10/15m` | the login form shows the wait (`429`) | behind a proxy set `RATE_LIMIT_TRUSTED_PROXIES` |
+| one error type `MongocampRequestError` (a `ResponseError`) | nothing to change | — |
+| new error codes 4013, 4014, 4035, 4093, 4403, 5031 | readable messages in [`useMongocampError`](/composables/use-mongocamp-error), the login and the error alert | — |
+| `$lucene` in bulk bodies | delete/update by filter send the filter in the body — no length limit | — |
+
+- New and opt-in — each needs the server setting **and** a prop or a page of yours (the server announces only
+  sessions), see [Authentication flows](/guide/auth-flows):
+  - **user fields** (display name, e-mail, verified, disabled, last login) and **Disable / Enable** in
+    [`MongocampUsers`](/components/mongocamp-users), shown in [`MongocampAccount`](/components/mongocamp-account);
+  - **sessions** (`AUTH_SESSIONS`) — the Sessions card of the account page;
+  - **registration / invitation / verification** (`AUTH_REGISTRATION`) — [`MongocampRegister`](/components/mongocamp-register),
+    [`MongocampVerifyEmail`](/components/mongocamp-verify-email), **Invite User** (`invite` prop);
+  - **password reset** (`AUTH_PASSWORD_RESET`) — [`MongocampResetPassword`](/components/mongocamp-reset-password), the login's
+    `forgot-password`;
+  - **login by e-mail** (`AUTH_PASSWORDLESS`) — the login's `passwordless`, [`MongocampLoginLink`](/components/mongocamp-login-link);
+  - the app must send the mails: a Nitro hook `mongocamp:auth:mail` (the server sends none);
+  - the **job queue** — the Queue section of [`MongocampJobs`](/components/mongocamp-jobs);
+  - **webhooks** — [`MongocampWebhooks`](/components/mongocamp-webhooks) under `paths.webhooks` (add a page there if you use
+    the module's navigation);
+  - **embeddings** — a row on the declaration card.
+- The four auth pages are public: `paths.register`, `verifyEmail`, `resetPassword`, `loginLink` default to the paths of the
+  server's mailed links (`AUTH_APP_URL` + `/register` …) and must not match a protected route pattern.
+- Server code: register queue handlers on the core (`useMongocampCore().then(server => server.queue.handle(...))`) when
+  another plugin may start the core first — a `mongocamp:ready` hook registered after that never fires.
+- In [server proxy mode](/guide/server-proxy-auth) there is no login: the auth pages show a note, the account page has no
+  sessions card.
+- Not covered: OAuth / identities, two-factor login, the MCP endpoint, the outbox, vector search, hooks in the declaration.
 
 ## Updating from 2.8 to 2.11
 
