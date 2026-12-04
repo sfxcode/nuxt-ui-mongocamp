@@ -209,4 +209,12 @@ describe('MongocampLogin', () => {
 
     expect(decodeURIComponent(document.cookie)).toContain('mongocamp_login=user@example.com')
   })
+
+  it('shows "Forgot password?" only with forgotPassword, linking to paths.resetPassword', async () => {
+    const plain = await mountSuspended(withUApp(MongocampLogin), { route: '/' })
+    expect(plain.find('[data-test="forgot-password"]').exists()).toBe(false)
+    const withLink = await mountSuspended(defineComponent({ setup: () => () => h(UApp, () => h(MongocampLogin, { forgotPassword: true })) }), { route: '/' })
+    expect(withLink.find('[data-test="forgot-password"]').attributes('href')).toBe('/reset-password')
+    expect(withLink.find('[data-test="forgot-password"]').text()).toBe('Forgot password?')
+  })
 })

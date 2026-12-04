@@ -28,7 +28,8 @@
       "rateLimited": "Too many failed logins. Wait a moment and try again.",
       "rateLimitedFor": "Too many failed logins. Try again in {seconds} s.",
       "accountDisabled": "This account is disabled. Ask an administrator.",
-      "emailUnverified": "Confirm your e-mail address first: open the link of the confirmation mail."
+      "emailUnverified": "Confirm your e-mail address first: open the link of the confirmation mail.",
+      "forgotPassword": "Forgot password?"
     },
     "users": {
       "heading": "Users",
@@ -1559,6 +1560,18 @@
       "requestSubmit": "Send a new link",
       "requested": "If the address waits for a confirmation, a new mail is on its way.",
       "notAvailable": "E-mail confirmation is not switched on on this server."
+    },
+    "resetPassword": {
+      "heading": "Forgot your password?",
+      "headingReset": "Choose a new password",
+      "requestHint": "Enter your e-mail address to get a link for a new password.",
+      "requestSubmit": "Send the link",
+      "requested": "If an account has this address, a mail with a link for a new password is on its way.",
+      "newPassword": "New password",
+      "resetSubmit": "Set the new password",
+      "done": "Your new password is set. Every earlier session of the account has ended — log in with the new password.",
+      "linkInvalid": "This link is no longer valid (used, expired or unknown). Ask for a new one.",
+      "notAvailable": "Password reset is not switched on on this server."
     }
   }
 }

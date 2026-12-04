@@ -17,6 +17,7 @@ FormKit schema-driven login form. Persists the last entered user ID in a cookie 
 | `redirectPath` | `string` | `'/'` | Path to navigate to after a successful login. |
 | `userIdType` | `'email' \| 'text'` | `'email'` | `'email'` labels the first field *Email* and checks the address; `'text'` labels it *User* and takes any MongoCamp user id (a server's own `admin`, `demo-reader`). |
 | `hideHeading` | `boolean` | `false` | Hide the heading inside the card, e.g. when the page or the `header` slot already has one. |
+| `forgotPassword` | `boolean` | `false` | Server 3.0 with `AUTH_PASSWORD_RESET=true`: a **Forgot password?** link below the form, to [`paths.resetPassword`](/guide/configuration#paths) ([`MongocampResetPassword`](/components/mongocamp-reset-password)). |
 
 ## Slots
 

@@ -28,7 +28,8 @@
       "rateLimited": "Zu viele fehlgeschlagene Anmeldungen. Warten Sie einen Moment und versuchen Sie es erneut.",
       "rateLimitedFor": "Zu viele fehlgeschlagene Anmeldungen. Versuchen Sie es in {seconds} s erneut.",
       "accountDisabled": "Dieses Konto ist deaktiviert. Wenden Sie sich an einen Administrator.",
-      "emailUnverified": "Bestätigen Sie zuerst Ihre E-Mail-Adresse: Öffnen Sie den Link der Bestätigungsmail."
+      "emailUnverified": "Bestätigen Sie zuerst Ihre E-Mail-Adresse: Öffnen Sie den Link der Bestätigungsmail.",
+      "forgotPassword": "Passwort vergessen?"
     },
     "users": {
       "heading": "Benutzer",
@@ -1559,6 +1560,18 @@
       "requestSubmit": "Neuen Link senden",
       "requested": "Wenn die Adresse auf eine Bestätigung wartet, ist eine neue Mail unterwegs.",
       "notAvailable": "Die E-Mail-Bestätigung ist auf diesem Server nicht eingeschaltet."
+    },
+    "resetPassword": {
+      "heading": "Passwort vergessen?",
+      "headingReset": "Neues Passwort wählen",
+      "requestHint": "Geben Sie Ihre E-Mail-Adresse ein, um einen Link für ein neues Passwort zu erhalten.",
+      "requestSubmit": "Link senden",
+      "requested": "Wenn ein Konto diese Adresse hat, ist eine Mail mit einem Link für ein neues Passwort unterwegs.",
+      "newPassword": "Neues Passwort",
+      "resetSubmit": "Neues Passwort setzen",
+      "done": "Ihr neues Passwort ist gesetzt. Alle bisherigen Sitzungen des Kontos sind beendet — melden Sie sich mit dem neuen Passwort an.",
+      "linkInvalid": "Dieser Link ist nicht mehr gültig (benutzt, abgelaufen oder unbekannt). Fordern Sie einen neuen an.",
+      "notAvailable": "Das Zurücksetzen des Passworts ist auf diesem Server nicht eingeschaltet."
     }
   }
 }

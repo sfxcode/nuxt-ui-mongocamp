@@ -1,7 +1,7 @@
 <script setup lang='ts'>
 import { consola } from 'consola'
 import { ref, reactive } from 'vue'
-import { useI18n, useMongocampAuth } from '#imports'
+import { useI18n, useMongocampAuth, useMongocampPaths } from '#imports'
 import { ACCOUNT_DISABLED_CODE, EMAIL_UNVERIFIED_CODE, readServerError } from '../utils/serverError'
 import { navigateTo, useCookie, useNuxtApp } from '#app'
 
@@ -11,12 +11,15 @@ const props = defineProps<{
   hideHeading?: boolean
   // 'email' (default) checks the user id as an email address; 'text' takes any MongoCamp user id (e.g. `admin`)
   userIdType?: 'email' | 'text'
+  // server 3.0 with AUTH_PASSWORD_RESET=true: a "Forgot password?" link to `paths.resetPassword` (`MongocampResetPassword`)
+  forgotPassword?: boolean
 }>()
 
 const { t } = useI18n()
 const { login } = useMongocampAuth()
 const errorMessage = ref('')
 const nuxtApp = useNuxtApp()
+const paths = useMongocampPaths()
 
 const loginMail = useCookie('mongocamp_login', { maxAge: 30 * 24 * 60 * 60 })
 
@@ -107,6 +110,14 @@ async function actionLogin() {
       >
         {{ errorMessage }}
       </div>
+      <ULink
+        v-if="forgotPassword"
+        :to="paths.resetPassword"
+        class="mt-2 inline-block text-sm text-muted hover:text-default"
+        data-test="forgot-password"
+      >
+        {{ t('nuxtUiMongocamp.login.forgotPassword') }}
+      </ULink>
       <!-- below the form and its error: links, legal text -->
       <slot name="footer" />
     </UPageCard>
