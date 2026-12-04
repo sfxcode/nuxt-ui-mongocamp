@@ -1306,10 +1306,9 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
         expect(await json(await login({ 'x-mongocamp-refresh-token': 'body' }))).toMatchObject({ refreshToken: expect.any(String) })
       })
 
-      it('capabilities announce the sessions (feature authSessions) — and no other auth flow', async () => {
+      it('capabilities announce the sessions (feature authSessions; the other flows since 3.1, see the 3.1 contract)', async () => {
         const features = (await json(await send(`${base}/system/capabilities`, 'GET'))).features as string[]
         expect(features).toContain('authSessions')
-        expect(features.filter(feature => /regist|passwordless|reset|invite/i.test(feature))).toEqual([])
       })
 
       it('lists the own sessions (current marked), rotates the refresh token, detects a reuse after the grace (401 code 4014) and revokes', async () => {
@@ -1543,6 +1542,61 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
       const id = ((await json(await send(`${target}/documents`, 'PUT', { name: 'x', n: 2, i: { $numberInt: '3' } }))).insertedIds as string[])[0]!
       expect(await json(await send(`${target}/documents/${id}?extendedJson=canonical`, 'GET'))).toMatchObject({ n: { $numberLong: '2' }, i: { $numberInt: '3' } })
       await send(target, 'DELETE')
+    })
+  })
+
+  describe('server 3.1 contract', () => {
+    const send = (url: string, method: string, body?: unknown, headers: Record<string, string> = auth()) => fetch(url, {
+      method,
+      headers: { ...headers, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    const json = async (response: Response) => JSON.parse(await response.text()) as Record<string, unknown> & Array<Record<string, unknown>>
+    const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+    async function jobState(id: string, wanted: string): Promise<Record<string, unknown>> {
+      for (let i = 0; i < 60; i++) {
+        const job = (await json(await send(`${base}/system/queue?rowsPerPage=100`, 'GET'))).find(entry => entry.id === id)
+        if (job?.state === wanted) return job
+        await pause(100)
+      }
+      throw new Error(`job ${id} never ${wanted}`)
+    }
+
+    it('runs server core 3.1 or later', () => {
+      const [major, minor] = coreVersion.split('.').map(Number)
+      expect(major! > 3 || (major === 3 && minor! >= 1)).toBe(true)
+    })
+
+    it('capabilities announce the switched-on auth flows', async () => {
+      const { features } = await json(await send(`${base}/system/capabilities`, 'GET'))
+      expect(features).toEqual(expect.arrayContaining(['authSessions', 'authRegistration:open', 'authPasswordReset', 'authPasswordless']))
+      expect(features).not.toContain('authRequireVerifiedEmail')
+      expect(features).not.toContain('authRegistration:invite')
+    })
+
+    it('PATCH /auth/profile changes the own displayName only', async () => {
+      const changed = await json(await send(`${base}/auth/profile`, 'PATCH', { displayName: 'E2E Admin' }))
+      expect(changed).toMatchObject({ user: 'e2e-admin', displayName: 'E2E Admin' })
+      const refused = await send(`${base}/auth/profile`, 'PATCH', { email: 'x@example.org' })
+      expect(refused.status).toBe(400)
+      expect((await json(refused)).msg).toBe('only displayName can be changed here: email')
+      expect(await json(await send(`${base}/auth/profile`, 'PATCH', { displayName: null }))).not.toHaveProperty('displayName')
+    })
+
+    it('deleting a running queue job is a 409 (code 4094), an unknown one a 404', async () => {
+      const slow = await $fetch<{ id: string }>('/api/e2e/enqueue', { method: 'POST', body: { name: 'e2eSlow', payload: {}, retries: 0 } })
+      await jobState(slow.id, 'running')
+      const running = await send(`${base}/system/queue/${slow.id}`, 'DELETE')
+      expect(running.status).toBe(409)
+      expect(await json(running)).toMatchObject({ code: 4094 })
+      expect((await send(`${base}/system/queue/000000000000000000000000`, 'DELETE')).status).toBe(404)
+      await jobState(slow.id, 'done')
+      expect((await send(`${base}/system/queue/${slow.id}`, 'DELETE')).status).toBe(200)
+    })
+
+    it('a mongocamp:ready listener registered after the core started still gets the server', async () => {
+      const late = await $fetch<{ id: string }>('/api/e2e/enqueue', { method: 'POST', body: { name: 'e2eLateReady', payload: {}, retries: 0 } })
+      expect(await jobState(late.id, 'done')).toMatchObject({ attempts: 1 })
     })
   })
 

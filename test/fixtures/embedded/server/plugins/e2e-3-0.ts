@@ -25,5 +25,7 @@ export default definePlugin((nitroApp) => {
     server.queue.handle('e2eAlwaysFails', () => {
       throw new Error('e2e always fails')
     })
+    // server 3.1: a job that runs long enough to be caught `running` (delete ⇒ 409, code 4094)
+    server.queue.handle('e2eSlow', () => new Promise<void>(resolve => setTimeout(resolve, 4000)))
   }) as never)
 })
