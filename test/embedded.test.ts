@@ -1465,6 +1465,11 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
         expect(await json(empty)).toMatchObject({ code: 4003 })
         const both = await send(`${target}/documents/many/delete?filter=name:apple`, 'DELETE', { $lucene: 'name:apple' })
         expect(both.status).toBe(400)
+        // no length limit in the body: a filter far over the 6 000 characters of a URL
+        const long = `name:(apple OR ${Array.from({ length: 700 }, (_, i) => `nothing${i}`).join(' OR ')})`
+        expect(long.length).toBeGreaterThan(6000)
+        expect(await json(await send(`${target}/documents/many/update`, 'PATCH', { filter: { $lucene: long }, document: { $set: { long: true } } }))).toMatchObject({ matchedCount: 1 })
+        expect(await json(await send(`${target}/documents/many/delete`, 'DELETE', { $lucene: long }))).toMatchObject({ deletedCount: 1 })
         await send(target, 'DELETE')
       })
     })

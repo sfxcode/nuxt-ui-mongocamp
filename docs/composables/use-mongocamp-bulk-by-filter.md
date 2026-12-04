@@ -25,4 +25,4 @@ An empty filter would touch the whole collection. The server only does that with
 
 ## Server facts
 
-The Lucene filter goes in the `filter` query parameter and the body is empty (`{}` for delete, `{ document, filter: {} }` for update) — a filter in both places is refused with `400`, code `4004`; no filter at all without `matchAll` is `400`, code `4003`. A filter that matches nothing changes nothing. The server loads the matching documents for its events, so very large matches use memory in proportion.
+The Lucene filter goes in the request body as `$lucene` (server 3.0: `{ $lucene }` for delete, `{ document, filter: { $lucene } }` for update), so it has no length limit; `filterCaseInsensitive` stays a query parameter. A filter in both places is refused with `400`; no filter at all without `matchAll` is `400`, code `4003`. A filter that matches nothing changes nothing. The server loads the matching documents for its events, so very large matches use memory in proportion.

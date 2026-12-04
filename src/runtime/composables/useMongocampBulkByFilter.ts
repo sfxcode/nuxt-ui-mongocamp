@@ -9,6 +9,7 @@ export interface BulkUpdateByFilterResult {
 
 /**
  * Count, delete and update by the **Lucene filter** of the list — one request each (server 1.7.0): no ids are collected,
+ * and the filter always goes in the request body (count since 2.2, delete/update as `$lucene` since 3.0), so it has no length limit;
  * so there is no cap, no id snapshot and nothing to chunk. An empty filter would touch the whole collection, which the
  * server only does with `matchAll=true`; it is sent exactly when the filter is empty, so the caller's own confirmation
  * (the typed collection name) is what guards that case. The last argument is an `AbortSignal` or
@@ -30,9 +31,9 @@ export function useMongocampBulkByFilter() {
   async function deleteByFilter(collectionName: string, filter?: string, options?: AbortSignal | FilterCallOptions): Promise<number> {
     const { signal, filterCaseInsensitive } = filterCallOptions(options)
     const lucene = clean(filter)
-    // the body must be `{}`: the server refuses a filter in both places (code 4004)
+    // server 3.0: the filter is the body (`{ $lucene }`, any length); never also in the query (a filter in both places is a 400)
     const response = await documentApi.deleteMany(
-      { collectionName, requestBody: {}, filter: lucene, matchAll: lucene === undefined ? true : undefined, filterCaseInsensitive },
+      { collectionName, requestBody: lucene === undefined ? {} : { $lucene: lucene }, matchAll: lucene === undefined ? true : undefined, filterCaseInsensitive },
       signal ? { signal } : undefined,
     )
     return response.deletedCount
@@ -46,8 +47,8 @@ export function useMongocampBulkByFilter() {
       {
         collectionName,
         // the generated type says string values only; the server takes any JSON value
-        updateRequest: { filter: {}, document: document as { [key: string]: string } },
-        filter: lucene,
+        // server 3.0: the filter of the update body as `{ $lucene }` (any length), not the query
+        updateRequest: { filter: lucene === undefined ? {} : { $lucene: lucene }, document: document as { [key: string]: string } },
         matchAll: lucene === undefined ? true : undefined,
         filterCaseInsensitive,
       },

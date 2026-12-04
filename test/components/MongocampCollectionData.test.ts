@@ -513,9 +513,9 @@ describe('MongocampCollectionData', () => {
         await wait(150)
 
         const request = mockDeleteMany.mock.calls[0]![0]
-        expect(request.filter).toContain('ali')
+        expect(request.filter).toBeUndefined()
         expect(request.matchAll).toBeUndefined()
-        expect(request.requestBody).toEqual({})
+        expect(request.requestBody.$lucene).toContain('ali')
       })
 
       it('does not ask for the name when only the rows on screen are selected', async () => {
