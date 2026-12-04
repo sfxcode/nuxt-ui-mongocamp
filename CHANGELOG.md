@@ -1,6 +1,55 @@
 # Changelog
 
 
+## v3.0.0
+
+[compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v2.6.0...v3.0.0)
+
+### 🚀 Enhancements
+
+- **errors:** Readable messages for the server 3.0 error codes ([007c2fd](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/007c2fd))
+- **bulk:** Send the filter of delete/update by filter as $lucene in the body (server 3.0) ([f137631](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/f137631))
+- **users:** Server 3.0 user fields, edit by PATCH and disable/enable ([88c8de4](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/88c8de4))
+- **account:** Own sessions of server 3.0 — list, end one, end the others ([b48f791](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/b48f791))
+- **auth:** Registration, invitation and e-mail verification pages (server 3.0) ([e82e156](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/e82e156))
+- **auth:** Forgot / reset password page (server 3.0) ([ce0c0fd](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/ce0c0fd))
+- **auth:** Login by e-mail code or link (server 3.0 passwordless) ([752b4db](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/752b4db))
+- **jobs:** Job queue of server 3.0 — states, dead letters, retry, delete ([265d4e4](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/265d4e4))
+- **webhooks:** Manage outbound webhooks of server 3.0 ([038d578](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/038d578))
+- **declaration:** Show the embeddings of a declared collection (server 3.0) ([4fcb51a](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/4fcb51a))
+- **jobs:** Say that a running queue job cannot be deleted (server 3.1) ([08875f9](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/08875f9))
+- **account:** Change the own display name (server 3.1) ([40aaeb9](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/40aaeb9))
+- **users:** Invite User follows the server's registration mode (server 3.1) ([cdf819e](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/cdf819e))
+
+### 🩹 Fixes
+
+- **grants:** A * grant does not reach the server's own collections (server 3.0) ([cf34e1c](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/cf34e1c))
+- **jobs:** Queue shows the last error of a done job muted, not red ([defc3e2](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/defc3e2))
+- **auth:** Keep a missing-grant 401 from logging the user out on every API ([6224997](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/6224997))
+
+### 📖 Documentation
+
+- Server 3.0 as the baseline, updating from 2.11 to 3.0 ([215ecd1](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/215ecd1))
+- Server 3.1 as the baseline, updating from 3.0 to 3.1 ([6891c1f](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/6891c1f))
+
+### 🏡 Chore
+
+- **playground:** Add a MongoCamp favicon in the Nuxt UI colours ([26c28d6](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/26c28d6))
+- **playground:** Try every server 3.0 feature ([6d014b0](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/6d014b0))
+- **playground:** Register the demo queue handlers with mongocamp:ready again (server 3.1) ([71943dd](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/71943dd))
+- **dependencies:** Update rollup and related plugins to version 4.70.0 ([80df79d](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/80df79d))
+- **release:** Update release command to use major version bump ([b251318](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/b251318))
+
+### ✅ Tests
+
+- **embedded:** Expect source env for CONNECTION_DATABASE when CI sets it ([40d5ed8](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/40d5ed8))
+- **server:** Contract tests for server 3.0; bump to ^3.0.0 ([24bd145](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/24bd145))
+- **server:** Contract tests for server 3.1; bump to ^3.1.0 ([ff948f9](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/ff948f9))
+
+### ❤️ Contributors
+
+- Sfxcode ([@sfxcode](https://github.com/sfxcode))
+
 ## v2.6.0
 
 [compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v2.5.0...v2.6.0)
