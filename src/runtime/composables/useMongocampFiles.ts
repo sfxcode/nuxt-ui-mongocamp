@@ -7,6 +7,7 @@ import { ignoringNotFound } from '../utils/serverError'
 import { formatBytes } from '../utils/formatBytes'
 import { effectiveRowsPerPage } from '../utils/pagingHeaders'
 import { signedLinkUrl } from '../utils/fileLinks'
+import type { FileVariant } from '../utils/imageVariants'
 import { useMongocampProxyMode } from './useMongocampProxyMode'
 import { useMongocampError } from './useMongocampError'
 
@@ -146,8 +147,13 @@ export function useMongocampFiles() {
     await bucketApi.revokeFileLinks({ bucketName })
   }
 
-  async function fetchFileBlob(bucketName: string, fileId: string): Promise<Blob> {
-    return fileApi.getFile({ bucketName, fileId })
+  /**
+   * The file's content (no download). Server 2.11: `variant` asks an image variant of a declared bucket with variants
+   * (`{ preset: 'thumb' }` or `w`/`h`/`fit`/`format`) — 501 without `sharp` on the server, 400 for one the bucket does not
+   * declare, 415 for a file that is no image (`utils/imageVariants.ts` `variantFailure`).
+   */
+  async function fetchFileBlob(bucketName: string, fileId: string, variant?: FileVariant): Promise<Blob> {
+    return fileApi.getFile({ bucketName, fileId, ...(variant ?? {}) })
   }
 
   /**

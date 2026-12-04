@@ -1165,12 +1165,14 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
         for (const key of ['mimeTypes', 'variants', 'maxBytes']) expect(info).not.toHaveProperty(key)
       })
 
-      it('image variants: undeclared size 400, without sharp 501 code 5013', async () => {
+      // `sharp` is a dev dependency since plan 38 phase 14, so the variants are made; without it the server answers 501 code
+      // 5013 (recorded in brain/project/mongocamp-server-2-11-behavior.md, pinned by the unit tests of utils/imageVariants)
+      it('image variants: an undeclared size is a 400; a declared size or preset comes back in the declared format', async () => {
         expect((await send(`${bucket}/files/${fileId}/file?w=33`, 'GET')).status).toBe(400)
         for (const query of ['w=32&format=webp', 'preset=thumb']) {
-          const missing = await send(`${bucket}/files/${fileId}/file?${query}`, 'GET')
-          expect(missing.status).toBe(501)
-          expect(await json(missing)).toMatchObject({ code: 5013 })
+          const variant = await send(`${bucket}/files/${fileId}/file?${query}`, 'GET')
+          expect(variant.status).toBe(200)
+          expect(variant.headers.get('content-type')).toBe('image/webp')
         }
       })
 

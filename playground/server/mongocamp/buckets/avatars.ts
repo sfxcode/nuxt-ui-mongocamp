@@ -4,6 +4,6 @@ export default defineMongocampBucket({
   name: 'avatars',
   maxBytes: 2_000_000,
   mimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
-  variants: { widths: [64, 320], formats: ['webp', 'png'], presets: { thumb: { w: 64, format: 'webp' } } },
+  variants: { widths: [64, 320], formats: ['webp', 'png'], presets: { thumb: { w: 64, h: 64, fit: 'cover', format: 'webp' }, preview: { w: 320, format: 'webp' } } },
   expandLinkSeconds: 600,
 })

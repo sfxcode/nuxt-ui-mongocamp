@@ -18,12 +18,13 @@ const mockUserPermissions = vi.fn()
 const mockGetBucket = vi.fn()
 const mockCreateFileLink = vi.fn()
 const mockRevokeFileLinks = vi.fn()
+const mockGetFile = vi.fn()
 const session: { isAdmin: boolean } = { isAdmin: true }
 
 mockNuxtImport('useMongocampStorage', () => () => ({ value: { profile: { user: 'carol@example.com', isAdmin: session.isAdmin, roles: [] } } }))
 mockNuxtImport('useMongocampApi', () => () => ({
   // server 2.6: the list is searched with Lucene (`POST …/files/search`); the mock answers like the GET did
-  fileApi: { listFilesRaw: mockListFilesRaw, searchFilesRaw: mockListFilesRaw, createFileLink: mockCreateFileLink },
+  fileApi: { listFilesRaw: mockListFilesRaw, searchFilesRaw: mockListFilesRaw, createFileLink: mockCreateFileLink, getFile: mockGetFile },
   bucketApi: { getBucket: mockGetBucket, revokeFileLinks: mockRevokeFileLinks },
   collectionApi: { getFieldDetails: mockGetFieldDetails, aggregateRaw: mockAggregateRaw },
   authApi: { userPermissions: mockUserPermissions },
@@ -252,6 +253,53 @@ describe('bucket distribution', () => {
       await confirm.trigger('click')
       await wait()
       expect(mockRevokeFileLinks).toHaveBeenCalledWith({ bucketName: 'photos' })
+    })
+  })
+
+  // server 2.11: thumbnails from a declared bucket's image preset
+  describe('thumbnails (server 2.11 image variants)', () => {
+    const PNG = { id: 'a'.repeat(24), filename: 'dot.png', length: 70, chunkSize: 261120, uploadDate: new Date('2026-12-03T20:00:00Z'), metadata: {} }
+    const TXT = { id: 'b'.repeat(24), filename: 'notes.txt', length: 5, chunkSize: 261120, uploadDate: new Date('2026-12-03T20:00:00Z'), metadata: {} }
+    const page = (rows: unknown[], total: number) => ({ raw: { headers: { get: () => String(total) } }, value: () => Promise.resolve(rows) })
+    async function mountPreset(preset?: string) {
+      const component = await mountSuspended(defineComponent({ setup: () => () => h(UApp, () => h(MongocampBucketFiles, { bucketName: 'photos', thumbnailPreset: preset })) }), { route: '/' })
+      await wait(150)
+      return component
+    }
+    const refused = (status: number, code: number) => Object.assign(new Error('Response returned an error code'), { name: 'ResponseError', response: new Response(JSON.stringify({ code, msg: 'x' }), { status }) })
+
+    beforeEach(() => {
+      URL.createObjectURL = vi.fn(() => 'blob:thumb')
+      URL.revokeObjectURL = vi.fn()
+    })
+
+    it('loads the preset for image files only and shows it in a first column', async () => {
+      mockListFilesRaw.mockResolvedValue(page([PNG, TXT], 2))
+      mockGetFile.mockResolvedValue(new Blob(['x'], { type: 'image/webp' }))
+      const component = await mountPreset('thumb')
+      expect(mockGetFile).toHaveBeenCalledTimes(1)
+      expect(mockGetFile).toHaveBeenCalledWith({ bucketName: 'photos', fileId: 'a'.repeat(24), preset: 'thumb' })
+      expect(component.findAll('[data-test="file-thumbnail"]')).toHaveLength(1)
+    })
+
+    it('without sharp on the server (501) drops the column and says why, asking nothing more', async () => {
+      const other = { ...PNG, id: 'c'.repeat(24), filename: 'two.png' }
+      mockListFilesRaw.mockResolvedValue(page([PNG, other], 2))
+      mockGetFile.mockRejectedValue(refused(501, 5013))
+      const component = await mountPreset('thumb')
+      expect(mockGetFile).toHaveBeenCalledTimes(1)
+      expect(component.find('[data-test="file-thumbnail"]').exists()).toBe(false)
+      expect(component.find('[data-test="thumbnails-off"]').text()).toContain('sharp')
+    })
+
+    it('an unknown preset (400) drops the column too; no preset, no request', async () => {
+      mockListFilesRaw.mockResolvedValue(page([PNG], 1))
+      mockGetFile.mockRejectedValue(refused(400, -1))
+      const component = await mountPreset('nope')
+      expect(component.find('[data-test="thumbnails-off"]').text()).toContain('no such image preset')
+      mockGetFile.mockClear()
+      await mountPreset(undefined)
+      expect(mockGetFile).not.toHaveBeenCalled()
     })
   })
 })

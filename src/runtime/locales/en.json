@@ -461,7 +461,13 @@
       "revokeLinksTitle": "Revoke all links",
       "revokeLinksDescription": "Every signed link of this bucket stops working at once (also links shared with others). New links can be created afterwards.",
       "revokeLinksConfirm": "Revoke links",
-      "linksRevoked": "All links of the bucket were revoked"
+      "linksRevoked": "All links of the bucket were revoked",
+      "thumbnailsOff": {
+        "noSupport": "No thumbnails: the server cannot make image variants (it needs the optional package sharp).",
+        "refused": "No thumbnails: the bucket has no such image preset.",
+        "notImage": "",
+        "other": ""
+      }
     },
     "jobs": {
       "heading": "Jobs",

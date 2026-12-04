@@ -25,9 +25,9 @@ beforeEach(() => {
   URL.revokeObjectURL = revokeUrl
 })
 
-async function mountPreview(f: ReturnType<typeof file>, open = true) {
+async function mountPreview(f: ReturnType<typeof file>, open = true, preset?: string) {
   const c = await mountSuspended(defineComponent({
-    setup: () => () => h(UApp, () => h(MongocampFilePreview, { bucketName: 'photos', file: f, open })),
+    setup: () => () => h(UApp, () => h(MongocampFilePreview, { bucketName: 'photos', file: f, open, preset })),
   }), { route: '/' })
   await flushPromises()
   await new Promise(resolve => setTimeout(resolve, 50))
@@ -74,5 +74,24 @@ describe('MongocampFilePreview', () => {
     const c = await mountPreview(file('a.png'))
     c.unmount()
     expect(revokeUrl).toHaveBeenCalledWith('blob:preview')
+  })
+
+  // server 2.11: an image variant preset of a declared bucket
+  it('asks the preset for an image and falls back to the original when the variant fails', async () => {
+    mockFetchBlob.mockResolvedValue(new Blob(['x'], { type: 'image/webp' }))
+    await mountPreview(file('a.png'), true, 'large')
+    expect(mockFetchBlob).toHaveBeenCalledWith('photos', 'f1', { preset: 'large' })
+
+    mockFetchBlob.mockReset()
+    mockFetchBlob.mockRejectedValueOnce(new Error('501 sharp missing')).mockResolvedValueOnce(new Blob(['x'], { type: 'image/png' }))
+    await mountPreview(file('b.png'), true, 'large')
+    expect(mockFetchBlob.mock.calls.map(call => call[2])).toEqual([{ preset: 'large' }, undefined])
+    expect(document.body.querySelector('img')).not.toBeNull()
+  })
+
+  it('never asks a preset for a file that is no image', async () => {
+    mockFetchBlob.mockResolvedValue(new Blob(['{"a":1}']))
+    await mountPreview(file('a.json'), true, 'large')
+    expect(mockFetchBlob).toHaveBeenCalledWith('photos', 'f1')
   })
 })

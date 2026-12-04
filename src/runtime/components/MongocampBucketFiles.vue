@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, ref, resolveComponent, watch } from 'vue'
+import { computed, h, onBeforeUnmount, ref, resolveComponent, watch } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import type { Column } from '@tanstack/vue-table'
 import type { FileInformation } from '@sfxcode/nuxt-mongocamp-server'
@@ -11,11 +11,14 @@ import { useMongocampPermissions } from '../composables/useMongocampPermissions'
 import { useMongocampLimits } from '../composables/useMongocampLimits'
 import MongocampCollectionCharts from './MongocampCollectionCharts.vue'
 import { useMongocampQuery } from '../composables/useMongocampQuery'
-import { parseMetadataJson } from '../utils/filePreview'
+import { parseMetadataJson, previewKind } from '../utils/filePreview'
 import { useMongocampUi } from '../composables/useMongocampUi'
 import { useMongocampPaths } from '../composables/useMongocampPaths'
 import { bucketDeclarationOf } from '../utils/bucketInfo'
 import { LINK_DURATIONS } from '../utils/fileLinks'
+import { stopsAllVariants, variantFailure } from '../utils/imageVariants'
+import type { VariantFailure } from '../utils/imageVariants'
+import { readServerError } from '../utils/serverError'
 import { useMongocampError } from '../composables/useMongocampError'
 import MongocampConfirmByName from './MongocampConfirmByName.vue'
 import type { BucketDeclarationInfo } from '../utils/bucketInfo'
@@ -26,6 +29,11 @@ const props = defineProps<{
   hideRefresh?: boolean
   // where a referencing collection's data page lives (falls back to the module option `paths.collections`)
   collectionsPath?: string
+  // server 2.11: a preset of the declared bucket's image variants (`variants.presets`) — shows a thumbnail column (and the
+  // preview asks it for images). The server does not announce presets, so the app names one it declared.
+  thumbnailPreset?: string
+  // server 2.11: a preset the preview asks for images (falls back to the original)
+  previewPreset?: string
 }>()
 
 const emit = defineEmits<{
@@ -48,6 +56,7 @@ const {
   getBucketInfo,
   createFileLink,
   revokeFileLinks,
+  fetchFileBlob,
 } = useMongocampFiles()
 const { describeServerError } = useMongocampError()
 const toast = useToast()
@@ -119,6 +128,57 @@ async function revokeLinks() {
   await revokeFileLinks(props.bucketName)
   toast.add({ title: t('nuxtUiMongocamp.bucketFiles.linksRevoked'), color: 'success' })
 }
+
+// ---- thumbnails (server 2.11 image variants): the images on the page, asked once each with `preset`, as blob URLs ----
+const thumbnails = ref<Map<string, string | null>>(new Map())
+// why thumbnails are off for the whole bucket (`sharp` missing on the server, or no such preset): the column goes away
+const thumbnailsStopped = ref<VariantFailure | null>(null)
+const showsThumbnails = computed(() => Boolean(props.thumbnailPreset) && thumbnailsStopped.value === null)
+let thumbnailRun = 0
+
+function releaseThumbnails(keep: Set<string> = new Set()) {
+  const next = new Map<string, string | null>()
+  for (const [id, url] of thumbnails.value) {
+    if (keep.has(id)) next.set(id, url)
+    else if (url) URL.revokeObjectURL(url)
+  }
+  thumbnails.value = next
+}
+
+async function loadThumbnails(list: FileInformation[]) {
+  const preset = props.thumbnailPreset
+  const run = ++thumbnailRun
+  releaseThumbnails(new Set(list.map(file => file.id)))
+  if (!preset || thumbnailsStopped.value) return
+  for (const file of list) {
+    if (run !== thumbnailRun || thumbnailsStopped.value) return
+    if (thumbnails.value.has(file.id) || previewKind(file.filename) !== 'image') continue
+    try {
+      const blob = await fetchFileBlob(props.bucketName, file.id, { preset })
+      if (run !== thumbnailRun) return
+      thumbnails.value = new Map(thumbnails.value).set(file.id, URL.createObjectURL(blob))
+    }
+    catch (e) {
+      const failure = variantFailure(await readServerError(e))
+      if (run !== thumbnailRun) return
+      if (stopsAllVariants(failure)) {
+        thumbnailsStopped.value = failure
+        releaseThumbnails()
+        return
+      }
+      thumbnails.value = new Map(thumbnails.value).set(file.id, null)
+    }
+  }
+}
+
+watch(() => [props.bucketName, props.thumbnailPreset], () => {
+  thumbnailsStopped.value = null
+  releaseThumbnails()
+})
+onBeforeUnmount(() => {
+  thumbnailRun++
+  releaseThumbnails()
+})
 
 const referencingLinks = computed(() => (bucketDeclaration.value?.referencedBy ?? []).map(ref => ({
   key: `${ref.collection}:${ref.field}`,
@@ -410,7 +470,18 @@ function makeActionsColumn(): TableColumn<FileInformation> {
   }
 }
 
+const thumbnailColumn = (): TableColumn<FileInformation> => ({
+  id: 'thumbnail',
+  header: '',
+  cell: ({ row }) => {
+    const url = thumbnails.value.get(row.original.id)
+    if (url) return h('img', { 'src': url, 'alt': '', 'class': 'size-10 rounded object-cover', 'data-test': 'file-thumbnail' })
+    return h('span', { class: 'inline-block size-10' })
+  },
+})
+
 const columns = computed<TableColumn<FileInformation>[]>(() => [
+  ...(showsThumbnails.value ? [thumbnailColumn()] : []),
   {
     accessorKey: 'filename',
     header: ({ column }) => sortHeader(column, t('nuxtUiMongocamp.bucketFiles.columnFilename')),
@@ -435,6 +506,8 @@ const columns = computed<TableColumn<FileInformation>[]>(() => [
 ])
 
 const files = ref<FileInformation[]>([])
+// server 2.11: the thumbnails follow the page on screen (see `loadThumbnails`)
+watch(files, list => void loadThumbnails(list))
 const loading = ref(false)
 const filterText = ref('')
 const sorting = ref<SortEntry[]>([])
@@ -765,7 +838,15 @@ defineExpose({ refresh: init })
       v-model:open="previewOpen"
       :bucket-name="bucketName"
       :file="fileToPreview"
+      :preset="previewPreset"
     />
+    <p
+      v-if="thumbnailPreset && thumbnailsStopped"
+      class="text-xs text-muted"
+      data-test="thumbnails-off"
+    >
+      {{ t(`nuxtUiMongocamp.bucketFiles.thumbnailsOff.${thumbnailsStopped}`) }}
+    </p>
 
     <UModal
       v-model:open="shareOpen"

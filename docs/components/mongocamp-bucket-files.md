@@ -25,6 +25,8 @@ Typically reached via [`MongocampCollections`](/components/mongocamp-collections
 |---|---|---|
 | `bucketName` | `string` | The GridFS bucket to browse (no `.files`/`.chunks` suffix — the bare bucket name) |
 | `hideRefresh` | `boolean` | Hide the component's own reload button, e.g. when the page calls the exposed `refresh()` from its own header. Default `false`. |
+| `thumbnailPreset` | `string` | Server 2.11: an image preset of the declared bucket (`variants.presets`, e.g. `thumb`) — adds a thumbnail column for image files (asked once each, as blob URLs, freed on page change). Without `sharp` on the server (501) or for an unknown preset (400) the column goes away with a one-line note and nothing more is asked. |
+| `previewPreset` | `string` | Server 2.11: the preset the preview asks for images (falls back to the original). |
 | `collectionsPath` | `string` | Where a referencing collection's data page lives (the **Referenced by** links); falls back to the module option `paths.collections`. |
 
 ## Signed links (server 2.11)

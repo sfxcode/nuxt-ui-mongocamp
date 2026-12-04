@@ -13,6 +13,7 @@ Drawer (`USlideover`) that previews one file of a GridFS bucket. Used by [`Mongo
 | `bucketName` | `string` | Bare bucket name |
 | `file` | `FileInformation` | The file (from `listFiles`) |
 | `v-model:open` | `boolean` | Drawer state; the file is only fetched while open |
+| `preset` | `string` | Server 2.11: an image variant preset of the declared bucket to show instead of the original image (smaller to load); any failure falls back to the original |
 
 ## What is shown
 

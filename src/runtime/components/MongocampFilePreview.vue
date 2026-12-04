@@ -11,6 +11,11 @@ import { useMongocampUi } from '../composables/useMongocampUi'
 const props = defineProps<{
   bucketName: string
   file?: FileInformation
+  /**
+   * Server 2.11: an image variant preset of the declared bucket (`variants.presets`) to show instead of the original —
+   * smaller to load. Any failure (no `sharp` on the server, no such preset) falls back to the original.
+   */
+  preset?: string
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
@@ -41,6 +46,18 @@ function release() {
   error.value = ''
 }
 
+async function fetchImageOrOriginal(file: FileInformation): Promise<Blob> {
+  if (props.preset && kind.value === 'image') {
+    try {
+      return await fetchFileBlob(props.bucketName, file.id, { preset: props.preset })
+    }
+    catch {
+      // the original instead
+    }
+  }
+  return fetchFileBlob(props.bucketName, file.id)
+}
+
 async function load() {
   const current = ++generation
   release()
@@ -51,7 +68,7 @@ async function load() {
   }
   loading.value = true
   try {
-    const blob = await fetchFileBlob(props.bucketName, file.id)
+    const blob = await fetchImageOrOriginal(file)
     if (current !== generation) return
     if (kind.value === 'image' || kind.value === 'pdf') {
       objectUrl.value = URL.createObjectURL(blob)

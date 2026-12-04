@@ -23,6 +23,7 @@ const {
   getFileInformation,     // (bucketName: string, fileId: string) => Promise<FileInformation> — one file (404 rejects)
   createFileLink,         // (bucketName, fileId, { expiresIn? }) => Promise<{ url, expiresAt, token }> — server 2.11 signed link, url absolute
   revokeFileLinks,        // (bucketName) => Promise<void> — server 2.11: every earlier link of the bucket stops working
+  // fetchFileBlob(bucketName, fileId, variant?) — server 2.11 `variant`: { preset } or { w, h, fit, format } of a declared bucket
   deleteFile,             // (bucketName: string, fileId: string) => Promise<boolean>
   updateFileInformation,  // (bucketName: string, fileId: string, options: UpdateFileInformationOptions) => Promise<boolean>
   listBuckets,            // () => Promise<string[]>

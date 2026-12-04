@@ -461,7 +461,13 @@
       "revokeLinksTitle": "Alle Links widerrufen",
       "revokeLinksDescription": "Jeder signierte Link dieses Buckets funktioniert sofort nicht mehr (auch weitergegebene Links). Neue Links können danach erstellt werden.",
       "revokeLinksConfirm": "Links widerrufen",
-      "linksRevoked": "Alle Links des Buckets wurden widerrufen"
+      "linksRevoked": "Alle Links des Buckets wurden widerrufen",
+      "thumbnailsOff": {
+        "noSupport": "Keine Vorschaubilder: Der Server kann keine Bildvarianten erzeugen (er braucht das optionale Paket sharp).",
+        "refused": "Keine Vorschaubilder: Der Bucket hat keine solche Bildvorgabe.",
+        "notImage": "",
+        "other": ""
+      }
     },
     "jobs": {
       "heading": "Jobs",

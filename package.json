@@ -95,6 +95,7 @@
     "happy-dom": "^21.0.4",
     "nitro": "3.0.261103-rc",
     "nuxt": "^4.7.1",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.3",
     "vitepress": "2.0.0-alpha.18",
     "vitest": "^5.1.2",
