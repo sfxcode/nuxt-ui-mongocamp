@@ -124,8 +124,9 @@ const DEMO_ROLES = [
   { name: 'demo-reader', collectionGrants: [grant('orders', true, false), grant('notes', false), grant('articles', false), { name: 'test_images', read: true, write: false, administrate: false, grantType: 'BUCKET' }] },
 ]
 const DEMO_USERS = [
-  { userId: 'demo-manager', password: env.MONGOCAMP_DEMO_MANAGER_PASSWORD, roles: ['manager'] },
-  { userId: 'demo-reader', password: env.MONGOCAMP_DEMO_READER_PASSWORD, roles: ['demo-reader'] },
+  // server 3.0 user fields (plan 39): display name and a (verified) address, set with PATCH /admin/users/{id}
+  { userId: 'demo-manager', password: env.MONGOCAMP_DEMO_MANAGER_PASSWORD, roles: ['manager'], fields: { displayName: 'Demo Manager', email: 'demo-manager@example.org', emailVerified: true } },
+  { userId: 'demo-reader', password: env.MONGOCAMP_DEMO_READER_PASSWORD, roles: ['demo-reader'], fields: { displayName: 'Demo Reader', email: 'demo-reader@example.org', emailVerified: true } },
 ].filter(user => user.password)
 
 if (DEMO_USERS.length) {
@@ -141,9 +142,10 @@ if (DEMO_USERS.length) {
       console.log(`${user.userId}: updated (roles ${user.roles.join(', ')})`)
     }
     else {
-      await admin('PUT', 'users', user)
+      await admin('PUT', 'users', { userId: user.userId, password: user.password, roles: user.roles })
       console.log(`${user.userId}: created (roles ${user.roles.join(', ')})`)
     }
+    await admin('PATCH', `users/${user.userId}`, user.fields)
   }
 }
 else {

@@ -48,8 +48,8 @@ export default definePlugin((nitroApp) => {
 })
 ```
 
-The hook is not awaited by the request, so a slow mail server does not slow the answer. The playground logs the mails
-to the console instead (`MONGOCAMP_AUTH_MAIL_LOG=true`).
+The hook is not awaited by the request, so a slow mail server does not slow the answer. The playground prints the mails
+to the console of the dev server instead (`playground/server/plugins/playground-auth-mail.ts`).
 
 ## No account enumeration
 

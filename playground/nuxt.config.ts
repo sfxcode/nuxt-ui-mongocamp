@@ -48,7 +48,17 @@ export default defineNuxtConfig({
     url: process.env.MONGOCAMP_EXTERNAL === 'true' ? process.env.MONGOCAMP_URL : '',
     server: {
       enabled: process.env.MONGOCAMP_EXTERNAL !== 'true',
-      config: { CONNECTION_DATABASE: process.env.CONNECTION_DATABASE ?? 'nuxt-ui-mongocamp-playground' },
+      config: {
+        CONNECTION_DATABASE: process.env.CONNECTION_DATABASE ?? 'nuxt-ui-mongocamp-playground',
+        // server 3.0 (plan 39): every auth flow on — the mails go to the console (server/plugins/playground-auth-mail.ts)
+        AUTH_SESSIONS: true,
+        AUTH_REGISTRATION: 'open',
+        AUTH_PASSWORD_RESET: true,
+        AUTH_PASSWORDLESS: true,
+        AUTH_APP_URL: 'http://localhost:3000',
+        // the demo webhook receiver is this app (server/api/playground/webhook.post.ts)
+        WEBHOOKS_ALLOW_PRIVATE: true,
+      },
     },
     // Optional — only needed to demo server proxy auth mode (MONGOCAMP_USE_SERVER_PROXY=true
     // below). Stored server-side only, never sent to the browser.
