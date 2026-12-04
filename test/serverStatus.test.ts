@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { outcomeOfError, serverHealth } from '../src/runtime/utils/serverStatus'
+import { failingChecks, healthAnswerOf, outcomeOfError, serverHealth } from '../src/runtime/utils/serverStatus'
 
 const base = { info: 'ok', stats: 'ok', hasConnections: true, versionKnown: true } as const
 
@@ -48,5 +48,24 @@ describe('outcomeOfError', () => {
     expect(outcomeOfError(new Error('network'))).toBe('failed')
     expect(outcomeOfError(null)).toBe('failed')
     expect(outcomeOfError({ response: {} })).toBe('failed')
+  })
+})
+
+describe('health answers (server 2.11)', () => {
+  it('readiness takes part: ok, a 503 (refused) is partial, no answer anywhere is down', () => {
+    const skipped = { info: 'skipped' as const, stats: 'skipped' as const, hasConnections: false, versionKnown: false }
+    expect(serverHealth({ ...skipped, ready: 'ok' })).toBe('ok')
+    expect(serverHealth({ ...skipped, ready: 'refused' })).toBe('partial')
+    expect(serverHealth({ ...skipped, ready: 'failed' })).toBe('down')
+    expect(serverHealth({ info: 'ok', stats: 'ok', hasConnections: true, versionKnown: true, ready: 'refused' })).toBe('partial')
+  })
+
+  it('healthAnswerOf reads the checks defensively; failingChecks names the failing ones', () => {
+    const answer = healthAnswerOf({ status: 'unavailable', checks: [{ name: 'mongodb', ok: true }, { name: 'migrations', ok: false }, { ok: false }, 'x'] }, 503)
+    expect(answer).toEqual({ ok: false, checks: [{ name: 'mongodb', ok: true }, { name: 'migrations', ok: false }] })
+    expect(failingChecks(answer)).toEqual(['migrations'])
+    expect(healthAnswerOf({ status: 'ok', checks: [] }, 200)).toEqual({ ok: true, checks: [] })
+    expect(healthAnswerOf(null, 503)).toEqual({ ok: false, checks: [] })
+    expect(failingChecks(null)).toEqual([])
   })
 })

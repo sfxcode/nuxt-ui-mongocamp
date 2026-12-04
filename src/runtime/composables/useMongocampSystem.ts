@@ -3,6 +3,9 @@ import type { Capabilities, ClusterMemberInformation, DatabaseInfo, SystemStats 
 import { buildConfigRows } from '../utils/configRows'
 import type { ConfigRow } from '../utils/configRows'
 
+import { healthAnswerOf } from '../utils/serverStatus'
+import type { ServerHealthAnswer } from '../utils/serverStatus'
+
 const REQUEST_TIMEOUT_MS = 15000
 
 // The generated API client has no built-in request timeout, so a hung server
@@ -87,5 +90,22 @@ export function useMongocampSystem() {
     return systemApi.systemCapabilities(withTimeout())
   }
 
-  return { getCluster, getServerInfo, getStats, getCapabilities, listDatabases, getDatabaseInfos, getDatabaseInfo, listCollectionsByDatabase, listConfigurations, getConfig }
+  /**
+   * Server 2.11 health, no login needed: `live` (the process answers; 503 while it shuts down) or `ready` (MongoDB answers a
+   * ping, the migrations are applied, not shutting down; 503 names the failing checks, administrators also get messages).
+   * A 503 is an answer, returned like a 200; only no answer at all (network, timeout) rejects.
+   */
+  async function getHealth(kind: 'live' | 'ready' = 'ready'): Promise<ServerHealthAnswer> {
+    try {
+      const response = kind === 'live' ? await systemApi.healthLiveRaw(withTimeout()) : await systemApi.healthReadyRaw(withTimeout())
+      return healthAnswerOf(await response.raw.json(), response.raw.status)
+    }
+    catch (error) {
+      const response = (error as { response?: Response } | null)?.response
+      if (response?.status === 503) return healthAnswerOf(await response.clone().json().catch(() => null), 503)
+      throw error
+    }
+  }
+
+  return { getCluster, getServerInfo, getStats, getCapabilities, getHealth, listDatabases, getDatabaseInfos, getDatabaseInfo, listCollectionsByDatabase, listConfigurations, getConfig }
 }

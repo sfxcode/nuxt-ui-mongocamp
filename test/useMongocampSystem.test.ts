@@ -16,7 +16,7 @@ const mockApplicationApi = {
   updateConfiguration: vi.fn(),
 }
 
-const mockSystemApi = { viewCluster: vi.fn(), systemInfo: vi.fn(), systemStats: vi.fn(), systemCapabilities: vi.fn() }
+const mockSystemApi = { viewCluster: vi.fn(), systemInfo: vi.fn(), systemStats: vi.fn(), systemCapabilities: vi.fn(), healthLiveRaw: vi.fn(), healthReadyRaw: vi.fn() }
 
 vi.mock('#imports', () => ({
   useMongocampClientApi: () => ({ databaseApi: mockDatabaseApi, applicationApi: mockApplicationApi, systemApi: mockSystemApi }),
@@ -135,7 +135,7 @@ describe('read-only server settings', () => {
 
     await system.listConfigurations()
 
-    expect(Object.keys(system).sort()).toEqual(['getCapabilities', 'getCluster', 'getConfig', 'getDatabaseInfo', 'getDatabaseInfos', 'getServerInfo', 'getStats', 'listCollectionsByDatabase', 'listConfigurations', 'listDatabases'])
+    expect(Object.keys(system).sort()).toEqual(['getCapabilities', 'getCluster', 'getConfig', 'getDatabaseInfo', 'getDatabaseInfos', 'getHealth', 'getServerInfo', 'getStats', 'listCollectionsByDatabase', 'listConfigurations', 'listDatabases'])
     // GET /system/settings holds nothing but the configuration map with its secrets (server 2.2) — never asked
     expect(mockApplicationApi.settings).not.toHaveBeenCalled()
     expect(mockApplicationApi.shutdown).not.toHaveBeenCalled()
@@ -203,5 +203,25 @@ describe('getStats / getCapabilities', () => {
 
     expect(await getCapabilities()).toBe(capabilities)
     expect(mockSystemApi.systemCapabilities).toHaveBeenCalledWith(withAbortSignal())
+  })
+})
+
+// server 2.11 health, answers as plan 38 phase 1 recorded them
+describe('getHealth', () => {
+  const ready = { status: 'ok', checks: [{ name: 'mongodb', ok: true }, { name: 'migrations', ok: true }, { name: 'shutdown', ok: true }] }
+
+  it('reads readiness (default) and liveness', async () => {
+    mockSystemApi.healthReadyRaw.mockResolvedValueOnce({ raw: new Response(JSON.stringify(ready), { status: 200 }) })
+    expect(await useMongocampSystem().getHealth()).toEqual({ ok: true, checks: ready.checks })
+    mockSystemApi.healthLiveRaw.mockResolvedValueOnce({ raw: new Response(JSON.stringify({ status: 'ok', checks: [] }), { status: 200 }) })
+    expect(await useMongocampSystem().getHealth('live')).toEqual({ ok: true, checks: [] })
+  })
+
+  it('a 503 is an answer naming the failing check; no answer rejects', async () => {
+    const body = { status: 'unavailable', checks: [{ name: 'mongodb', ok: true }, { name: 'migrations', ok: false, message: 'pending: 2026-12-04-x' }] }
+    mockSystemApi.healthReadyRaw.mockRejectedValueOnce(Object.assign(new Error('Response returned an error code'), { name: 'ResponseError', response: new Response(JSON.stringify(body), { status: 503 }) }))
+    expect(await useMongocampSystem().getHealth()).toEqual({ ok: false, checks: [{ name: 'mongodb', ok: true }, { name: 'migrations', ok: false, message: 'pending: 2026-12-04-x' }] })
+    mockSystemApi.healthReadyRaw.mockRejectedValueOnce(Object.assign(new Error('The request failed'), { name: 'FetchError' }))
+    await expect(useMongocampSystem().getHealth()).rejects.toMatchObject({ name: 'FetchError' })
   })
 })

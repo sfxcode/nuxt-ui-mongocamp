@@ -46,6 +46,8 @@ What appears depends on who is looking:
 | Signed in, not an administrator | name, MongoCamp version and the MongoDB **major** version; `ok` while the server answers | `GET /system/capabilities` (every user may read it) |
 | Administrator, or [server proxy mode](/guide/server-proxy-auth) | plus connections, a usage meter and the uptime; the block is a link to the server page | `GET /system/info`, `GET /system/stats` |
 
+Server 2.11: the block also asks `/health/ready` (no login needed, so a signed-out page gets a status too). A 503 — a failing check such as `migrations` — makes it *partial* and names the check in the health text ("not ready: migrations"); no answer from anything is *down*. `useMongocampConnection().check()` (the `offline` option) asks `/health/live`.
+
 Both `/system/info` and `/system/stats` are for administrators only, so a known non-administrator is not asked for them. A refused request (the server answered with an error) makes the health *partial*: the block then shows the name and version and "some details unavailable"; only no answer at all is *down*.
 
 ## Exposed

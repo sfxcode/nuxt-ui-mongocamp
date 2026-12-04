@@ -12,7 +12,7 @@ export interface MongocampConnection {
   isOnline: ComputedRef<boolean>
   /** When the server last answered a check or a reported request. */
   lastAnswer: Ref<string | null>
-  /** Asks the server now (`GET /version`, with a short timeout) and returns the new state. */
+  /** Asks the server now (`GET /health/live`, server 2.11, with a short timeout) and returns the new state. */
   check: () => Promise<ConnectionState>
   /**
    * Feeds the outcome of an app's own request into the state, so a failing request switches to `unreachable` at once
@@ -55,7 +55,8 @@ export function useMongocampConnection(): MongocampConnection {
     // stale verdict and the retries — which only run while `unreachable` — would never start
     apply('browser-online')
     try {
-      await systemApi.version({ signal: AbortSignal.timeout(CONNECTION_CHECK_TIMEOUT_MS) })
+      // server 2.11: the liveness answer is the cheapest request without a login (a 503 while shutting down is an answer too)
+      await systemApi.healthLive({ signal: AbortSignal.timeout(CONNECTION_CHECK_TIMEOUT_MS) })
       report()
     }
     catch (error) {

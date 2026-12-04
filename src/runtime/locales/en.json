@@ -1373,7 +1373,8 @@
       "down": "Server not reachable",
       "connections": "Connections",
       "uptime": "Up {time}",
-      "details": "Server status details"
+      "details": "Server status details",
+      "notReady": "not ready: {checks}"
     },
     "userAccess": {
       "heading": "Your access",

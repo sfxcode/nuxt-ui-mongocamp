@@ -11,6 +11,7 @@ const {
   getCluster,                // () => Promise<{ coordinator, members }>
   getStats,                  // () => Promise<SystemStats>  — uptime, connections, opcounters, replicaSet; `partial` without clusterMonitor; administrators only
   getCapabilities,           // () => Promise<Capabilities> — features, mongoDbMajor, limits, refused aggregation stages; every logged-in user
+  getHealth,                 // (kind = 'ready' | 'live') => Promise<{ ok, checks[{ name, ok, message? }] }> — server 2.11, no login; a 503 is an answer (ok false), only no answer rejects
   getServerInfo,             // () => Promise<{ mongoDbVersion, mongoDbVersionArray }>  — MongoDB server version; administrators only (others: `getCapabilities().mongoDbMajor`)
   listConfigurations,        // () => Promise<ConfigRow[]>   — sorted by key, secrets already masked
   getConfig,                 // (configurationKey: string) => Promise<ConfigRow>  — masked

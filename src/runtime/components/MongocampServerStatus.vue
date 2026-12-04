@@ -3,8 +3,8 @@ import { computed, onMounted, ref, resolveComponent, watch } from 'vue'
 import { useI18n, useMongocampAdminGate, useMongocampAutoRefresh, useMongocampPaths, useMongocampProxyMode, useMongocampRoles, useMongocampStorage, useMongocampSystem } from '#imports'
 import { useNuxtApp } from '#app'
 import { connectionUsage, formatCount, formatUptime } from '../utils/serverInfo'
-import { outcomeOfError, serverHealth } from '../utils/serverStatus'
-import type { Outcome } from '../utils/serverStatus'
+import { failingChecks, outcomeOfError, serverHealth } from '../utils/serverStatus'
+import type { Outcome, ServerHealthAnswer } from '../utils/serverStatus'
 
 const props = withDefaults(defineProps<{
   // only a coloured dot with the health text as its tooltip — for a collapsed sidebar
@@ -21,7 +21,7 @@ const props = withDefaults(defineProps<{
 const { t } = useI18n()
 const paths = useMongocampPaths()
 const { $mongocampVersion } = useNuxtApp()
-const { getStats, getServerInfo, getCapabilities } = useMongocampSystem()
+const { getStats, getServerInfo, getCapabilities, getHealth } = useMongocampSystem()
 const { canSeeAdmin } = useMongocampRoles()
 const { blocked } = useMongocampAdminGate()
 const state = useMongocampStorage()
@@ -33,7 +33,10 @@ const server = computed(() => $mongocampVersion.value)
 const mongoDbVersion = ref<string>()
 const connections = ref<{ current: number, available: number }>()
 const uptimeSeconds = ref<number>()
-const outcome = ref<{ info: Outcome, stats: Outcome }>({ info: 'skipped', stats: 'skipped' })
+const outcome = ref<{ info: Outcome, stats: Outcome, ready: Outcome }>({ info: 'skipped', stats: 'skipped', ready: 'skipped' })
+// server 2.11: `/health/ready` for everyone (no login) — the failing checks name what is wrong
+const readiness = ref<ServerHealthAnswer | null>(null)
+const notReady = computed(() => failingChecks(readiness.value))
 
 // both requests need a login. `/system/info` and the load (`/system/stats`) are for administrators on server 2.0: a known
 // non-administrator is asked for the capabilities instead (every user may read them; they carry the MongoDB major version)
@@ -48,10 +51,12 @@ async function databaseInfo(): Promise<{ mongoDbVersion?: string }> {
 }
 
 async function refresh() {
-  const [info, stats] = await Promise.allSettled([
+  const [info, stats, ready] = await Promise.allSettled([
     canAskInfo.value ? databaseInfo() : Promise.reject(new Error('skipped')),
     canAskStats.value ? getStats() : Promise.reject(new Error('skipped')),
+    getHealth('ready'),
   ])
+  readiness.value = ready.status === 'fulfilled' ? ready.value : null
 
   mongoDbVersion.value = info.status === 'fulfilled' ? info.value.mongoDbVersion || undefined : undefined
   const current = stats.status === 'fulfilled' ? stats.value.connections?.current : undefined
@@ -63,13 +68,17 @@ async function refresh() {
   outcome.value = {
     info: !canAskInfo.value ? 'skipped' : info.status === 'fulfilled' ? 'ok' : outcomeOfError(info.reason),
     stats: !canAskStats.value ? 'skipped' : stats.status === 'fulfilled' ? 'ok' : outcomeOfError(stats.reason),
+    // a 503 (a failing check) is the server answering: partial, not down
+    ready: ready.status === 'rejected' ? outcomeOfError(ready.reason) : ready.value.ok ? 'ok' : 'refused',
   }
   // lets the refresh loop back off while the server is away
-  if (health.value === 'down' && canAskInfo.value) throw info.status === 'rejected' ? info.reason : new Error('server unreachable')
+  if (health.value === 'down') throw ready.status === 'rejected' ? ready.reason : new Error('server unreachable')
 }
 
 const health = computed(() => serverHealth({ ...outcome.value, hasConnections: !!connections.value, versionKnown: !!server.value }))
-const healthLabel = computed(() => t(`nuxtUiMongocamp.serverStatus.${health.value}`))
+const healthLabel = computed(() => notReady.value.length > 0
+  ? `${t(`nuxtUiMongocamp.serverStatus.${health.value}`)} — ${t('nuxtUiMongocamp.serverStatus.notReady', { checks: notReady.value.join(', ') })}`
+  : t(`nuxtUiMongocamp.serverStatus.${health.value}`))
 const dotClass = computed(() => ({ ok: 'bg-success', partial: 'bg-warning', down: 'bg-error' }[health.value]))
 
 const usage = computed(() => connections.value ? connectionUsage(connections.value.current, connections.value.available) : null)

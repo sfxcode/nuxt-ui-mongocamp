@@ -1373,7 +1373,8 @@
       "down": "Server nicht erreichbar",
       "connections": "Verbindungen",
       "uptime": "Läuft seit {time}",
-      "details": "Details zum Serverstatus"
+      "details": "Details zum Serverstatus",
+      "notReady": "nicht bereit: {checks}"
     },
     "userAccess": {
       "heading": "Ihr Zugriff",

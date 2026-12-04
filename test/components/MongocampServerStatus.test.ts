@@ -4,14 +4,15 @@ import { UApp } from '#components'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import MongocampServerStatus from '../../src/runtime/components/MongocampServerStatus.vue'
 
-const { getServerInfo, getStats, getCapabilities, storage } = vi.hoisted(() => ({
+const { getServerInfo, getStats, getCapabilities, getHealth, storage } = vi.hoisted(() => ({
   getServerInfo: vi.fn(),
+  getHealth: vi.fn(),
   getStats: vi.fn(),
   getCapabilities: vi.fn(),
   storage: { value: { token: 't', profile: { isAdmin: true } } as { token?: string, profile?: { isAdmin?: boolean, user?: string } } | undefined },
 }))
 
-mockNuxtImport('useMongocampSystem', () => () => ({ getServerInfo, getStats, getCapabilities }))
+mockNuxtImport('useMongocampSystem', () => () => ({ getServerInfo, getStats, getCapabilities, getHealth }))
 mockNuxtImport('useMongocampStorage', () => () => storage)
 
 const mount = (props: Record<string, unknown> = {}) =>
@@ -24,6 +25,8 @@ beforeEach(() => {
   getServerInfo.mockResolvedValue({ mongoDbVersion: '9.0.4', mongoDbVersionArray: [9, 0, 4, 0] })
   getStats.mockResolvedValue({ uptimeSeconds: 3 * 86400 + 4 * 3600, connections: { current: 25, available: 75 } })
   getCapabilities.mockResolvedValue({ serverVersion: '2.0.0', mongoDbMajor: 9, features: [] })
+  // server 2.11 `/health/ready`, as phase 1 of plan 38 recorded it
+  getHealth.mockResolvedValue({ ok: true, checks: [{ name: 'mongodb', ok: true }, { name: 'migrations', ok: true }, { name: 'shutdown', ok: true }] })
 })
 
 describe('MongocampServerStatus', () => {
@@ -121,5 +124,30 @@ describe('MongocampServerStatus', () => {
     const plain = await mount({ detailsPath: '' })
     await vi.waitFor(() => expect(status(plain).attributes('data-health')).toBe('ok'))
     expect(status(plain).element.tagName).toBe('DIV')
+  })
+
+  // server 2.11: `/health/ready` needs no login
+  describe('health (server 2.11)', () => {
+    it('asks readiness for everyone; signed out it decides alone', async () => {
+      storage.value = undefined
+      const component = await mount()
+      await vi.waitFor(() => expect(status(component).attributes('data-health')).toBe('ok'))
+      expect(getHealth).toHaveBeenCalledWith('ready')
+      expect(getServerInfo).not.toHaveBeenCalled()
+      expect(getStats).not.toHaveBeenCalled()
+    })
+
+    it('a failing check (503) is partial and named', async () => {
+      getHealth.mockResolvedValue({ ok: false, checks: [{ name: 'mongodb', ok: true }, { name: 'migrations', ok: false }, { name: 'shutdown', ok: true }] })
+      const component = await mount({ collapsed: true })
+      await vi.waitFor(() => expect(component.find('[role="status"]').attributes('aria-label')).toContain('not ready: migrations'))
+    })
+
+    it('no answer from anything is down', async () => {
+      storage.value = undefined
+      getHealth.mockRejectedValue(Object.assign(new Error('The request failed'), { name: 'FetchError' }))
+      const component = await mount()
+      await vi.waitFor(() => expect(status(component).attributes('data-health')).toBe('down'))
+    })
   })
 })
