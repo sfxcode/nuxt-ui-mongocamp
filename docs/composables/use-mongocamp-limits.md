@@ -4,7 +4,7 @@ The limits of the server (2.6, `GET /system/capabilities` → `limits`), readabl
 can respect a limit before the server refuses a request.
 
 ```ts
-const { limits, status, load } = useMongocampLimits()
+const { limits, authFeatures, status, load } = useMongocampLimits()
 await load()
 if (limits.value.gridfsUploadMaxBytes !== undefined && file.size > limits.value.gridfsUploadMaxBytes) { /* … */ }
 ```
@@ -12,6 +12,7 @@ if (limits.value.gridfsUploadMaxBytes !== undefined && file.size > limits.value.
 | Return | Description |
 |---|---|
 | `limits` | `ComputedRef<ServerLimits>` — only the limits that are **on** (`0` on the wire is "off" and left out): `bodyMaxBytes`, `pagingMaxRows`, `exportMaxDocuments`, `gridfsUploadMaxBytes`, `importMaxBytes`, and since server 2.11 the rate limits as configured text (`rateLimitLogin` `10/15m`, `rateLimitRequests`). Empty until loaded and after a failure — treat "unknown" like "no limit", the server still refuses what is too large |
+| `authFeatures` | Server 3.1: `ComputedRef<AuthFeatures \| undefined>` from the same answer's `features` — `{ sessions, registration: 'open' \| 'invite' \| 'off', passwordReset, passwordless, requireVerifiedEmail }`; `undefined` until loaded or after a failure. [`MongocampUsers`](/components/mongocamp-users) shows **Invite User** from it. (The capabilities need a login, so the logged-out pages — login, register, reset — still take props.) |
 | `status` | `'idle' \| 'loading' \| 'ready' \| 'failed'` |
 | `load(force?)` | Asks once per signed-in user; callers asking together share one request. Never throws; 15 s timeout |
 

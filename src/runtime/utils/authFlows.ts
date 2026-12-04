@@ -48,3 +48,25 @@ export async function authFlowFailure(error: unknown, describe: Describe, t: Tra
   const described = await describe(error)
   return { invalidLink: described.kind === 'authLinkInvalid', message: described.message }
 }
+
+/** The auth flows the server announces in `/system/capabilities` `features` (server 3.1; 3.0 announced only sessions). */
+export interface AuthFeatures {
+  sessions: boolean
+  /** `AUTH_REGISTRATION`: `open`, `invite`, or `off` (not announced) */
+  registration: 'open' | 'invite' | 'off'
+  passwordReset: boolean
+  passwordless: boolean
+  requireVerifiedEmail: boolean
+}
+
+export function authFeaturesOf(features: unknown): AuthFeatures {
+  const list = Array.isArray(features) ? features.filter((feature): feature is string => typeof feature === 'string') : []
+  const registration = list.includes('authRegistration:invite') ? 'invite' : list.includes('authRegistration:open') ? 'open' : 'off'
+  return {
+    sessions: list.includes('authSessions'),
+    registration,
+    passwordReset: list.includes('authPasswordReset'),
+    passwordless: list.includes('authPasswordless'),
+    requireVerifiedEmail: list.includes('authRequireVerifiedEmail'),
+  }
+}

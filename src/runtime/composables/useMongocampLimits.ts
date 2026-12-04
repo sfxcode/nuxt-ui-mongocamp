@@ -2,6 +2,7 @@ import { computed } from 'vue'
 import { useMongocampClientApi, useMongocampStorage, useState } from '#imports'
 import { normalizeLimits } from '../utils/serverLimits'
 import type { ServerLimits } from '../utils/serverLimits'
+import { authFeaturesOf, type AuthFeatures } from '../utils/authFlows'
 
 const REQUEST_TIMEOUT_MS = 15_000
 
@@ -12,6 +13,8 @@ interface LimitsCache {
   user: string
   status: LimitsStatus
   limits: ServerLimits
+  /** server 3.1: the announced auth flows (`undefined` until loaded) */
+  authFeatures?: AuthFeatures
 }
 
 // one request in flight per user, shared by every caller
@@ -30,6 +33,8 @@ export function useMongocampLimits() {
   const mine = () => (cache.value && cache.value.user === currentUser() ? cache.value : undefined)
 
   const limits = computed<ServerLimits>(() => mine()?.limits ?? {})
+  /** Server 3.1 `features`: which auth flows are on; `undefined` while unknown (not loaded, failed, logged out). */
+  const authFeatures = computed<AuthFeatures | undefined>(() => mine()?.authFeatures)
   const status = computed<LimitsStatus>(() => mine()?.status ?? 'idle')
 
   function write(user: string, value: Omit<LimitsCache, 'user'>) {
@@ -42,14 +47,14 @@ export function useMongocampLimits() {
     const running = inFlight.get(user)
     if (running) return running
     if (!force && mine()?.status === 'ready') return
-    write(user, { status: 'loading', limits: mine()?.limits ?? {} })
+    write(user, { status: 'loading', limits: mine()?.limits ?? {}, authFeatures: mine()?.authFeatures })
     const run = (async () => {
       try {
         const capabilities = await systemApi.systemCapabilities({ signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
-        write(user, { status: 'ready', limits: normalizeLimits((capabilities as { limits?: unknown }).limits) })
+        write(user, { status: 'ready', limits: normalizeLimits((capabilities as { limits?: unknown }).limits), authFeatures: authFeaturesOf((capabilities as { features?: unknown }).features) })
       }
       catch {
-        write(user, { status: 'failed', limits: mine()?.limits ?? {} })
+        write(user, { status: 'failed', limits: mine()?.limits ?? {}, authFeatures: mine()?.authFeatures })
       }
       finally {
         inFlight.delete(user)
@@ -59,5 +64,5 @@ export function useMongocampLimits() {
     return run
   }
 
-  return { limits, status, load }
+  return { limits, authFeatures, status, load }
 }

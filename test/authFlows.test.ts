@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { authFlowFailure, DEFAULT_MIN_PASSWORD_LENGTH, minPasswordLength, statusOf, tokenFromQuery } from '../src/runtime/utils/authFlows'
+import { authFeaturesOf, authFlowFailure, DEFAULT_MIN_PASSWORD_LENGTH, minPasswordLength, statusOf, tokenFromQuery } from '../src/runtime/utils/authFlows'
 
 describe('tokenFromQuery', () => {
   it('takes a url-safe token, the first of a repeated one', () => {
@@ -41,5 +41,15 @@ describe('authFlowFailure', () => {
     expect(await authFlowFailure(failure(404), describe, t, 'off')).toEqual({ invalidLink: false, message: 'off' })
     expect(await authFlowFailure(failure(400), describe, t, 'off')).toEqual({ invalidLink: true, message: 'link gone' })
     expect(await authFlowFailure(new TypeError('x'), async () => ({ kind: 'network', message: 'offline' }), t, 'off')).toEqual({ invalidLink: false, message: 'offline' })
+  })
+})
+
+describe('authFeaturesOf (server 3.1 capabilities)', () => {
+  it('reads every announced flow; nothing announced = all off', () => {
+    expect(authFeaturesOf(['authSessions', 'authRegistration:open', 'authPasswordReset', 'authPasswordless', 'authRequireVerifiedEmail']))
+      .toEqual({ sessions: true, registration: 'open', passwordReset: true, passwordless: true, requireVerifiedEmail: true })
+    expect(authFeaturesOf(['permissions'])).toEqual({ sessions: false, registration: 'off', passwordReset: false, passwordless: false, requireVerifiedEmail: false })
+    expect(authFeaturesOf(undefined).registration).toBe('off')
+    expect(authFeaturesOf(['authRegistration:invite', 5]).registration).toBe('invite')
   })
 })

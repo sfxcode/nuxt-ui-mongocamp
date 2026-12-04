@@ -62,3 +62,13 @@ describe('useMongocampLimits', () => {
     expect(limits.value).toEqual({})
   })
 })
+
+describe('useMongocampLimits auth features (server 3.1)', () => {
+  it('reads the announced auth flows from the same answer; unknown until loaded', async () => {
+    mockCapabilities.mockResolvedValue({ ...CAPABILITIES, features: ['permissions', 'authSessions', 'authRegistration:invite', 'authPasswordReset'] })
+    const limits = useMongocampLimits()
+    expect(limits.authFeatures.value).toBeUndefined()
+    await limits.load()
+    expect(limits.authFeatures.value).toEqual({ sessions: true, registration: 'invite', passwordReset: true, passwordless: false, requireVerifiedEmail: false })
+  })
+})

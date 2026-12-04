@@ -78,6 +78,13 @@ vi.mock('../../src/runtime/composables/useMongocampAdmin', () => ({
   }),
 }))
 
+// server 3.1 capabilities: the announced registration mode decides Invite when the prop is unset
+const capabilities = vi.hoisted(() => ({ registration: 'off' as string, load: vi.fn(async () => {}) }))
+vi.mock('../../src/runtime/composables/useMongocampLimits', async () => {
+  const { computed } = await import('vue')
+  return { useMongocampLimits: () => ({ authFeatures: computed(() => ({ registration: capabilities.registration })), load: capabilities.load }) }
+})
+
 // the signed-in user — bulk delete must not let them select their own row
 mockNuxtImport('useMongocampStorage', () => () => ({ value: { profile: { user: 'alice@example.com' } } }))
 
@@ -776,9 +783,17 @@ describe('user fields (server 3.0)', () => {
 })
 
 describe('invitation (server 3.0)', () => {
-  it('shows Invite only with the invite prop', async () => {
+  it('without the prop Invite follows the server (3.1: authRegistration:invite); the prop forces it', async () => {
+    capabilities.registration = 'off'
     const plain = await mountSuspended(withUApp(MongocampUsers), { route: '/' })
+    expect(capabilities.load).toHaveBeenCalled()
     expect(plain.find('[data-test="invite-user"]').exists()).toBe(false)
+    capabilities.registration = 'invite'
+    const announced = await mountSuspended(withUApp(MongocampUsers), { route: '/' })
+    expect(announced.find('[data-test="invite-user"]').exists()).toBe(true)
+    const forcedOff = await mountSuspended(defineComponent({ setup: () => () => h(UApp, () => h(MongocampUsers, { invite: false })) }), { route: '/' })
+    expect(forcedOff.find('[data-test="invite-user"]').exists()).toBe(false)
+    capabilities.registration = 'off'
   })
 
   it('invites an address with roles, toasts and reloads nothing', async () => {

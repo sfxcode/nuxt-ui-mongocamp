@@ -10,6 +10,7 @@ import { createSelectColumn } from '../utils/createSelectColumn'
 import { createListPagination } from '../utils/listPagination'
 import { useMongocampAdminGate } from '../composables/useMongocampAdminGate'
 import { useMongocampUi } from '../composables/useMongocampUi'
+import { useMongocampLimits } from '../composables/useMongocampLimits'
 import { lastLoginTime, userFieldChanges, userFieldsForm, userStates, type UserFieldsForm } from '../utils/userFields'
 
 interface RoleItem {
@@ -17,16 +18,19 @@ interface RoleItem {
   label: string
 }
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   // hide the component's own heading, e.g. when the page around it already shows a title
   hideHeading?: boolean
   // 'email' (default) checks a new user id as an email address; 'text' takes any MongoCamp user id (e.g. `reporting`)
   userIdType?: 'email' | 'text'
   // hide the component's own reload button, e.g. when the page calls the exposed `refresh()` from its own header
   hideRefresh?: boolean
-  // server 3.0 with AUTH_REGISTRATION=invite: an **Invite user** button (the server does not announce the setting)
+  // **Invite user** (server 3.0, AUTH_REGISTRATION=invite): unset = follow the server's announced registration mode (3.1
+  // capabilities), `true` / `false` force it
   invite?: boolean
-}>()
+}>(), {
+  invite: undefined,
+})
 
 const emit = defineEmits<{
   // a write went through and the list was reloaded
@@ -216,6 +220,10 @@ function onFilterInput() {
     fetchUsers()
   }, 300)
 }
+
+// server 3.1 announces AUTH_REGISTRATION in the capabilities: without the prop, Invite follows it
+const { authFeatures, load: loadCapabilities } = useMongocampLimits()
+const showInvite = computed(() => props.invite ?? authFeatures.value?.registration === 'invite')
 
 // Invitation (server 3.0): the user exists only once the link is used, so nothing is reloaded and `changed` is not emitted
 const isInviteModalOpen = ref(false)
@@ -639,6 +647,7 @@ if (!blocked.value) {
   fetchUsers()
   fetchRoles()
   void self.load()
+  if (props.invite === undefined) void loadCapabilities()
 }
 
 defineExpose({ refresh: fetchUsers })
@@ -690,7 +699,7 @@ defineExpose({ refresh: fetchUsers })
         </UTooltip>
         <slot name="toolbar" />
         <UButton
-          v-if="invite"
+          v-if="showInvite"
           icon="i-lucide-mail-plus"
           :label="t('nuxtUiMongocamp.users.inviteUser')"
           v-bind="ui.secondaryAction"
