@@ -537,7 +537,16 @@
       "passwordChangedDescription": "Your password was updated.",
       "changeFailedTitle": "Change failed",
       "changeFailedFallback": "Could not change your password.",
-      "proxyNote": "In server proxy mode this is the user of the server's api key. Its password and api key are managed on the server — a change here would cut off this app."
+      "proxyNote": "In server proxy mode this is the user of the server's api key. Its password and api key are managed on the server — a change here would cut off this app.",
+      "sessionsHeading": "Sessions",
+      "sessionsHint": "Where you are signed in. Ending a session signs that device out at once.",
+      "sessionsEndOthers": "End other sessions ({count})",
+      "sessionsOthersEnded": "The other sessions are ended",
+      "sessionEnded": "The session is ended",
+      "sessionEnd": "End",
+      "sessionCurrent": "This device",
+      "sessionUnknownDevice": "Unknown device",
+      "sessionTimes": "Last used {lastUsed} · signed in {created} · until {expires}"
     },
     "settings": {
       "heading": "Server settings",

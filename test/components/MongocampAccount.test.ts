@@ -4,6 +4,9 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { UApp } from '#components'
 import MongocampAccount from '../../src/runtime/components/MongocampAccount.vue'
 
+const sessionsApi = vi.hoisted(() => ({ list: vi.fn(), revoke: vi.fn(), revokeOthers: vi.fn() }))
+vi.mock('../../src/runtime/composables/useMongocampSessions', () => ({ useMongocampSessions: () => sessionsApi }))
+
 const { state } = vi.hoisted(() => ({ state: { proxy: false } }))
 const fetchProfile = vi.fn()
 const changePassword = vi.fn()
@@ -18,6 +21,62 @@ beforeEach(() => {
   vi.clearAllMocks()
   state.proxy = false
   fetchProfile.mockResolvedValue({ user: 'key-user', isAdmin: true, roles: ['adminRole'] })
+  sessionsApi.list.mockResolvedValue(null)
+})
+
+const rows = [
+  { id: 'me', current: true, device: 'Chrome · macOS', ip: '127.0.0.1', createdAt: 1, lastUsedAt: 2, expiresAt: 3 },
+  { id: 'phone', current: false, device: 'Safari · iOS', ip: '', createdAt: 1, lastUsedAt: 2, expiresAt: 3 },
+]
+
+describe('MongocampAccount sessions (server 3.0)', () => {
+  it('shows no card when the server has no sessions', async () => {
+    const component = await mount()
+    await vi.waitFor(() => expect(sessionsApi.list).toHaveBeenCalled())
+    expect(component.find('[data-test="account-sessions"]').exists()).toBe(false)
+  })
+
+  it('lists the sessions, the current one marked and without an End button', async () => {
+    sessionsApi.list.mockResolvedValue(rows)
+    const component = await mount()
+    await vi.waitFor(() => expect(component.findAll('[data-test="session-row"]')).toHaveLength(2))
+    const [current, other] = component.findAll('[data-test="session-row"]')
+    expect(current!.text()).toContain('This device')
+    expect(current!.text()).not.toContain('End')
+    expect(other!.text()).toContain('Safari · iOS')
+    expect(component.find('[data-test="end-other-sessions"]').text()).toContain('End other sessions (1)')
+  })
+
+  it('ends one session and the other sessions, reloading after each', async () => {
+    sessionsApi.list.mockResolvedValue(rows)
+    const component = await mount()
+    await vi.waitFor(() => expect(component.findAll('[data-test="session-row"]')).toHaveLength(2))
+    await component.findAll('[data-test="session-row"]')[1]!.findAll('button').find(b => b.text() === 'End')!.trigger('click')
+    await vi.waitFor(() => expect(sessionsApi.revoke).toHaveBeenCalledWith('phone'))
+    await vi.waitFor(() => expect(sessionsApi.list).toHaveBeenCalledTimes(2))
+
+    await component.find('[data-test="end-other-sessions"]').trigger('click')
+    await vi.waitFor(() => expect(sessionsApi.revokeOthers).toHaveBeenCalledWith(rows))
+    await vi.waitFor(() => expect(sessionsApi.list).toHaveBeenCalledTimes(3))
+  })
+
+  it('a refused revoke is shown in the card', async () => {
+    sessionsApi.list.mockResolvedValue(rows)
+    sessionsApi.revokeOthers.mockRejectedValueOnce(new Error('nope'))
+    const component = await mount()
+    await vi.waitFor(() => expect(component.find('[data-test="end-other-sessions"]').exists()).toBe(true))
+    await component.find('[data-test="end-other-sessions"]').trigger('click')
+    await vi.waitFor(() => expect(component.find('[data-test="sessions-error"]').exists()).toBe(true))
+  })
+
+  it('proxy mode and hideSessions ask for no sessions', async () => {
+    state.proxy = true
+    await mount()
+    state.proxy = false
+    await mountSuspended(defineComponent({ setup: () => () => h(UApp, () => h(MongocampAccount, { hideSessions: true })) }), { route: '/' })
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(sessionsApi.list).not.toHaveBeenCalled()
+  })
 })
 
 describe('MongocampAccount', () => {

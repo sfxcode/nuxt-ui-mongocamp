@@ -1,9 +1,16 @@
 <script setup lang='ts'>
-import { reactive, ref, resolveComponent } from 'vue'
-import { useI18n, useMongocampAccount, useMongocampProxyMode, useToast } from '#imports'
+import { computed, reactive, ref, resolveComponent } from 'vue'
+import { useI18n, useMongocampAccount, useMongocampError, useMongocampProxyMode, useToast } from '#imports'
 import type { UserProfile } from '@sfxcode/nuxt-mongocamp-server'
 import { useMongocampUi } from '../composables/useMongocampUi'
 import { lastLoginTime } from '../utils/userFields'
+import { useMongocampSessions } from '../composables/useMongocampSessions'
+import type { SessionRow } from '../utils/sessions'
+
+const props = defineProps<{
+  // hide the Sessions card (server 3.0, `AUTH_SESSIONS=true`; it is hidden anyway when the server has no sessions)
+  hideSessions?: boolean
+}>()
 
 const { t } = useI18n()
 const ui = useMongocampUi()
@@ -78,7 +85,54 @@ function dismissApiKey() {
   newApiKey.value = null
 }
 
+// Own sessions (server 3.0): `null` = the server has no sessions ⇒ no card. Never in proxy mode (no login there).
+const { list: listSessions, revoke: revokeSession, revokeOthers } = useMongocampSessions()
+const { describeServerError } = useMongocampError()
+const sessions = ref<SessionRow[] | null>(null)
+const sessionsLoading = ref(false)
+const sessionsError = ref('')
+const revoking = ref<string | null>(null)
+const otherSessions = computed(() => (sessions.value ?? []).filter(row => !row.current).length)
+
+async function loadSessions() {
+  sessionsLoading.value = true
+  sessionsError.value = ''
+  try {
+    sessions.value = await listSessions()
+  }
+  catch (e: unknown) {
+    sessions.value = sessions.value ?? []
+    sessionsError.value = (await describeServerError(e)).message
+  }
+  finally {
+    sessionsLoading.value = false
+  }
+}
+
+async function endSession(id: string | 'others') {
+  if (revoking.value) return
+  revoking.value = id
+  let failure = ''
+  try {
+    if (id === 'others') await revokeOthers(sessions.value ?? [])
+    else await revokeSession(id)
+    toast.add({ title: t(id === 'others' ? 'nuxtUiMongocamp.account.sessionsOthersEnded' : 'nuxtUiMongocamp.account.sessionEnded'), color: 'success' })
+  }
+  catch (e: unknown) {
+    failure = (await describeServerError(e)).message
+  }
+  // reload either way (some of the others may be ended); the reason of a refusal stays after the reload
+  await loadSessions()
+  revoking.value = null
+  if (failure) sessionsError.value = failure
+}
+
+function formatTime(ms: number): string {
+  return ms ? new Date(ms).toLocaleString() : '—'
+}
+
 loadProfile()
+if (!isProxyMode && !props.hideSessions) void loadSessions()
 </script>
 
 <template>
@@ -242,6 +296,86 @@ loadProfile()
           @click="openRegenerateModal"
         />
       </div>
+    </UCard>
+
+    <UCard
+      v-if="!isProxyMode && !hideSessions && sessions !== null"
+      data-test="account-sessions"
+    >
+      <template #header>
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-semibold">{{ t('nuxtUiMongocamp.account.sessionsHeading') }}</span>
+          <div class="flex items-center gap-2">
+            <UButton
+              v-if="otherSessions > 0"
+              :label="t('nuxtUiMongocamp.account.sessionsEndOthers', { count: otherSessions })"
+              v-bind="{ ...ui.alertAction, color: 'error' }"
+              icon="i-lucide-log-out"
+              :loading="revoking === 'others'"
+              :disabled="revoking !== null && revoking !== 'others'"
+              data-test="end-other-sessions"
+              @click="endSession('others')"
+            />
+            <UTooltip :text="t('nuxtUiMongocamp.common.refresh')">
+              <UButton
+                icon="i-lucide-refresh-cw"
+                v-bind="ui.iconButton"
+                :loading="sessionsLoading"
+                :aria-label="t('nuxtUiMongocamp.common.refresh')"
+                @click="loadSessions"
+              />
+            </UTooltip>
+          </div>
+        </div>
+      </template>
+      <p class="text-sm text-muted mb-3">
+        {{ t('nuxtUiMongocamp.account.sessionsHint') }}
+      </p>
+      <UAlert
+        v-if="sessionsError"
+        class="mb-3"
+        data-test="sessions-error"
+        color="error"
+        :variant="ui.alert.variant"
+        icon="i-lucide-circle-alert"
+        :description="sessionsError"
+      />
+      <ul class="flex flex-col divide-y divide-default">
+        <li
+          v-for="row in sessions"
+          :key="row.id"
+          class="flex items-start justify-between gap-4 py-2"
+          data-test="session-row"
+        >
+          <div class="flex flex-col gap-0.5 text-sm">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-medium">{{ row.device || t('nuxtUiMongocamp.account.sessionUnknownDevice') }}</span>
+              <UBadge
+                v-if="row.current"
+                :label="t('nuxtUiMongocamp.account.sessionCurrent')"
+                color="primary"
+                :variant="ui.badge.variant"
+              />
+              <span
+                v-if="row.ip"
+                class="text-muted tabular-nums"
+              >{{ row.ip }}</span>
+            </div>
+            <span class="text-muted tabular-nums">
+              {{ t('nuxtUiMongocamp.account.sessionTimes', { lastUsed: formatTime(row.lastUsedAt), created: formatTime(row.createdAt), expires: formatTime(row.expiresAt) }) }}
+            </span>
+          </div>
+          <UButton
+            v-if="!row.current"
+            :label="t('nuxtUiMongocamp.account.sessionEnd')"
+            v-bind="{ ...ui.compactButton, color: 'error' }"
+            icon="i-lucide-log-out"
+            :loading="revoking === row.id"
+            :disabled="revoking !== null && revoking !== row.id"
+            @click="endSession(row.id)"
+          />
+        </li>
+      </ul>
     </UCard>
 
     <UModal

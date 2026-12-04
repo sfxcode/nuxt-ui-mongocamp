@@ -25,6 +25,7 @@ All composables are auto-imported.
 | [`useMongocampHistory`](/composables/use-mongocamp-history) | audit records of a document or a collection (server 2.3), paged display rows, longs exact |
 | [`useMongocampViews`](/composables/use-mongocamp-views) | runs a declared view (server 2.10) with parameters, one page, longs exact |
 | [`useMongocampDrafts`](/composables/use-mongocamp-drafts) | publish / unpublish / discard the working copy of a document (server 2.11 drafts) |
+| [`useMongocampSessions`](/composables/use-mongocamp-sessions) | the signed-in user's own sessions (server 3.0): `list` (`null` = no sessions), `revoke`, `revokeOthers` |
 | [`useMongocampSoftDelete`](/composables/use-mongocamp-soft-delete) | `restoreDocument` of a soft-deleted document (server 2.3); 404 ⇒ `'notDeleted'` |
 | [`useMongocampBulkByFilter`](/composables/use-mongocamp-bulk-by-filter) | `countDocuments` / `deleteByFilter` / `updateByFilter`: one request each by the Lucene filter of the list |
 | [`useMongocampBulkDelete`](/composables/use-mongocamp-bulk-delete) | `runBulkDelete`: delete many items with limited concurrency (or one request per chunk) and a per-item failure report |

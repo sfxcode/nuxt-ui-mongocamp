@@ -537,7 +537,16 @@
       "passwordChangedDescription": "Ihr Passwort wurde aktualisiert.",
       "changeFailedTitle": "Änderung fehlgeschlagen",
       "changeFailedFallback": "Ihr Passwort konnte nicht geändert werden.",
-      "proxyNote": "Im Server-Proxy-Modus ist dies der Benutzer des API-Schlüssels des Servers. Sein Passwort und sein API-Schlüssel werden auf dem Server verwaltet — eine Änderung hier würde diese App aussperren."
+      "proxyNote": "Im Server-Proxy-Modus ist dies der Benutzer des API-Schlüssels des Servers. Sein Passwort und sein API-Schlüssel werden auf dem Server verwaltet — eine Änderung hier würde diese App aussperren.",
+      "sessionsHeading": "Sitzungen",
+      "sessionsHint": "Wo Sie angemeldet sind. Eine beendete Sitzung meldet das Gerät sofort ab.",
+      "sessionsEndOthers": "Andere Sitzungen beenden ({count})",
+      "sessionsOthersEnded": "Die anderen Sitzungen sind beendet",
+      "sessionEnded": "Die Sitzung ist beendet",
+      "sessionEnd": "Beenden",
+      "sessionCurrent": "Dieses Gerät",
+      "sessionUnknownDevice": "Unbekanntes Gerät",
+      "sessionTimes": "Zuletzt genutzt {lastUsed} · angemeldet {created} · bis {expires}"
     },
     "settings": {
       "heading": "Servereinstellungen",

@@ -14,7 +14,11 @@ Mount it under `/secured` (not `/secured/admin`) — any logged-in user should b
 
 ## Props
 
-None — operates on the currently logged-in user via [`useMongocampAccount`](/composables/use-mongocamp-account).
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `hideSessions` | `boolean` | `false` | Hide the **Sessions** card (and send no request for it). |
+
+Operates on the currently logged-in user via [`useMongocampAccount`](/composables/use-mongocamp-account).
 
 ## Profile card
 
@@ -29,6 +33,10 @@ A single-field `FUDataEdit` form (`inputType: 'password'`, `validation: 'require
 - **Regenerate** is behind a confirmation modal — regenerating immediately invalidates the current key.
 - The new key is displayed **once**, in a read-only copyable field with a visible warning that it won't be shown again (mirrors the copy-to-clipboard pattern in [`MongocampCollectionInfos`](/components/mongocamp-collection-infos)'s "Copy as TS Interface" button). A "Dismiss" button clears it from view once you've copied it.
 - The component does not display the *current* API key anywhere — the server only returns a usable key at the moment it's (re)generated.
+
+## Sessions
+
+Server 3.0 with `AUTH_SESSIONS=true`: where the user is signed in, from [`useMongocampSessions`](/composables/use-mongocamp-sessions) — one row per session with a short device name (`Chrome · macOS`), the address, last use, sign-in time and expiry; the current session first, marked **This device**. **End** signs one other session out at once, **End other sessions (n)** all others (the current one stays — use the app's logout for it); both reload the list and toast, a refusal stays in the card with the reason. Without sessions on the server (`404`) the card is not shown; in proxy mode it is never asked.
 
 ## Server proxy mode
 
