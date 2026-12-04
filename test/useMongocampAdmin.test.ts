@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const mockAdminApi = {
   listUsers: vi.fn(),
   addUser: vi.fn(),
+  updateUser: vi.fn(),
   deleteUser: vi.fn(),
   updateRolesForUser: vi.fn(),
   updatePasswordForUser: vi.fn(),
@@ -75,6 +76,26 @@ describe('addUser', () => {
 
     expect(mockAdminApi.addUser).toHaveBeenNthCalledWith(1, { userInformation: { userId: 'alice', password: 'secret', roles: [] } })
     expect(mockAdminApi.addUser).toHaveBeenNthCalledWith(2, { userInformation: { userId: 'alice', password: 'secret', roles: ['reader'] } })
+  })
+
+  it('sends a trimmed e-mail and display name (server 3.0) and leaves empty ones out', async () => {
+    mockAdminApi.addUser.mockResolvedValue({ user: 'alice' })
+    const useMongocampAdmin = (await import('../src/runtime/composables/useMongocampAdmin')).default
+    const { addUser } = useMongocampAdmin()
+    await addUser('alice', 'secret', '', [], { email: ' alice@example.org ', displayName: '  ' })
+    expect(mockAdminApi.addUser).toHaveBeenLastCalledWith({ userInformation: { userId: 'alice', password: 'secret', roles: [], email: 'alice@example.org' } })
+  })
+})
+
+describe('updateUser / setUserDisabled (server 3.0)', () => {
+  it('patches the user with the changes and a timeout', async () => {
+    mockAdminApi.updateUser.mockResolvedValue({ user: 'alice', disabled: true })
+    const useMongocampAdmin = (await import('../src/runtime/composables/useMongocampAdmin')).default
+    const { updateUser, setUserDisabled } = useMongocampAdmin()
+    await updateUser('alice', { displayName: 'Alice', email: null })
+    expect(mockAdminApi.updateUser).toHaveBeenLastCalledWith({ userId: 'alice', userUpdateRequest: { displayName: 'Alice', email: null } }, { signal: expect.any(AbortSignal) })
+    expect(await setUserDisabled('alice', true)).toEqual({ user: 'alice', disabled: true })
+    expect(mockAdminApi.updateUser).toHaveBeenLastCalledWith({ userId: 'alice', userUpdateRequest: { disabled: true } }, { signal: expect.any(AbortSignal) })
   })
 })
 

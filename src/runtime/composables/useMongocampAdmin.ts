@@ -1,5 +1,5 @@
 import { useMongocampClientApi } from '#imports'
-import type { Grant, JsonSchema, JsonValueBoolean, Role, SchemaAnalysis, SuggestedValidator, UserProfile } from '@sfxcode/nuxt-mongocamp-server'
+import type { Grant, JsonSchema, JsonValueBoolean, Role, SchemaAnalysis, SuggestedValidator, UserProfile, UserUpdateRequest } from '@sfxcode/nuxt-mongocamp-server'
 import { analysisSampleSize, analysisTimeoutMs } from '../utils/schemaAnalysis'
 import { ignoringNotFound } from '../utils/serverError'
 
@@ -18,15 +18,30 @@ export default () => {
   }
 
   // an empty api key means "no key": it is left out (server 2.9 stores `""` as no key too)
-  async function addUser(userId: string, password: string, apiKey: string = '', roles: string[] = []): Promise<UserProfile> {
+  // server 3.0: optional `email` / `displayName` (empty ones are left out)
+  async function addUser(userId: string, password: string, apiKey: string = '', roles: string[] = [], fields: { email?: string, displayName?: string } = {}): Promise<UserProfile> {
+    const email = fields.email?.trim()
+    const displayName = fields.displayName?.trim()
     return adminApi.addUser({
       userInformation: {
         userId,
         password,
         ...(apiKey ? { apiKey } : {}),
         roles,
+        ...(email ? { email } : {}),
+        ...(displayName ? { displayName } : {}),
       },
     })
+  }
+
+  // server 3.0 `PATCH /admin/users/{id}`: e-mail, display name, verified flag, disabled. `null` removes a field;
+  // an address another user has is a 409 (code 4093); disabling revokes the user's tokens and sessions.
+  async function updateUser(userId: string, changes: UserUpdateRequest): Promise<UserProfile> {
+    return adminApi.updateUser({ userId, userUpdateRequest: changes }, withTimeout())
+  }
+
+  async function setUserDisabled(userId: string, disabled: boolean): Promise<UserProfile> {
+    return updateUser(userId, { disabled })
   }
 
   // a user that is already gone (server 2.0: 404) counts as deleted, as it did on 1.x
@@ -112,5 +127,5 @@ export default () => {
     return result.value
   }
 
-  return { listUsers, addUser, deleteUser, updateUserRoles, updateUserPassword, listRoles, addRole, updateRole, deleteRole, listCollections, clearCollection, deleteCollection, getJsonSchema, getSchemaAnalysis, getSuggestedValidator, getUser, getRole, regenerateUserApiKey }
+  return { listUsers, addUser, updateUser, setUserDisabled, deleteUser, updateUserRoles, updateUserPassword, listRoles, addRole, updateRole, deleteRole, listCollections, clearCollection, deleteCollection, getJsonSchema, getSchemaAnalysis, getSuggestedValidator, getUser, getRole, regenerateUserApiKey }
 }

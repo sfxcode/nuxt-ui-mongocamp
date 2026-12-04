@@ -36,4 +36,21 @@ describe('MongocampAccount', () => {
     expect(component.text()).not.toContain('Regenerate API Key')
     expect(component.text()).toContain('server proxy mode')
   })
+
+  it('shows the server 3.0 user fields read-only: display name, e-mail with its state, last login', async () => {
+    fetchProfile.mockResolvedValue({ user: 'bob', isAdmin: false, roles: [], displayName: 'Bob Builder', email: 'bob@example.com', emailVerified: true, lastLoginAt: new Date('2026-12-04T10:00:00Z') })
+    const component = await mount()
+    await vi.waitFor(() => expect(component.find('[data-test="account-email"]').exists()).toBe(true))
+    expect(component.find('[data-test="account-display-name"]').text()).toBe('Bob Builder')
+    expect(component.find('[data-test="account-email"]').text()).toContain('Verified')
+    expect(component.find('[data-test="account-last-login"]').text()).toContain(new Date('2026-12-04T10:00:00Z').toLocaleString())
+    expect(component.find('input[name="email"]').exists()).toBe(false)
+  })
+
+  it('leaves the fields out for a user without them', async () => {
+    const component = await mount()
+    await vi.waitFor(() => expect(component.text()).toContain('key-user'))
+    expect(component.find('[data-test="account-email"]').exists()).toBe(false)
+    expect(component.find('[data-test="account-last-login"]').exists()).toBe(false)
+  })
 })

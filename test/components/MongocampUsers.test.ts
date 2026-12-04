@@ -53,6 +53,8 @@ function findInputByLabel(scope: DOMWrapper<Element>, labelText: string) {
 
 const mockListUsers = vi.fn()
 const mockAddUser = vi.fn()
+const mockUpdateUser = vi.fn()
+const mockSetUserDisabled = vi.fn()
 const mockDeleteUser = vi.fn()
 const mockUpdateUserRoles = vi.fn()
 const mockUpdateUserPassword = vi.fn()
@@ -64,6 +66,8 @@ vi.mock('../../src/runtime/composables/useMongocampAdmin', () => ({
   default: () => ({
     listUsers: mockListUsers,
     addUser: mockAddUser,
+    updateUser: mockUpdateUser,
+    setUserDisabled: mockSetUserDisabled,
     deleteUser: mockDeleteUser,
     updateUserRoles: mockUpdateUserRoles,
     updateUserPassword: mockUpdateUserPassword,
@@ -460,7 +464,7 @@ describe('MongocampUsers', () => {
     await modal().find('button[type="submit"]').trigger('click')
     await flushPromises()
 
-    expect(mockAddUser).toHaveBeenCalledWith('new@example.com', 'secret', '', ['admin', 'support'])
+    expect(mockAddUser).toHaveBeenCalledWith('new@example.com', 'secret', '', ['admin', 'support'], { displayName: '', email: '' })
     expect(mockListUsers).toHaveBeenCalledTimes(2)
   })
 
@@ -476,7 +480,7 @@ describe('MongocampUsers', () => {
     await modal().find('button[type="submit"]').trigger('click')
     await flushPromises()
 
-    expect(mockAddUser.mock.calls).toEqual([['reporting', 'secret', '', []]])
+    expect(mockAddUser.mock.calls).toEqual([['reporting', 'secret', '', [], { displayName: '', email: '' }]])
   })
 
   it('edits a user: opening edit pre-fills roles, submitting updates roles (and password only if provided)', async () => {
@@ -493,6 +497,8 @@ describe('MongocampUsers', () => {
 
     expect(mockUpdateUserRoles).toHaveBeenCalledWith('bob@example.com', ['support'])
     expect(mockUpdateUserPassword).not.toHaveBeenCalled()
+    // nothing of the user fields changed ⇒ no PATCH
+    expect(mockUpdateUser).not.toHaveBeenCalled()
   })
 
   it('edits a user: providing a new password also calls updateUserPassword', async () => {
@@ -671,5 +677,98 @@ describe('user details drawer', () => {
     await flushPromises()
     expect(component.find('[data-mongocamp-part="error"]').exists()).toBe(true)
     expect(component.text()).not.toContain('No users found')
+  })
+})
+
+describe('user fields (server 3.0)', () => {
+  const bob = { user: 'bob', isAdmin: false, roles: [], displayName: 'Bob Builder', email: 'bob@example.com', emailVerified: false, lastLoginAt: new Date('2026-12-04T10:00:00Z') }
+  const carol = { user: 'carol', isAdmin: false, roles: [], disabled: true }
+
+  it('shows display name and e-mail under the id, state badges and the last login', async () => {
+    mockListUsers.mockResolvedValue([bob, carol])
+    const component = await mountSuspended(withUApp(MongocampUsers), { route: '/' })
+    await flushPromises()
+    const rows = component.findAll('tbody tr')
+    expect(rows[0]!.text()).toContain('Bob Builder · bob@example.com')
+    expect(rows[0]!.text()).toContain('Not verified')
+    expect(rows[0]!.text()).toContain(new Date('2026-12-04T10:00:00Z').toLocaleString())
+    expect(rows[1]!.text()).toContain('Disabled')
+    expect(rows[1]!.text()).toContain('Never')
+  })
+
+  it('an edit sends only the changed fields first, then roles', async () => {
+    mockListUsers.mockResolvedValue([bob])
+    const component = await mountSuspended(withUApp(MongocampUsers), { route: '/' })
+    await flushPromises()
+    await component.find('[aria-label="Edit user"]').trigger('click')
+    await wait()
+    expect((findInputByLabel(modal(), 'E-mail address').element as HTMLInputElement).value).toBe('bob@example.com')
+    await findInputByLabel(modal(), 'Display name').setValue('Robert')
+    await wait()
+    await modal().find('button[type="submit"]').trigger('click')
+    await flushPromises()
+
+    expect(mockUpdateUser).toHaveBeenCalledWith('bob', { displayName: 'Robert' })
+    expect(mockUpdateUser.mock.invocationCallOrder[0]).toBeLessThan(mockUpdateUserRoles.mock.invocationCallOrder[0]!)
+  })
+
+  it('a refused field change (address taken) keeps the dialog open and changes no roles', async () => {
+    mockListUsers.mockResolvedValue([bob])
+    mockUpdateUser.mockRejectedValueOnce(new Error('the address is taken'))
+    const component = await mountSuspended(withUApp(MongocampUsers), { route: '/' })
+    await flushPromises()
+    await component.find('[aria-label="Edit user"]').trigger('click')
+    await wait()
+    await findInputByLabel(modal(), 'E-mail address').setValue('alice@example.com')
+    await wait(200)
+    await modal().find('button[type="submit"]').trigger('click')
+    await flushPromises()
+    await wait()
+
+    expect(mockUpdateUser).toHaveBeenCalledWith('bob', { email: 'alice@example.com' })
+    expect(mockUpdateUserRoles).not.toHaveBeenCalled()
+    expect(modal().text()).toContain('Edit User: bob')
+  })
+
+  it('disables a user only after confirming, then reloads and emits changed', async () => {
+    mockListUsers.mockResolvedValue([bob])
+    mockSetUserDisabled.mockResolvedValue({ ...bob, disabled: true })
+    const component = await mountSuspended(withUApp(MongocampUsers), { route: '/' })
+    await flushPromises()
+    await component.find('[aria-label="Disable user"]').trigger('click')
+    await wait()
+    expect(mockSetUserDisabled).not.toHaveBeenCalled()
+    expect(modal().text()).toContain('every token and session')
+
+    await modal().find('[data-test="confirm-disable"]').trigger('click')
+    await flushPromises()
+    expect(mockSetUserDisabled).toHaveBeenCalledWith('bob', true)
+    expect(mockListUsers).toHaveBeenCalledTimes(2)
+  })
+
+  it('enables a disabled user at once; the signed-in user has neither action', async () => {
+    mockListUsers.mockResolvedValue([carol, { user: 'alice@example.com', isAdmin: true, roles: [] }])
+    mockSetUserDisabled.mockResolvedValue({ ...carol, disabled: false })
+    const component = await mountSuspended(withUApp(MongocampUsers), { route: '/' })
+    await flushPromises()
+    const rows = component.findAll('tbody tr')
+    expect(rows[1]!.find('[aria-label="Disable user"]').exists()).toBe(false)
+    expect(rows[1]!.find('[aria-label="Enable user"]').exists()).toBe(false)
+
+    await rows[0]!.find('[aria-label="Enable user"]').trigger('click')
+    await flushPromises()
+    expect(mockSetUserDisabled).toHaveBeenCalledWith('carol', false)
+  })
+
+  it('the details drawer shows the fields', async () => {
+    mockListUsers.mockResolvedValue([bob])
+    const component = await mountSuspended(withUApp(MongocampUsers), { route: '/' })
+    await flushPromises()
+    await component.find('[aria-label="Details"]').trigger('click')
+    await wait()
+    const fields = modal().find('[data-test="user-fields"]').text()
+    expect(fields).toContain('Bob Builder')
+    expect(fields).toContain('bob@example.com')
+    expect(fields).toContain('Not verified')
   })
 })

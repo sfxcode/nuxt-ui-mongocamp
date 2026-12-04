@@ -10,6 +10,7 @@ import { createSelectColumn } from '../utils/createSelectColumn'
 import { createListPagination } from '../utils/listPagination'
 import { useMongocampAdminGate } from '../composables/useMongocampAdminGate'
 import { useMongocampUi } from '../composables/useMongocampUi'
+import { lastLoginTime, userFieldChanges, userFieldsForm, userStates, type UserFieldsForm } from '../utils/userFields'
 
 interface RoleItem {
   value: string
@@ -32,7 +33,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const ui = useMongocampUi()
-const { listUsers, addUser, deleteUser, updateUserRoles, updateUserPassword, listRoles, regenerateUserApiKey } = useMongocampAdmin()
+const { listUsers, addUser, updateUser, setUserDisabled, deleteUser, updateUserRoles, updateUserPassword, listRoles, regenerateUserApiKey } = useMongocampAdmin()
 const toast = useToast()
 
 const users = ref<UserProfile[]>([])
@@ -47,16 +48,38 @@ const isDeleteModalOpen = ref(false)
 const userToDelete = ref('')
 const errorMessage = ref('')
 
-const newUser = ref<{ userId: string, password: string, roles: RoleItem[] }>({
+const newUser = ref<{ userId: string, password: string, roles: RoleItem[], displayName: string, email: string }>({
   userId: '',
   password: '',
   roles: [],
+  displayName: '',
+  email: '',
 })
 
-const editUser = ref<{ userId: string, password: string, roles: RoleItem[] }>({
+// server 3.0 user fields: the form starts from the row, `editOriginal` is what the row had (only changes are sent)
+const editUser = ref<{ userId: string, password: string, roles: RoleItem[] } & UserFieldsForm>({
   userId: '',
   password: '',
   roles: [],
+  displayName: '',
+  email: '',
+  emailVerified: false,
+})
+const editOriginal = ref<UserFieldsForm>({ displayName: '', email: '', emailVerified: false })
+
+const displayNameField = () => ({
+  $formkit: 'nuxtUIInput',
+  name: 'displayName',
+  label: t('nuxtUiMongocamp.users.displayName'),
+  validation: 'length:0,200',
+})
+const emailField = () => ({
+  $formkit: 'nuxtUIInput',
+  name: 'email',
+  label: t('nuxtUiMongocamp.users.emailAddress'),
+  inputType: 'email',
+  validation: 'email',
+  help: t('nuxtUiMongocamp.users.emailAddressHelp'),
 })
 
 const addUserSchema = reactive([
@@ -73,6 +96,8 @@ const addUserSchema = reactive([
     inputType: 'password',
     validation: 'required|length:3',
   },
+  displayNameField(),
+  emailField(),
   {
     $formkit: 'nuxtUIListbox',
     name: 'roles',
@@ -89,6 +114,13 @@ const addUserSchema = reactive([
 ])
 
 const editUserSchema = reactive([
+  displayNameField(),
+  emailField(),
+  {
+    $formkit: 'nuxtUISwitch',
+    name: 'emailVerified',
+    label: t('nuxtUiMongocamp.users.emailVerified'),
+  },
   {
     $formkit: 'nuxtUIInput',
     name: 'password',
@@ -186,30 +218,35 @@ function onFilterInput() {
 async function fetchRoles() {
   const roles = await listRoles()
   const items = roles.map(r => ({ value: r.name, label: r.name }))
-  addUserSchema[2]!.options = items
-  editUserSchema[1]!.options = items
+  for (const node of [...addUserSchema, ...editUserSchema]) {
+    if (node.name === 'roles') (node as { options: RoleItem[] }).options = items
+  }
 }
 
 async function handleAddUser() {
   errorMessage.value = ''
   try {
     const roles = newUser.value.roles.map(r => r.value)
-    await addUser(newUser.value.userId, newUser.value.password, '', roles)
+    await addUser(newUser.value.userId, newUser.value.password, '', roles, { displayName: newUser.value.displayName, email: newUser.value.email })
     isAddModalOpen.value = false
-    newUser.value = { userId: '', password: '', roles: [] }
+    newUser.value = { userId: '', password: '', roles: [], displayName: '', email: '' }
     await fetchUsers()
     emit('changed')
   }
   catch (e: unknown) {
-    errorMessage.value = e instanceof Error ? e.message : t('nuxtUiMongocamp.users.errorAddUser')
+    // server 3.0: an address another user has is a 409 (code 4093) with its own message
+    errorMessage.value = (await describeServerError(e, 'nuxtUiMongocamp.users.errorAddUser')).message
   }
 }
 
 function openEdit(user: UserProfile) {
+  editOriginal.value = userFieldsForm(user)
+  errorMessage.value = ''
   editUser.value = {
     userId: user.user,
     password: '',
     roles: (user.roles ?? []).map(r => ({ value: r, label: r })),
+    ...userFieldsForm(user),
   }
   isEditModalOpen.value = true
 }
@@ -217,6 +254,13 @@ function openEdit(user: UserProfile) {
 async function handleEditUser() {
   errorMessage.value = ''
   try {
+    // the fields first: a taken address (409, code 4093) stops the save before roles or password change
+    const changes = userFieldChanges(editOriginal.value, editUser.value)
+    if (Object.keys(changes).length) {
+      await updateUser(editUser.value.userId, changes)
+      // a later failure (roles, password) must not send the same fields again
+      editOriginal.value = userFieldsForm({ displayName: editUser.value.displayName.trim(), email: editUser.value.email.trim(), emailVerified: editUser.value.emailVerified })
+    }
     const roles = editUser.value.roles.map(r => r.value)
     await updateUserRoles(editUser.value.userId, roles)
     if (editUser.value.password) {
@@ -227,7 +271,7 @@ async function handleEditUser() {
     emit('changed')
   }
   catch (e: unknown) {
-    errorMessage.value = e instanceof Error ? e.message : t('nuxtUiMongocamp.users.errorEditUser')
+    errorMessage.value = (await describeServerError(e, 'nuxtUiMongocamp.users.errorEditUser')).message
   }
 }
 
@@ -255,6 +299,51 @@ async function handleDeleteUser() {
   }
   finally {
     deleting.value = false
+  }
+}
+
+// Disable / enable (server 3.0): a disabled user cannot log in (401, code 4013) and disabling revokes their tokens
+// and sessions — so it is confirmed; enabling is not. Never on the signed-in user's (or the api key user's) row.
+const isDisableModalOpen = ref(false)
+const userToDisable = ref('')
+const disableBusy = ref(false)
+const disableError = ref('')
+
+function confirmDisable(userId: string) {
+  userToDisable.value = userId
+  disableError.value = ''
+  isDisableModalOpen.value = true
+}
+
+async function changeDisabled(userId: string, disabled: boolean): Promise<boolean> {
+  if (selfPending.value || isSelf(userId)) return false
+  try {
+    await setUserDisabled(userId, disabled)
+    toast.add({
+      title: t(disabled ? 'nuxtUiMongocamp.users.disabledToast' : 'nuxtUiMongocamp.users.enabledToast', { userId }),
+      color: 'success',
+    })
+    await fetchUsers()
+    emit('changed')
+    return true
+  }
+  catch (e: unknown) {
+    const message = (await describeServerError(e, 'nuxtUiMongocamp.users.errorEditUser')).message
+    if (disabled) disableError.value = message
+    else toast.add({ title: t('nuxtUiMongocamp.users.errorEditUser'), description: message, color: 'error' })
+    return false
+  }
+}
+
+async function handleDisable() {
+  if (disableBusy.value) return
+  disableBusy.value = true
+  disableError.value = ''
+  try {
+    if (await changeDisabled(userToDisable.value, true)) isDisableModalOpen.value = false
+  }
+  finally {
+    disableBusy.value = false
   }
 }
 
@@ -313,6 +402,11 @@ interface UserDetail {
   isAdmin: boolean
   roles: string[]
   grants: Grant[]
+  displayName: string
+  email: string
+  emailVerified: boolean
+  disabled: boolean
+  lastLogin: number
 }
 
 const isDetailOpen = ref(false)
@@ -324,6 +418,9 @@ function openDetail(user: UserProfile) {
     isAdmin: user.isAdmin,
     roles: [...(user.roles ?? [])],
     grants: (user.grants ?? []).map(g => ({ ...g })),
+    ...userFieldsForm(user),
+    disabled: user.disabled === true,
+    lastLogin: lastLoginTime(user.lastLoginAt),
   }
   isDetailOpen.value = true
 }
@@ -382,6 +479,32 @@ function editButton(user: UserProfile) {
   return withTooltip(t('nuxtUiMongocamp.users.editUserTooltip'), button(false))
 }
 
+function formatLastLogin(time: number): string {
+  return time === 0 ? t('nuxtUiMongocamp.users.neverLoggedIn') : new Date(time).toLocaleString()
+}
+
+function stateBadges(user: UserProfile) {
+  return userStates(user).map(state => h(UBadge, {
+    label: t(state === 'disabled' ? 'nuxtUiMongocamp.users.stateDisabled' : 'nuxtUiMongocamp.users.stateUnverified'),
+    color: state === 'disabled' ? 'error' : 'warning',
+    variant: ui.value.badge.variant,
+  }))
+}
+
+function disableButton(user: UserProfile) {
+  if (isSelf(user.user)) return null
+  const disabled = user.disabled === true
+  const label = t(disabled ? 'nuxtUiMongocamp.users.enableTooltip' : 'nuxtUiMongocamp.users.disableTooltip')
+  return withTooltip(label, h(UButton, {
+    'icon': disabled ? 'i-lucide-user-check' : 'i-lucide-user-x',
+    ...ui.value.iconButton,
+    'color': disabled ? 'success' : 'warning',
+    'aria-label': label,
+    'disabled': selfPending.value,
+    'onClick': () => (disabled ? changeDisabled(user.user, false) : confirmDisable(user.user)),
+  }))
+}
+
 const columns = computed<TableColumn<UserProfile>[]>(() => [
   createSelectColumn<UserProfile>(UCheckbox, {
     selectAll: t('nuxtUiMongocamp.bulk.selectAll'),
@@ -391,6 +514,32 @@ const columns = computed<TableColumn<UserProfile>[]>(() => [
   {
     accessorKey: 'user',
     header: ({ column }) => sortHeader(column, t('nuxtUiMongocamp.users.columnUser')),
+    // server 3.0: display name and e-mail under the id when they say something else
+    cell: ({ row }) => {
+      const { user, displayName, email } = row.original
+      const extra = [displayName, email && email !== user ? email : undefined].filter(Boolean).join(' · ')
+      return h('div', { class: 'flex flex-col' }, [
+        h('span', user),
+        extra ? h('span', { class: 'text-xs text-muted' }, extra) : null,
+      ])
+    },
+  },
+  {
+    id: 'state',
+    header: t('nuxtUiMongocamp.users.columnState'),
+    cell: ({ row }) => {
+      const badges = stateBadges(row.original)
+      return badges.length ? h('div', { class: 'flex flex-wrap gap-1' }, badges) : h('span', { class: 'text-dimmed' }, '—')
+    },
+  },
+  {
+    id: 'lastLogin',
+    accessorFn: user => lastLoginTime(user.lastLoginAt),
+    header: ({ column }) => sortHeader(column, t('nuxtUiMongocamp.users.columnLastLogin')),
+    cell: ({ row }) => {
+      const time = lastLoginTime(row.original.lastLoginAt)
+      return h('span', { class: time === 0 ? 'text-dimmed' : 'tabular-nums' }, formatLastLogin(time))
+    },
   },
   {
     accessorKey: 'isAdmin',
@@ -428,6 +577,7 @@ const columns = computed<TableColumn<UserProfile>[]>(() => [
           'onClick': () => openDetail(row.original),
         })),
         editButton(row.original),
+        disableButton(row.original),
         isSelf(row.original.user)
           ? null
           : withTooltip(t('nuxtUiMongocamp.users.regenerateKeyTooltip'), h(UButton, {
@@ -692,6 +842,41 @@ defineExpose({ refresh: fetchUsers })
       </template>
     </UModal>
 
+    <UModal
+      v-model:open="isDisableModalOpen"
+      :title="t('nuxtUiMongocamp.users.disableTitle', { userId: userToDisable })"
+      :dismissible="!disableBusy"
+      :ui="{ footer: ui.modal.footer }"
+    >
+      <template #body>
+        <p>{{ t('nuxtUiMongocamp.users.confirmDisable', { userId: userToDisable }) }}</p>
+        <UAlert
+          v-if="disableError"
+          class="mt-3"
+          color="error"
+          :variant="ui.alert.variant"
+          icon="i-lucide-circle-alert"
+          :description="disableError"
+        />
+      </template>
+      <template #footer>
+        <UButton
+          :label="t('nuxtUiMongocamp.common.cancel')"
+          v-bind="ui.dialogCancel"
+          :disabled="disableBusy"
+          @click="isDisableModalOpen = false"
+        />
+        <UButton
+          :label="t('nuxtUiMongocamp.users.disable')"
+          v-bind="ui.dangerAction"
+          icon="i-lucide-user-x"
+          :loading="disableBusy"
+          data-test="confirm-disable"
+          @click="handleDisable"
+        />
+      </template>
+    </UModal>
+
     <USlideover
       v-model:open="isDetailOpen"
       :title="t('nuxtUiMongocamp.users.detailsTitle', { userId: detail?.user ?? '' })"
@@ -702,13 +887,46 @@ defineExpose({ refresh: fetchUsers })
           v-if="detail"
           class="flex flex-col gap-4"
         >
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <UBadge
               :label="detail.isAdmin ? t('nuxtUiMongocamp.users.roleAdmin') : t('nuxtUiMongocamp.users.roleUser')"
               :color="detail.isAdmin ? 'primary' : 'neutral'"
               :variant="ui.badge.variant"
             />
+            <UBadge
+              v-if="detail.disabled"
+              :label="t('nuxtUiMongocamp.users.stateDisabled')"
+              color="error"
+              :variant="ui.badge.variant"
+            />
           </div>
+          <dl
+            class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm"
+            data-test="user-fields"
+          >
+            <dt class="text-muted">
+              {{ t('nuxtUiMongocamp.users.displayName') }}
+            </dt>
+            <dd>{{ detail.displayName || '—' }}</dd>
+            <dt class="text-muted">
+              {{ t('nuxtUiMongocamp.users.emailAddress') }}
+            </dt>
+            <dd class="flex flex-wrap items-center gap-2">
+              <span>{{ detail.email || '—' }}</span>
+              <UBadge
+                v-if="detail.email"
+                :label="detail.emailVerified ? t('nuxtUiMongocamp.users.stateVerified') : t('nuxtUiMongocamp.users.stateUnverified')"
+                :color="detail.emailVerified ? 'success' : 'warning'"
+                :variant="ui.badge.variant"
+              />
+            </dd>
+            <dt class="text-muted">
+              {{ t('nuxtUiMongocamp.users.columnLastLogin') }}
+            </dt>
+            <dd class="tabular-nums">
+              {{ formatLastLogin(detail.lastLogin) }}
+            </dd>
+          </dl>
           <section class="flex flex-col gap-2">
             <h3 class="text-sm font-semibold">
               {{ t('nuxtUiMongocamp.users.detailsRoles') }}

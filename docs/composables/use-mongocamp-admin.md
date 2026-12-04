@@ -5,7 +5,9 @@ Wraps `adminApi` and `collectionApi` (from `useMongocampApi()`) for user and rol
 ```ts
 const {
   listUsers,          // (filter?: string) => Promise<UserProfile[]>
-  addUser,            // (userId, password, apiKey?, roles?) => Promise<UserProfile> — an empty apiKey is left out (no key)
+  addUser,            // (userId, password, apiKey?, roles?, { email?, displayName? }?) => Promise<UserProfile> — an empty apiKey / field is left out
+  updateUser,         // (userId, { email?, emailVerified?, displayName?, disabled? }) => Promise<UserProfile>  — server 3.0 PATCH, null removes a field
+  setUserDisabled,    // (userId, disabled) => Promise<UserProfile>  — server 3.0
   deleteUser,         // (userId) => Promise<JsonValueBoolean>  — a user that is already gone (404) counts as deleted
   updateUserRoles,    // (userId, roles) => Promise<UserProfile>
   updateUserPassword, // (userId, password) => Promise<void>
@@ -38,6 +40,10 @@ The server's own field analysis: for every field the number of documents that ha
 ## `getUser`, `getRole`
 
 Single-entry reads (15 s timeout). They return the same object the list call already carries for that entry, so [`MongocampUsers`](/components/mongocamp-users) and [`MongocampRoles`](/components/mongocamp-roles) render their detail drawers from the list row instead of calling them; they are here for consumers that only know an id.
+
+## `updateUser`, `setUserDisabled` (server 3.0)
+
+`PATCH /admin/users/{id}` with only the fields to change (15 s timeout): `displayName`, `email`, `emailVerified`, `disabled`; `null` removes a text field. An address another user already has is refused with `409`, code `4093` ([`describeServerError`](/composables/use-mongocamp-error) says so). A disabled user's login is refused with `401`, code `4013` ("account disabled"), and disabling revokes the user's tokens and sessions at once — a request with an earlier token answers `401`. `setUserDisabled(userId, disabled)` is the shortcut for the **Disable / Enable** action of [`MongocampUsers`](/components/mongocamp-users). The server has no route for a user to change their own fields.
 
 ## `regenerateUserApiKey`
 

@@ -3,6 +3,7 @@ import { reactive, ref, resolveComponent } from 'vue'
 import { useI18n, useMongocampAccount, useMongocampProxyMode, useToast } from '#imports'
 import type { UserProfile } from '@sfxcode/nuxt-mongocamp-server'
 import { useMongocampUi } from '../composables/useMongocampUi'
+import { lastLoginTime } from '../utils/userFields'
 
 const { t } = useI18n()
 const ui = useMongocampUi()
@@ -104,6 +105,41 @@ loadProfile()
           </div>
           <div class="text-lg font-medium">
             {{ profile.user }}
+          </div>
+          <div
+            v-if="profile.displayName"
+            class="text-sm"
+            data-test="account-display-name"
+          >
+            {{ profile.displayName }}
+          </div>
+        </div>
+        <!-- server 3.0 user fields: shown, not edited here (an administrator changes them in the users list) -->
+        <div
+          v-if="profile.email"
+          data-test="account-email"
+        >
+          <div class="text-sm text-muted mb-1">
+            {{ t('nuxtUiMongocamp.users.emailAddress') }}
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span>{{ profile.email }}</span>
+            <UBadge
+              :label="profile.emailVerified ? t('nuxtUiMongocamp.users.stateVerified') : t('nuxtUiMongocamp.users.stateUnverified')"
+              :color="profile.emailVerified ? 'success' : 'warning'"
+              :variant="ui.badge.variant"
+            />
+          </div>
+        </div>
+        <div
+          v-if="lastLoginTime(profile.lastLoginAt)"
+          data-test="account-last-login"
+        >
+          <div class="text-sm text-muted">
+            {{ t('nuxtUiMongocamp.users.columnLastLogin') }}
+          </div>
+          <div class="tabular-nums">
+            {{ new Date(lastLoginTime(profile.lastLoginAt)).toLocaleString() }}
           </div>
         </div>
         <div>
