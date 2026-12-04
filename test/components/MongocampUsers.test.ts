@@ -55,6 +55,7 @@ const mockListUsers = vi.fn()
 const mockAddUser = vi.fn()
 const mockUpdateUser = vi.fn()
 const mockSetUserDisabled = vi.fn()
+const mockInviteUser = vi.fn()
 const mockDeleteUser = vi.fn()
 const mockUpdateUserRoles = vi.fn()
 const mockUpdateUserPassword = vi.fn()
@@ -68,6 +69,7 @@ vi.mock('../../src/runtime/composables/useMongocampAdmin', () => ({
     addUser: mockAddUser,
     updateUser: mockUpdateUser,
     setUserDisabled: mockSetUserDisabled,
+    inviteUser: mockInviteUser,
     deleteUser: mockDeleteUser,
     updateUserRoles: mockUpdateUserRoles,
     updateUserPassword: mockUpdateUserPassword,
@@ -770,5 +772,45 @@ describe('user fields (server 3.0)', () => {
     expect(fields).toContain('Bob Builder')
     expect(fields).toContain('bob@example.com')
     expect(fields).toContain('Not verified')
+  })
+})
+
+describe('invitation (server 3.0)', () => {
+  it('shows Invite only with the invite prop', async () => {
+    const plain = await mountSuspended(withUApp(MongocampUsers), { route: '/' })
+    expect(plain.find('[data-test="invite-user"]').exists()).toBe(false)
+  })
+
+  it('invites an address with roles, toasts and reloads nothing', async () => {
+    mockListRoles.mockResolvedValueOnce([{ name: 'reader', isAdmin: false }])
+    mockInviteUser.mockResolvedValue(undefined)
+    const component = await mountSuspended(defineComponent({ setup: () => () => h(UApp, () => h(MongocampUsers, { invite: true })) }), { route: '/' })
+    await flushPromises()
+    await component.find('[data-test="invite-user"]').trigger('click')
+    await wait()
+    await findInputByLabel(modal(), 'E-mail address').setValue('new@example.org')
+    await transferAllRightButton(modal())?.trigger('click')
+    await wait(200)
+    await modal().find('button[type="submit"]').trigger('click')
+    await flushPromises()
+
+    expect(mockInviteUser).toHaveBeenCalledWith('new@example.org', ['reader'])
+    expect(mockListUsers).toHaveBeenCalledTimes(1)
+    expect(document.body.textContent).toContain('Invitation for new@example.org is sent')
+  })
+
+  it('a refusal (for example registration is open, not invite) stays in the dialog', async () => {
+    mockInviteUser.mockRejectedValueOnce(new Error('AUTH_REGISTRATION is not invite'))
+    const component = await mountSuspended(defineComponent({ setup: () => () => h(UApp, () => h(MongocampUsers, { invite: true })) }), { route: '/' })
+    await flushPromises()
+    await component.find('[data-test="invite-user"]').trigger('click')
+    await wait()
+    await findInputByLabel(modal(), 'E-mail address').setValue('new@example.org')
+    await wait(200)
+    await modal().find('button[type="submit"]').trigger('click')
+    await flushPromises()
+    await wait()
+    expect(mockInviteUser).toHaveBeenCalled()
+    expect(modal().text()).toContain('Send invitation')
   })
 })

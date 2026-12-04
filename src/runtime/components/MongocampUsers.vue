@@ -24,6 +24,8 @@ const props = defineProps<{
   userIdType?: 'email' | 'text'
   // hide the component's own reload button, e.g. when the page calls the exposed `refresh()` from its own header
   hideRefresh?: boolean
+  // server 3.0 with AUTH_REGISTRATION=invite: an **Invite user** button (the server does not announce the setting)
+  invite?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -33,7 +35,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const ui = useMongocampUi()
-const { listUsers, addUser, updateUser, setUserDisabled, deleteUser, updateUserRoles, updateUserPassword, listRoles, regenerateUserApiKey } = useMongocampAdmin()
+const { listUsers, addUser, updateUser, setUserDisabled, inviteUser, deleteUser, updateUserRoles, updateUserPassword, listRoles, regenerateUserApiKey } = useMongocampAdmin()
 const toast = useToast()
 
 const users = ref<UserProfile[]>([])
@@ -215,10 +217,50 @@ function onFilterInput() {
   }, 300)
 }
 
+// Invitation (server 3.0): the user exists only once the link is used, so nothing is reloaded and `changed` is not emitted
+const isInviteModalOpen = ref(false)
+const invitation = ref<{ email: string, roles: RoleItem[] }>({ email: '', roles: [] })
+const inviteError = ref('')
+const inviteSchema = reactive([
+  { ...emailField(), validation: 'required|email', help: t('nuxtUiMongocamp.users.inviteEmailHelp') },
+  {
+    $formkit: 'nuxtUIListbox',
+    name: 'roles',
+    label: t('nuxtUiMongocamp.users.roles'),
+    displayMode: 'transfer',
+    options: [] as RoleItem[],
+    filter: true,
+    class: 'h-60',
+    transferHeaderClass: 'text-sm text-muted font-medium',
+    transferAll: true,
+    transferLeftHeaderText: t('nuxtUiMongocamp.users.available'),
+    transferRightHeaderText: t('nuxtUiMongocamp.users.assigned'),
+  },
+])
+
+function openInvite() {
+  invitation.value = { email: '', roles: [] }
+  inviteError.value = ''
+  isInviteModalOpen.value = true
+}
+
+async function handleInvite() {
+  inviteError.value = ''
+  const email = invitation.value.email.trim()
+  try {
+    await inviteUser(email, invitation.value.roles.map(r => r.value))
+    isInviteModalOpen.value = false
+    toast.add({ title: t('nuxtUiMongocamp.users.invitedToast', { email }), description: t('nuxtUiMongocamp.users.invitedToastHint'), color: 'success' })
+  }
+  catch (e: unknown) {
+    inviteError.value = (await describeServerError(e, 'nuxtUiMongocamp.users.errorInvite')).message
+  }
+}
+
 async function fetchRoles() {
   const roles = await listRoles()
   const items = roles.map(r => ({ value: r.name, label: r.name }))
-  for (const node of [...addUserSchema, ...editUserSchema]) {
+  for (const node of [...addUserSchema, ...editUserSchema, ...inviteSchema]) {
     if (node.name === 'roles') (node as { options: RoleItem[] }).options = items
   }
 }
@@ -648,6 +690,14 @@ defineExpose({ refresh: fetchUsers })
         </UTooltip>
         <slot name="toolbar" />
         <UButton
+          v-if="invite"
+          icon="i-lucide-mail-plus"
+          :label="t('nuxtUiMongocamp.users.inviteUser')"
+          v-bind="ui.secondaryAction"
+          data-test="invite-user"
+          @click="openInvite"
+        />
+        <UButton
           icon="i-lucide-plus"
           :label="t('nuxtUiMongocamp.users.addUser')"
           @click="isAddModalOpen = true"
@@ -718,6 +768,29 @@ defineExpose({ refresh: fetchUsers })
         >
           {{ errorMessage }}
         </p>
+      </template>
+    </UModal>
+
+    <UModal
+      v-model:open="isInviteModalOpen"
+      :title="t('nuxtUiMongocamp.users.inviteUser')"
+    >
+      <template #body>
+        <FUDataEdit
+          :data="invitation"
+          :schema="inviteSchema"
+          :submit-label="t('nuxtUiMongocamp.users.inviteSubmit')"
+          submit-icon="i-lucide-send"
+          @data-saved="handleInvite"
+        />
+        <UAlert
+          v-if="inviteError"
+          class="mt-3"
+          color="error"
+          :variant="ui.alert.variant"
+          icon="i-lucide-circle-alert"
+          :description="inviteError"
+        />
       </template>
     </UModal>
 

@@ -5,6 +5,8 @@ All components are auto-imported — no manual import needed once the module is 
 | Component | Purpose |
 |---|---|
 | [`MongocampLogin`](/components/mongocamp-login) | FormKit schema-driven login form |
+| [`MongocampRegister`](/components/mongocamp-register) | Registration and invitation page (server 3.0) |
+| [`MongocampVerifyEmail`](/components/mongocamp-verify-email) | Page of the e-mail verification link, request a new one (server 3.0) |
 | [`MongocampUsers`](/components/mongocamp-users) | Full CRUD table for users |
 | [`MongocampRoles`](/components/mongocamp-roles) | Full CRUD table for roles |
 | [`MongocampRoleGrants`](/components/mongocamp-role-grants) | Per-role collection grant management |

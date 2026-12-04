@@ -11,7 +11,7 @@ function withTimeout(): RequestInit {
 }
 
 export default () => {
-  const { adminApi, collectionApi } = useMongocampClientApi()
+  const { adminApi, authApi, collectionApi } = useMongocampClientApi()
 
   async function listUsers(filter: string = ''): Promise<UserProfile[]> {
     return adminApi.listUsers({ filter })
@@ -38,6 +38,12 @@ export default () => {
   // an address another user has is a 409 (code 4093); disabling revokes the user's tokens and sessions.
   async function updateUser(userId: string, changes: UserUpdateRequest): Promise<UserProfile> {
     return adminApi.updateUser({ userId, userUpdateRequest: changes }, withTimeout())
+  }
+
+  // server 3.0 `POST /auth/invite` (AUTH_REGISTRATION=invite, administrators): the server mails a registration link
+  // (`/register?token=`) through the app's `mongocamp:auth:mail` hook; with another setting it is a 400 naming it
+  async function inviteUser(email: string, roles: string[] = []): Promise<void> {
+    await authApi.inviteUser({ inviteRequest: { email: email.trim(), roles } }, withTimeout())
   }
 
   async function setUserDisabled(userId: string, disabled: boolean): Promise<UserProfile> {
@@ -127,5 +133,5 @@ export default () => {
     return result.value
   }
 
-  return { listUsers, addUser, updateUser, setUserDisabled, deleteUser, updateUserRoles, updateUserPassword, listRoles, addRole, updateRole, deleteRole, listCollections, clearCollection, deleteCollection, getJsonSchema, getSchemaAnalysis, getSuggestedValidator, getUser, getRole, regenerateUserApiKey }
+  return { listUsers, addUser, updateUser, setUserDisabled, inviteUser, deleteUser, updateUserRoles, updateUserPassword, listRoles, addRole, updateRole, deleteRole, listCollections, clearCollection, deleteCollection, getJsonSchema, getSchemaAnalysis, getSuggestedValidator, getUser, getRole, regenerateUserApiKey }
 }

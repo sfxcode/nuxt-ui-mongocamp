@@ -102,6 +102,11 @@ describe('buildBreadcrumbs', () => {
     expect(crumbs('/somewhere/else')).toEqual([[K('home'), undefined]])
   })
 
+  it('leaves the public auth pages of server 3.0 out (no section of their own)', () => {
+    expect(crumbs('/register')).toEqual([[K('home'), undefined]])
+    expect(crumbs('/reset-password')).toEqual([[K('home'), undefined]])
+  })
+
   it('does not take a look-alike prefix for a section', () => {
     expect(crumbs('/secured/admin/usersettings')).toEqual([[K('home'), undefined]])
   })

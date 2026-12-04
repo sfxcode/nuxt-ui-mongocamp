@@ -24,8 +24,10 @@ const mockCollectionApi = {
   getSchemaAnalysis: vi.fn(),
 }
 
+const mockAuthApi = { inviteUser: vi.fn() }
+
 vi.mock('#imports', () => ({
-  useMongocampClientApi: () => ({ adminApi: mockAdminApi, collectionApi: mockCollectionApi }),
+  useMongocampClientApi: () => ({ adminApi: mockAdminApi, authApi: mockAuthApi, collectionApi: mockCollectionApi }),
 }))
 
 const { default: useMongocampAdmin } = await import('../src/runtime/composables/useMongocampAdmin')
@@ -96,6 +98,15 @@ describe('updateUser / setUserDisabled (server 3.0)', () => {
     expect(mockAdminApi.updateUser).toHaveBeenLastCalledWith({ userId: 'alice', userUpdateRequest: { displayName: 'Alice', email: null } }, { signal: expect.any(AbortSignal) })
     expect(await setUserDisabled('alice', true)).toEqual({ user: 'alice', disabled: true })
     expect(mockAdminApi.updateUser).toHaveBeenLastCalledWith({ userId: 'alice', userUpdateRequest: { disabled: true } }, { signal: expect.any(AbortSignal) })
+  })
+})
+
+describe('inviteUser (server 3.0)', () => {
+  it('posts the trimmed address and the roles, with a timeout', async () => {
+    mockAuthApi.inviteUser.mockResolvedValue({ value: true })
+    const useMongocampAdmin = (await import('../src/runtime/composables/useMongocampAdmin')).default
+    await useMongocampAdmin().inviteUser(' new@example.org ', ['reader'])
+    expect(mockAuthApi.inviteUser).toHaveBeenCalledWith({ inviteRequest: { email: 'new@example.org', roles: ['reader'] } }, { signal: expect.any(AbortSignal) })
   })
 })
 

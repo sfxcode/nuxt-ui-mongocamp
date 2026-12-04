@@ -136,6 +136,12 @@ export default defineNuxtConfig({
 | `databases` | `/secured/admin/databases` | The databases page |
 | `server` | `/secured/admin/server` | The server status page |
 | `maintenance` | `/secured/admin/maintenance` | Backups and migrations (server 2.11, `MongocampMaintenance`) |
+| `register` | `/register` | Server 3.0, public: registration / invitation link (`MongocampRegister`) |
+| `verifyEmail` | `/verify-email` | Server 3.0, public: the verification link (`MongocampVerifyEmail`) |
+| `resetPassword` | `/reset-password` | Server 3.0, public: forgot / reset password (`MongocampResetPassword`) |
+| `loginLink` | `/login-link` | Server 3.0, public: the login link (`MongocampLoginLink`) |
+
+The four auth paths are the paths of the links the server mails, relative to its `AUTH_APP_URL` — change them only together with your pages; they stay out of the navigation and the breadcrumbs, and must not match a protected route pattern.
 
 A key you leave out keeps its default, and so does an empty value. A trailing slash is removed.
 

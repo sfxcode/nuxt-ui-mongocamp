@@ -80,7 +80,13 @@
       "confirmDisable": "{userId} deaktivieren? Der Benutzer kann sich nicht mehr anmelden, und alle Tokens und Sitzungen des Benutzers werden sofort ungültig. Sie können den Benutzer später wieder aktivieren.",
       "disable": "Deaktivieren",
       "disabledToast": "{userId} ist deaktiviert",
-      "enabledToast": "{userId} ist aktiviert"
+      "enabledToast": "{userId} ist aktiviert",
+      "inviteUser": "Benutzer einladen",
+      "inviteSubmit": "Einladung senden",
+      "inviteEmailHelp": "Der Server schickt über die App einen Registrierungslink an diese Adresse; die Adresse gilt als bestätigt",
+      "invitedToast": "Die Einladung für {email} ist verschickt",
+      "invitedToastHint": "Der Benutzer erscheint in der Liste, sobald er sich mit dem Link registriert hat.",
+      "errorInvite": "Der Benutzer konnte nicht eingeladen werden"
     },
     "roles": {
       "heading": "Rollen",
@@ -1526,6 +1532,33 @@
         "changed": "seitdem geändert",
         "other": "unbekannt"
       }
+    },
+    "register": {
+      "heading": "Konto anlegen",
+      "headingInvite": "Einladung annehmen",
+      "inviteHint": "Sie wurden eingeladen. Wählen Sie ein Passwort für die eingeladene Adresse; sie gilt als bestätigt.",
+      "email": "E-Mail-Adresse",
+      "displayName": "Anzeigename",
+      "password": "Passwort",
+      "passwordHelp": "Mindestens {min} Zeichen",
+      "passwordConfirm": "Passwort wiederholen",
+      "submit": "Konto anlegen",
+      "doneOpen": "Wenn {email} registriert werden kann, ist eine Bestätigungs-Mail unterwegs. Öffnen Sie ihren Link, um die Adresse zu bestätigen, und melden Sie sich dann an.",
+      "doneInvite": "Ihr Konto ist bereit. Sie können sich jetzt anmelden.",
+      "toLogin": "Anmelden",
+      "inviteInvalid": "Diese Einladung ist nicht mehr gültig (benutzt, abgelaufen oder unbekannt). Bitten Sie um eine neue.",
+      "notAvailable": "Die Registrierung ist auf diesem Server nicht geöffnet.",
+      "proxyMode": "Im Server-Proxy-Modus nicht verfügbar — dort gibt es keine Anmeldung."
+    },
+    "verifyEmail": {
+      "heading": "E-Mail-Adresse bestätigen",
+      "verifying": "Die Adresse wird bestätigt…",
+      "verified": "Ihre E-Mail-Adresse ist bestätigt.",
+      "linkInvalid": "Dieser Link ist nicht mehr gültig (benutzt, abgelaufen oder unbekannt). Fordern Sie unten einen neuen an.",
+      "requestHint": "Geben Sie Ihre Adresse ein, um einen neuen Bestätigungslink zu erhalten.",
+      "requestSubmit": "Neuen Link senden",
+      "requested": "Wenn die Adresse auf eine Bestätigung wartet, ist eine neue Mail unterwegs.",
+      "notAvailable": "Die E-Mail-Bestätigung ist auf diesem Server nicht eingeschaltet."
     }
   }
 }

@@ -8,6 +8,7 @@ const {
   addUser,            // (userId, password, apiKey?, roles?, { email?, displayName? }?) => Promise<UserProfile> — an empty apiKey / field is left out
   updateUser,         // (userId, { email?, emailVerified?, displayName?, disabled? }) => Promise<UserProfile>  — server 3.0 PATCH, null removes a field
   setUserDisabled,    // (userId, disabled) => Promise<UserProfile>  — server 3.0
+  inviteUser,         // (email, roles?) => Promise<void>  — server 3.0 POST /auth/invite (AUTH_REGISTRATION=invite)
   deleteUser,         // (userId) => Promise<JsonValueBoolean>  — a user that is already gone (404) counts as deleted
   updateUserRoles,    // (userId, roles) => Promise<UserProfile>
   updateUserPassword, // (userId, password) => Promise<void>

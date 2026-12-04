@@ -1,4 +1,4 @@
-import type { MongocampPaths } from './paths'
+import { AUTH_PATH_KEYS, type AuthPathKey, type MongocampPaths } from './paths'
 
 // Pure part of `useMongocampNavigation` and `useMongocampBreadcrumbs`: which pages exist, for whom, and where a route sits
 // among them. Labels are translation keys here — the composables translate them.
@@ -20,7 +20,7 @@ export interface NavigationGroup {
   items: NavigationEntry[]
 }
 
-const PAGES: Record<Exclude<keyof MongocampPaths, 'buckets'>, { labelKey: string, icon: string }> = {
+const PAGES: Record<Exclude<keyof MongocampPaths, 'buckets' | AuthPathKey>, { labelKey: string, icon: string }> = {
   home: { labelKey: 'nuxtUiMongocamp.navigation.home', icon: 'i-lucide-house' },
   account: { labelKey: 'nuxtUiMongocamp.navigation.account', icon: 'i-lucide-circle-user' },
   collections: { labelKey: 'nuxtUiMongocamp.navigation.collections', icon: 'i-lucide-database' },
@@ -96,10 +96,10 @@ export function buildBreadcrumbs(routePath: string, paths: MongocampPaths): Brea
   const route = (routePath.split(/[?#]/)[0] ?? '').replace(/\/+$/, '') || '/'
   const parts: BreadcrumbPart[] = [{ labelKey: PAGES.home.labelKey, icon: PAGES.home.icon, to: paths.home }]
 
-  let section: keyof MongocampPaths | undefined
+  let section: Exclude<keyof MongocampPaths, AuthPathKey> | undefined
   for (const key of Object.keys(paths) as (keyof MongocampPaths)[]) {
-    if (key === 'home' || !isUnder(route, paths[key])) continue
-    if (!section || paths[key].length > paths[section].length) section = key
+    if (key === 'home' || (AUTH_PATH_KEYS as readonly string[]).includes(key) || !isUnder(route, paths[key])) continue
+    if (!section || paths[key].length > paths[section].length) section = key as Exclude<keyof MongocampPaths, AuthPathKey>
   }
 
   if (section) {

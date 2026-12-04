@@ -80,7 +80,13 @@
       "confirmDisable": "Disable {userId}? The user can no longer log in, and every token and session of the user stops working at once. You can enable the user again later.",
       "disable": "Disable",
       "disabledToast": "{userId} is disabled",
-      "enabledToast": "{userId} is enabled"
+      "enabledToast": "{userId} is enabled",
+      "inviteUser": "Invite User",
+      "inviteSubmit": "Send invitation",
+      "inviteEmailHelp": "The server mails a registration link to this address through the app; the address counts as confirmed",
+      "invitedToast": "Invitation for {email} is sent",
+      "invitedToastHint": "The user appears in the list after registering with the link.",
+      "errorInvite": "Failed to invite the user"
     },
     "roles": {
       "heading": "Roles",
@@ -1526,6 +1532,33 @@
         "changed": "changed since",
         "other": "unknown"
       }
+    },
+    "register": {
+      "heading": "Create an account",
+      "headingInvite": "Accept the invitation",
+      "inviteHint": "You were invited. Choose a password for the invited address; it counts as confirmed.",
+      "email": "E-mail address",
+      "displayName": "Display name",
+      "password": "Password",
+      "passwordHelp": "At least {min} characters",
+      "passwordConfirm": "Repeat the password",
+      "submit": "Create account",
+      "doneOpen": "If {email} can be registered, a confirmation mail is on its way. Open its link to confirm the address, then log in.",
+      "doneInvite": "Your account is ready. You can log in now.",
+      "toLogin": "Log in",
+      "inviteInvalid": "This invitation is no longer valid (used, expired or unknown). Ask for a new one.",
+      "notAvailable": "Registration is not open on this server.",
+      "proxyMode": "Not available in server proxy mode — there is no login."
+    },
+    "verifyEmail": {
+      "heading": "Confirm your e-mail address",
+      "verifying": "Confirming the address…",
+      "verified": "Your e-mail address is confirmed.",
+      "linkInvalid": "This link is no longer valid (used, expired or unknown). Ask for a new one below.",
+      "requestHint": "Enter your address to get a new confirmation link.",
+      "requestSubmit": "Send a new link",
+      "requested": "If the address waits for a confirmation, a new mail is on its way.",
+      "notAvailable": "E-mail confirmation is not switched on on this server."
     }
   }
 }

@@ -27,7 +27,19 @@ export interface MongocampPaths {
   server: string
   /** Server 2.11: backups and migrations (`MongocampMaintenance`). */
   maintenance: string
+  /** Server 3.0, public: registration and the invitation link (`MongocampRegister`; the server mails `/register?token=`). */
+  register: string
+  /** Server 3.0, public: the verification link (`MongocampVerifyEmail`; the server mails `/verify-email?token=`). */
+  verifyEmail: string
+  /** Server 3.0, public: forgot / reset password (`MongocampResetPassword`; the server mails `/reset-password?token=`). */
+  resetPassword: string
+  /** Server 3.0, public: the login link (`MongocampLoginLink`; the server mails `/login-link?token=`). */
+  loginLink: string
 }
+
+/** The public pages of the server 3.0 auth flows — not in the navigation or the breadcrumbs. */
+export const AUTH_PATH_KEYS = ['register', 'verifyEmail', 'resetPassword', 'loginLink'] as const
+export type AuthPathKey = typeof AUTH_PATH_KEYS[number]
 
 export const DEFAULT_PATHS: Readonly<MongocampPaths> = Object.freeze({
   home: '/secured',
@@ -43,6 +55,11 @@ export const DEFAULT_PATHS: Readonly<MongocampPaths> = Object.freeze({
   databases: '/secured/admin/databases',
   server: '/secured/admin/server',
   maintenance: '/secured/admin/maintenance',
+  // the paths of the links the server mails (relative to its AUTH_APP_URL)
+  register: '/register',
+  verifyEmail: '/verify-email',
+  resetPassword: '/reset-password',
+  loginLink: '/login-link',
 })
 
 /**
