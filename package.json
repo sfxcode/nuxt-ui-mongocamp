@@ -52,7 +52,7 @@
     "dev:build": "nuxt build playground",
     "dev:seed": "node scripts/playground-seed.mjs",
     "dev:prepare": "nuxt-module-build build --stub && nuxt-module-build prepare && nuxt prepare playground",
-    "release": "npm run lint && npm run test && npm run prepack && changelogen --minor --release --push && npm publish",
+    "release": "npm run lint && npm run test && npm run prepack && changelogen --major --release --push && npm publish",
     "lint": "eslint .",
     "test": "vitest run --project unit --project components",
     "test:watch": "vitest watch",
