@@ -30,6 +30,18 @@ export const FILE_LINK_EXPIRED_CODE = 4101
 export const DEPENDENCY_MISSING_CODE = 5013
 /** Server 2.11: too many requests or failed logins (`RATE_LIMIT_*`, 429); `Retry-After` says when to try again. */
 export const RATE_LIMITED_CODE = 4291
+/** Server 3.0: the user is disabled (401) — a login with the right password; disabling also revokes the user's tokens (4011). */
+export const ACCOUNT_DISABLED_CODE = 4013
+/** Server 3.0: a refresh token used a second time after the grace — the session is revoked (401). */
+export const SESSION_REVOKED_CODE = 4014
+/** Server 3.0: a login with an unverified e-mail address while `AUTH_REQUIRE_VERIFIED_EMAIL` is on (403). */
+export const EMAIL_UNVERIFIED_CODE = 4035
+/** Server 3.0: another user has this e-mail address (409). */
+export const EMAIL_TAKEN_CODE = 4093
+/** Server 3.0: a used, expired or unknown token of an auth flow — verification, reset, invitation, login link or code (400). */
+export const AUTH_LINK_INVALID_CODE = 4403
+/** Server 3.0: image variants are busy (503) — try again shortly. */
+export const VARIANTS_BUSY_CODE = 5031
 /** Server 2.5: the message of an unexpected error (500); the server's log has the details under the answer's `x-request-id`. */
 export const INTERNAL_ERROR_MESSAGE = 'internal server error, the log of the server has the details (x-request-id)'
 /** How many refused fields a message names before it says "and n more". */

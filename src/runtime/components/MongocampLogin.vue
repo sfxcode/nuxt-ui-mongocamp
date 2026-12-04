@@ -2,7 +2,7 @@
 import { consola } from 'consola'
 import { ref, reactive } from 'vue'
 import { useI18n, useMongocampAuth } from '#imports'
-import { readServerError } from '../utils/serverError'
+import { ACCOUNT_DISABLED_CODE, EMAIL_UNVERIFIED_CODE, readServerError } from '../utils/serverError'
 import { navigateTo, useCookie, useNuxtApp } from '#app'
 
 const props = defineProps<{
@@ -71,6 +71,17 @@ async function actionLogin() {
       errorMessage.value = retryAfter
         ? t('nuxtUiMongocamp.login.rateLimitedFor', { seconds: retryAfter })
         : t('nuxtUiMongocamp.login.rateLimited')
+      return
+    }
+    // server 3.0: a disabled account (401 4013) and an unverified address (403 4035, AUTH_REQUIRE_VERIFIED_EMAIL) say so —
+    // only after the right password, so they reveal nothing to a guesser
+    const { code } = await readServerError(e)
+    if (code === ACCOUNT_DISABLED_CODE) {
+      errorMessage.value = t('nuxtUiMongocamp.login.accountDisabled')
+      return
+    }
+    if (code === EMAIL_UNVERIFIED_CODE) {
+      errorMessage.value = t('nuxtUiMongocamp.login.emailUnverified')
       return
     }
     errorMessage.value = t('nuxtUiMongocamp.login.error')

@@ -1,14 +1,18 @@
 import { useI18n } from '#imports'
 import type { ValidationIssue } from '../utils/serverError'
-import { ACCESS_DENIED_CODE, allowedTypes, BATCH_TOO_LARGE_CODE, BODY_TOO_LARGE_CODE, DEPENDENCY_MISSING_CODE, FILE_LINK_EXPIRED_CODE, formatIssues, IMPORT_TOO_LARGE_CODE, INTERNAL_ERROR_MESSAGE, INVALID_FILE_LINK_CODE, missingDependency, NOT_AN_IMAGE_CODE, notAllowedOperator, OPERATOR_NOT_ALLOWED_CODE, readServerError, SHOWN_ISSUES, unreadableField, UNSUPPORTED_MEDIA_TYPE_CODE, UPLOAD_TOO_LARGE_CODE, VERSION_CONFLICT_CODE, VERSION_REQUIRED_CODE } from '../utils/serverError'
+import { ACCOUNT_DISABLED_CODE, AUTH_LINK_INVALID_CODE, EMAIL_TAKEN_CODE, EMAIL_UNVERIFIED_CODE, SESSION_REVOKED_CODE, VARIANTS_BUSY_CODE, ACCESS_DENIED_CODE, allowedTypes, BATCH_TOO_LARGE_CODE, BODY_TOO_LARGE_CODE, DEPENDENCY_MISSING_CODE, FILE_LINK_EXPIRED_CODE, formatIssues, IMPORT_TOO_LARGE_CODE, INTERNAL_ERROR_MESSAGE, INVALID_FILE_LINK_CODE, missingDependency, NOT_AN_IMAGE_CODE, notAllowedOperator, OPERATOR_NOT_ALLOWED_CODE, readServerError, SHOWN_ISSUES, unreadableField, UNSUPPORTED_MEDIA_TYPE_CODE, UPLOAD_TOO_LARGE_CODE, VERSION_CONFLICT_CODE, VERSION_REQUIRED_CODE } from '../utils/serverError'
 
 // `notAllowed`: the server refused an operator (code 4031). `invalid`: the server rejected the request body or
 // filter (400) and said why. `tooLarge`: a request body or an uploaded file over a limit of the server (413, server 2.5).
 // Server 2.10/2.11: `rateLimited` (429, `retryAfter`), `accessDenied` (4033, an access or field rule of a declared
 // collection — not a missing grant), `unsupportedType` (415, a declared bucket's types or no image for a variant),
 // `linkInvalid` / `linkExpired` (a signed file link, 403 4034 / 410), `dependencyMissing` (501, `sharp` and the like).
+// Server 3.0: `emailUnverified` (403 4035), `emailTaken` (409 4093), `authLinkInvalid` (400 4403 — a used/expired token of
+// an auth flow), `busy` (503 5031, try again); a 401 keeps kind `unauthorized` but says why for 4013 (disabled) / 4014
+// (refresh token reused, session ended).
 export type MongocampErrorKind = 'network' | 'unauthorized' | 'forbidden' | 'notAllowed' | 'invalid' | 'notFound' | 'tooLarge'
-  | 'rateLimited' | 'accessDenied' | 'unsupportedType' | 'linkInvalid' | 'linkExpired' | 'dependencyMissing' | 'other'
+  | 'rateLimited' | 'accessDenied' | 'unsupportedType' | 'linkInvalid' | 'linkExpired' | 'dependencyMissing'
+  | 'emailUnverified' | 'emailTaken' | 'authLinkInvalid' | 'busy' | 'other'
 
 export interface DescribedError {
   kind: MongocampErrorKind
@@ -71,14 +75,26 @@ export function useMongocampError() {
   // already stripped of database addresses. 401, 403 and network failures keep their fixed messages.
   async function describeServerError(error: unknown, fallbackKey?: string): Promise<DescribedError> {
     const base = describeError(error, fallbackKey)
-    if (base.kind === 'network' || base.kind === 'unauthorized') return base
+    if (base.kind === 'network') return base
     const server = await readServerError(error)
+    // server 3.0: why a session ended — still `unauthorized` (Log in again)
+    if (base.kind === 'unauthorized') {
+      if (server.code === ACCOUNT_DISABLED_CODE) return { kind: 'unauthorized', message: t('nuxtUiMongocamp.errors.accountDisabled') }
+      if (server.code === SESSION_REVOKED_CODE) return { kind: 'unauthorized', message: t('nuxtUiMongocamp.errors.sessionRevoked') }
+      return base
+    }
     // server 2.11: wait as long as the server said (Retry-After) before trying again
     if (base.kind === 'rateLimited') {
       return server.retryAfter
         ? { kind: 'rateLimited', message: t('nuxtUiMongocamp.errors.rateLimitedFor', { seconds: server.retryAfter }), retryAfter: server.retryAfter }
         : base
     }
+    // server 3.0: image variants are busy — try again, nothing to report
+    if (server.code === VARIANTS_BUSY_CODE) return { kind: 'busy', message: t('nuxtUiMongocamp.errors.variantsBusy') }
+    // server 3.0: auth flows
+    if (server.code === EMAIL_UNVERIFIED_CODE) return { kind: 'emailUnverified', message: t('nuxtUiMongocamp.errors.emailUnverified') }
+    if (server.code === EMAIL_TAKEN_CODE) return { kind: 'emailTaken', message: t('nuxtUiMongocamp.errors.emailTaken') }
+    if (server.code === AUTH_LINK_INVALID_CODE) return { kind: 'authLinkInvalid', message: t('nuxtUiMongocamp.errors.authLinkInvalid') }
     // server 2.11: image variants need `sharp` on the server — a 501, not a failure to report with a request id
     if (server.code === DEPENDENCY_MISSING_CODE) {
       const dependency = missingDependency(server.message)

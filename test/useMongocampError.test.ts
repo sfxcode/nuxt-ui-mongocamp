@@ -176,6 +176,20 @@ describe('useMongocampError', () => {
       expect(await describeServerError(error)).toEqual({ kind: 'accessDenied', message: 'nuxtUiMongocamp.errors.accessDenied' })
     })
 
+    // server 3.0 codes (plan 39 phase 1 answers)
+    it('server 3.0: says why a session ended (4013 disabled, 4014 refresh reused) but stays unauthorized', async () => {
+      expect(await describeServerError(responseError(401, { code: 4013, msg: 'the user is disabled' }))).toEqual({ kind: 'unauthorized', message: 'nuxtUiMongocamp.errors.accountDisabled' })
+      expect(await describeServerError(responseError(401, { code: 4014, msg: 'refresh token reused' }))).toEqual({ kind: 'unauthorized', message: 'nuxtUiMongocamp.errors.sessionRevoked' })
+      expect(await describeServerError(responseError(401, { code: 4011, msg: 'user not authorized' }))).toEqual({ kind: 'unauthorized', message: 'nuxtUiMongocamp.errors.unauthorized' })
+    })
+
+    it('server 3.0: unverified e-mail (403 4035), e-mail taken (409 4093), used auth link (400 4403), variants busy (503 5031)', async () => {
+      expect(await describeServerError(responseError(403, { code: 4035, msg: 'unverified' }))).toEqual({ kind: 'emailUnverified', message: 'nuxtUiMongocamp.errors.emailUnverified' })
+      expect(await describeServerError(responseError(409, { code: 4093, msg: 'taken' }))).toEqual({ kind: 'emailTaken', message: 'nuxtUiMongocamp.errors.emailTaken' })
+      expect(await describeServerError(responseError(400, { code: 4403, msg: 'the verification link is not valid (used, expired or unknown)', additionalInfo: '' }))).toEqual({ kind: 'authLinkInvalid', message: 'nuxtUiMongocamp.errors.authLinkInvalid' })
+      expect(await describeServerError(withId(503, { code: 5031, msg: 'busy' }))).toEqual({ kind: 'busy', message: 'nuxtUiMongocamp.errors.variantsBusy' })
+    })
+
     it('never shows a database address', async () => {
       const result = await describeServerError(responseError(500, { code: -1, msg: 'Timed out on server 10.0.0.5:27017. Giving up' }))
 

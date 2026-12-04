@@ -26,7 +26,9 @@
       "submit": "Login",
       "error": "Wrong Login or Password !",
       "rateLimited": "Too many failed logins. Wait a moment and try again.",
-      "rateLimitedFor": "Too many failed logins. Try again in {seconds} s."
+      "rateLimitedFor": "Too many failed logins. Try again in {seconds} s.",
+      "accountDisabled": "This account is disabled. Ask an administrator.",
+      "emailUnverified": "Confirm your e-mail address first: open the link of the confirmation mail."
     },
     "users": {
       "heading": "Users",
@@ -683,7 +685,13 @@
       "linkInvalid": "The link is not valid: it was changed or revoked.",
       "linkExpired": "The link has expired.",
       "dependencyMissing": "The server lacks an optional package that this needs. An administrator can install it.",
-      "dependencyMissingNamed": "The server lacks the optional package {dependency} that this needs. An administrator can install it."
+      "dependencyMissingNamed": "The server lacks the optional package {dependency} that this needs. An administrator can install it.",
+      "accountDisabled": "This account is disabled. Ask an administrator.",
+      "sessionRevoked": "Your session was ended for safety: its sign-in was used twice. Please log in again.",
+      "emailUnverified": "The e-mail address is not confirmed yet. Open the link of the confirmation mail first.",
+      "emailTaken": "Another user already has this e-mail address.",
+      "authLinkInvalid": "This link or code is no longer valid (used, expired or unknown). Ask for a new one.",
+      "variantsBusy": "The server is busy making images. Try again in a moment."
     },
     "empty": {
       "title": "No data",

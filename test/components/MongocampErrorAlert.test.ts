@@ -212,6 +212,12 @@ describe('MongocampErrorAlert', () => {
       expect(button(component, 'Retry')).toBeDefined()
     })
 
+    it('server 3.0: an ended session says why and still offers Log in again', async () => {
+      const component = await mountAlert({ error: serverError(401, { code: 4014, msg: 'refresh token reused' }) })
+      expect(component.text()).toContain('Your session was ended for safety')
+      expect(button(component, 'Log in again')).toBeDefined()
+    })
+
     it('follows a changed error prop', async () => {
       const component = await mountAlert({ error: serverError(404, { code: -1, msg: 'first message' }) })
       expect(component.text()).toContain('first message')

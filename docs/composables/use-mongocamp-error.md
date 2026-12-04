@@ -61,6 +61,18 @@ Messages come from the `nuxtUiMongocamp.errors.*` locale keys (English and Germa
 | `dependencyMissing` | `501` code `5013` (image variants without `sharp`) | names the package; no request id |
 | `tooLarge` | `413` code `4134`: a batch over 1000 operations | `errors.tooLargeBatch` |
 
+## Server 3.0
+
+| `kind` | When | Message |
+|---|---|---|
+| `unauthorized` | `401` code `4013` (disabled account) / `4014` (a refresh token used twice — the session was ended) | says why; **Log in again** stays |
+| `emailUnverified` | `403` code `4035` (`AUTH_REQUIRE_VERIFIED_EMAIL`) | "The e-mail address is not confirmed yet. …" |
+| `emailTaken` | `409` code `4093` | "Another user already has this e-mail address." |
+| `authLinkInvalid` | `400` code `4403`: a used, expired or unknown verification/reset/invitation/login link or code | "… Ask for a new one." |
+| `busy` | `503` code `5031`: image variants busy | "Try again in a moment." (no request id) |
+
+`MongocampLogin` names a disabled account and an unverified address (both only after the right password).
+
 `MongocampErrorAlert` keeps **Retry** disabled and counts down while `retryAfter` runs. `MongocampCollectionData` treats a
 4033 on a filtered request that names an unreadable field like a rejected filter (**Clear filters**): the server's
 `fields/detail` still lists fields a field rule hides, so the filter builder can offer one.

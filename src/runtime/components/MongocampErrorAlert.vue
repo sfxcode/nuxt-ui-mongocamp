@@ -58,7 +58,8 @@ const description = computed(() => {
       : described.value.kind === 'accessDenied' ? ` ${described.value.message}` : ''
     return t('nuxtUiMongocamp.errors.filterRejected') + reason
   }
-  if (sessionGone.value) return t('nuxtUiMongocamp.errors.unauthorized')
+  // a plain 401 reads "session has expired"; server 3.0 may say why (account disabled, session ended for safety)
+  if (sessionGone.value) return described.value.message
   return described.value.message
 })
 

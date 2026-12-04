@@ -172,6 +172,29 @@ describe('MongocampLogin', () => {
     expect(component.text()).toContain('Too many failed logins. Wait a moment and try again.')
   })
 
+  it('server 3.0: a disabled account (401 4013) and an unverified address (403 4035) say so', async () => {
+    const refused = (status: number, code: number) => Object.assign(new Error('Response returned an error code'), {
+      name: 'ResponseError',
+      response: new Response(JSON.stringify({ code, msg: 'x' }), { status }),
+    })
+    mockLogin.mockRejectedValueOnce(refused(401, 4013)).mockRejectedValueOnce(refused(403, 4035)).mockRejectedValueOnce(refused(401, -1))
+    const component = await mountSuspended(withUApp(MongocampLogin), { route: '/' })
+    const form = component.find('form')
+    await findInputByLabel(form, 'Email').setValue('user@example.com')
+    await wait()
+    await findInputByLabel(form, 'Password').setValue('secret')
+    await wait(200)
+    await form.trigger('submit')
+    await flushPromises()
+    expect(component.text()).toContain('This account is disabled.')
+    await form.trigger('submit')
+    await flushPromises()
+    expect(component.text()).toContain('Confirm your e-mail address first')
+    await form.trigger('submit')
+    await flushPromises()
+    expect(component.text()).toContain('Wrong Login or Password !')
+  })
+
   it('persists the entered userId in the mongocamp_login cookie on success', async () => {
     mockLogin.mockResolvedValueOnce(undefined)
     const component = await mountSuspended(withUApp(MongocampLogin), { route: '/' })

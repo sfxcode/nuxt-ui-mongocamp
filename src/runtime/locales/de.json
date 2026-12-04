@@ -26,7 +26,9 @@
       "submit": "Anmelden",
       "error": "Falscher Benutzername oder falsches Passwort!",
       "rateLimited": "Zu viele fehlgeschlagene Anmeldungen. Warten Sie einen Moment und versuchen Sie es erneut.",
-      "rateLimitedFor": "Zu viele fehlgeschlagene Anmeldungen. Versuchen Sie es in {seconds} s erneut."
+      "rateLimitedFor": "Zu viele fehlgeschlagene Anmeldungen. Versuchen Sie es in {seconds} s erneut.",
+      "accountDisabled": "Dieses Konto ist deaktiviert. Wenden Sie sich an einen Administrator.",
+      "emailUnverified": "Bestätigen Sie zuerst Ihre E-Mail-Adresse: Öffnen Sie den Link der Bestätigungsmail."
     },
     "users": {
       "heading": "Benutzer",
@@ -683,7 +685,13 @@
       "linkInvalid": "Der Link ist ungültig: Er wurde geändert oder widerrufen.",
       "linkExpired": "Der Link ist abgelaufen.",
       "dependencyMissing": "Dem Server fehlt ein optionales Paket, das hierfür nötig ist. Ein Administrator kann es installieren.",
-      "dependencyMissingNamed": "Dem Server fehlt das optionale Paket {dependency}, das hierfür nötig ist. Ein Administrator kann es installieren."
+      "dependencyMissingNamed": "Dem Server fehlt das optionale Paket {dependency}, das hierfür nötig ist. Ein Administrator kann es installieren.",
+      "accountDisabled": "Dieses Konto ist deaktiviert. Wenden Sie sich an einen Administrator.",
+      "sessionRevoked": "Ihre Sitzung wurde zur Sicherheit beendet: Ihre Anmeldung wurde zweimal verwendet. Bitte melden Sie sich erneut an.",
+      "emailUnverified": "Die E-Mail-Adresse ist noch nicht bestätigt. Öffnen Sie zuerst den Link der Bestätigungsmail.",
+      "emailTaken": "Ein anderer Benutzer hat diese E-Mail-Adresse bereits.",
+      "authLinkInvalid": "Dieser Link oder Code ist nicht mehr gültig (benutzt, abgelaufen oder unbekannt). Fordern Sie einen neuen an.",
+      "variantsBusy": "Der Server erzeugt gerade Bilder. Versuchen Sie es gleich noch einmal."
     },
     "empty": {
       "title": "Keine Daten",

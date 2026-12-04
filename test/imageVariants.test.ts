@@ -7,6 +7,8 @@ describe('variantFailure (server 2.11 image variants)', () => {
     expect(variantFailure({ status: 400, code: -1 })).toBe('refused')
     expect(variantFailure({ status: 415, code: 4152 })).toBe('notImage')
     expect(variantFailure({ status: 404, code: -1 })).toBe('other')
+    // server 3.0: busy (503 5031) is one request, not the whole bucket
+    expect(variantFailure({ status: 503, code: 5031 })).toBe('other')
     expect(variantFailure({})).toBe('other')
   })
 
