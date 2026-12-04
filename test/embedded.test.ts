@@ -957,7 +957,8 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
         expect(paged.headers.get('x-pagination-count-rows')).toBe('2')
         expect(await json(paged)).toEqual([expect.objectContaining({ name: 'v1', qty: 2 })])
         const canonical = await json(await send(`${coll('e2e_views')}/views/byStatus?extendedJson=canonical`, 'POST', { params: { status: 'open' } }))
-        expect(canonical[0]).toMatchObject({ qty: { $numberInt: '2' } })
+        // server 3.0 stores a plain whole number as Int64 (2.11: Int32)
+        expect(canonical[0]).toMatchObject({ qty: { $numberLong: '2' } })
       })
 
       it('runs a view without params; count=none drops the count header', async () => {
@@ -1215,9 +1216,9 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
         })
       })
 
-      it('capabilities name the rate limits (empty = off)', async () => {
+      it('capabilities name the rate limits (empty = off; server 3.0 limits failed logins by default)', async () => {
         const capabilities = await json(await send(`${base}/system/capabilities`, 'GET'))
-        expect(capabilities.limits).toMatchObject({ rateLimitLogin: '', rateLimitRequests: '' })
+        expect(capabilities.limits).toMatchObject({ rateLimitLogin: '10/15m', rateLimitRequests: '' })
       })
 
       it('failed logins over RATE_LIMIT_LOGIN: 429 code 4291 with Retry-After, also for the right password', async () => {
@@ -1260,6 +1261,275 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
         expect(listed[0]).toMatchObject({ id: manifest.id })
         expect(await json(await send(`${base}/mongodb/buckets`, 'GET'))).toContain('mc_backups')
       })
+    })
+  })
+
+  // Server 3.0 (plan 39, findings brain/project/mongocamp-server-3-0-behavior.md). The fixture switches the opt-in auth flows
+  // on (AUTH_SESSIONS, AUTH_REGISTRATION=open, AUTH_PASSWORDLESS, AUTH_PASSWORD_RESET, a 1 s refresh grace), keeps the auth
+  // mails in memory (server/plugins/e2e-3-0.ts, GET /api/e2e/mail?to=), has two queue handlers and a webhook receiver.
+  describe('server 3.0 contract', () => {
+    const coll = (name: string) => `${base}/mongodb/collections/${name}`
+    const send = (url: string, method: string, body?: unknown, headers: Record<string, string> = auth()) => fetch(url, {
+      method,
+      headers: { ...headers, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    const json = async (response: Response) => JSON.parse(await response.text()) as Record<string, unknown> & Array<Record<string, unknown>>
+    const anonymous = { authorization: '' }
+    const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+    // the hook is not awaited by the answer: poll the fixture's mail store briefly
+    async function mailTo(to: string, kind: string): Promise<{ kind: string, url: string, token: string, code?: string }> {
+      for (let i = 0; i < 40; i++) {
+        const mail = await $fetch<{ kind: string, url: string, token: string, code?: string } | null>(`/api/e2e/mail?to=${encodeURIComponent(to)}`)
+        if (mail?.kind === kind) return mail
+        await pause(50)
+      }
+      throw new Error(`no ${kind} mail to ${to}`)
+    }
+    const stamp = Date.now()
+    const email = `e2e-reg-${stamp}@example.org`
+    const other = `e2e-other-${stamp}@example.org`
+
+    it('runs server core 3.0 or later', () => {
+      expect(Number(coreVersion.split('.')[0])).toBeGreaterThanOrEqual(3)
+    })
+
+    describe('sessions (AUTH_SESSIONS)', () => {
+      const login = (extra: Record<string, string> = {}) => send(`${base}/auth/login`, 'POST', { userId: 'e2e-admin', password: 'e2e-admin-password' }, { ...anonymous, ...extra })
+
+      it('a login opens a session: sessionId, refreshExpirationDate, an httpOnly cookie for the auth routes; the token in the body only on request', async () => {
+        const browser = await login()
+        expect(browser.headers.get('set-cookie')).toMatch(/^mongocamp_refresh=[^;]+; Path=\/api\/mongocamp-server\/auth; Max-Age=\d+; HttpOnly; SameSite=Strict/)
+        const answer = await json(browser)
+        expect(answer).toMatchObject({ sessionId: expect.any(String), refreshExpirationDate: expect.any(String), userProfile: { lastLoginAt: expect.any(String) } })
+        expect(answer).not.toHaveProperty('refreshToken')
+        expect(await json(await login({ 'x-mongocamp-refresh-token': 'body' }))).toMatchObject({ refreshToken: expect.any(String) })
+      })
+
+      it('capabilities announce the sessions (feature authSessions) — and no other auth flow', async () => {
+        const features = (await json(await send(`${base}/system/capabilities`, 'GET'))).features as string[]
+        expect(features).toContain('authSessions')
+        expect(features.filter(feature => /regist|passwordless|reset|invite/i.test(feature))).toEqual([])
+      })
+
+      it('lists the own sessions (current marked), rotates the refresh token, detects a reuse after the grace (401 code 4014) and revokes', async () => {
+        const first = await json(await login({ 'x-mongocamp-refresh-token': 'body' }))
+        const token = { authorization: `Bearer ${first.authToken as string}` }
+        const sessions = await json(await send(`${base}/auth/sessions`, 'GET', undefined, token))
+        expect(sessions.find(session => session.id === first.sessionId)).toMatchObject({ current: true, createdAt: expect.any(String), lastUsedAt: expect.any(String), expiresAt: expect.any(String), userAgent: expect.any(String), ip: expect.any(String) })
+        const refresh = (refreshToken: unknown) => send(`${base}/auth/refresh-token`, 'POST', { refreshToken }, { ...anonymous, 'x-mongocamp-refresh-token': 'body' })
+        const rotated = await json(await refresh(first.refreshToken))
+        expect(rotated).toMatchObject({ authToken: expect.any(String), refreshToken: expect.any(String), sessionId: first.sessionId })
+        expect(rotated.refreshToken).not.toBe(first.refreshToken)
+        // within the grace (two tabs refreshing at once) the previous token still gets an access token, no new refresh token
+        const graced = await json(await refresh(first.refreshToken))
+        expect(graced).toMatchObject({ authToken: expect.any(String) })
+        expect(graced).not.toHaveProperty('refreshToken')
+        await pause(1200)
+        const reused = await refresh(first.refreshToken)
+        expect(reused.status).toBe(401)
+        expect(await json(reused)).toMatchObject({ code: 4014 })
+        // the session is gone with it
+        expect((await refresh(rotated.refreshToken)).status).toBe(401)
+
+        const second = await json(await login())
+        expect((await send(`${base}/auth/sessions/${second.sessionId as string}`, 'DELETE')).status).toBe(200)
+        expect((await send(`${base}/auth/sessions/${second.sessionId as string}`, 'DELETE')).status).toBe(404)
+      })
+    })
+
+    describe('registration, verification, reset, passwordless', () => {
+      it('register answers 202 also for a taken address; the verify mail links AUTH_APP_URL/verify-email; an unverified user may log in', async () => {
+        const registered = await send(`${base}/auth/register`, 'POST', { email, password: 'reg-password-1', displayName: 'Reg User' }, anonymous)
+        expect(registered.status).toBe(202)
+        const verify = await mailTo(email, 'verify')
+        expect(verify.url).toBe(`http://app.test/verify-email?token=${verify.token}`)
+        expect((await send(`${base}/auth/register`, 'POST', { email, password: 'reg-password-1' }, anonymous)).status).toBe(202)
+        const login = await json(await send(`${base}/auth/login`, 'POST', { userId: email, password: 'reg-password-1' }, anonymous))
+        expect(login.userProfile).toMatchObject({ user: email, email, emailVerified: false, displayName: 'Reg User' })
+      })
+
+      it('verifies once (a used token is 400 code 4403); request-verification answers 202', async () => {
+        expect((await send(`${base}/auth/request-verification`, 'POST', { email }, anonymous)).status).toBe(202)
+        const verify = await mailTo(email, 'verify')
+        expect((await send(`${base}/auth/verify-email`, 'POST', { token: verify.token }, anonymous)).status).toBe(200)
+        const used = await send(`${base}/auth/verify-email`, 'POST', { token: verify.token }, anonymous)
+        expect(used.status).toBe(400)
+        expect(await json(used)).toMatchObject({ code: 4403 })
+        expect(await json(await send(`${base}/admin/users/${encodeURIComponent(email)}`, 'GET'))).toMatchObject({ emailVerified: true })
+      })
+
+      it('password reset (AUTH_PASSWORD_RESET): 202 for any address, the mail links /reset-password, a reset works once', async () => {
+        expect((await send(`${base}/auth/request-password-reset`, 'POST', { email: 'nobody@example.org' }, anonymous)).status).toBe(202)
+        expect((await send(`${base}/auth/request-password-reset`, 'POST', { email }, anonymous)).status).toBe(202)
+        const reset = await mailTo(email, 'reset')
+        expect(reset.url).toBe(`http://app.test/reset-password?token=${reset.token}`)
+        expect((await send(`${base}/auth/reset-password`, 'POST', { token: reset.token, password: 'reg-password-2' }, anonymous)).status).toBe(200)
+        const used = await send(`${base}/auth/reset-password`, 'POST', { token: reset.token, password: 'reg-password-3' }, anonymous)
+        expect(await json(used)).toMatchObject({ code: 4403 })
+        expect((await send(`${base}/auth/login`, 'POST', { userId: email, password: 'reg-password-2' }, anonymous)).status).toBe(200)
+      })
+
+      it('passwordless: one mail with link (AUTH_APP_URL/login-link) and 6-digit code; a wrong code is 4403; the code logs in once', async () => {
+        expect((await send(`${base}/auth/passwordless/request`, 'POST', { email }, anonymous)).status).toBe(202)
+        const magic = await mailTo(email, 'magic')
+        expect(magic.url).toBe(`http://app.test/login-link?token=${magic.token}`)
+        expect(magic.code).toMatch(/^\d{6}$/)
+        const wrong = await send(`${base}/auth/passwordless/login`, 'POST', { email, code: magic.code === '000000' ? '111111' : '000000' }, anonymous)
+        expect(await json(wrong)).toMatchObject({ code: 4403 })
+        const login = await send(`${base}/auth/passwordless/login`, 'POST', { email, code: magic.code }, anonymous)
+        expect(await json(login)).toMatchObject({ authToken: expect.any(String), sessionId: expect.any(String), userProfile: { user: email } })
+        expect(await json(await send(`${base}/auth/passwordless/login`, 'POST', { token: magic.token }, anonymous))).toMatchObject({ code: 4403 })
+      })
+
+      it('an invitation needs AUTH_REGISTRATION=invite (400 with open registration)', async () => {
+        const refused = await send(`${base}/auth/invite`, 'POST', { email: other, roles: [] })
+        expect(refused.status).toBe(400)
+        expect((await json(refused)).msg).toContain('AUTH_REGISTRATION=invite')
+      })
+    })
+
+    describe('user fields and PATCH /admin/users/{id}', () => {
+      it('sets display name, disables (login with the right password: 401 code 4013, a wrong one stays code -1; its token: revoked, 4011) and enables again', async () => {
+        const token = (await json(await send(`${base}/auth/login`, 'POST', { userId: email, password: 'reg-password-2' }, anonymous))).authToken as string
+        const patched = await json(await send(`${base}/admin/users/${encodeURIComponent(email)}`, 'PATCH', { displayName: 'Changed Name', disabled: true }))
+        expect(patched).toMatchObject({ user: email, displayName: 'Changed Name', disabled: true, emailVerified: true })
+        const login = await send(`${base}/auth/login`, 'POST', { userId: email, password: 'reg-password-2' }, anonymous)
+        expect(login.status).toBe(401)
+        expect(await json(login)).toMatchObject({ code: 4013 })
+        expect(await json(await send(`${base}/auth/login`, 'POST', { userId: email, password: 'wrong-password' }, anonymous))).toMatchObject({ code: -1 })
+        // disabling revokes the user's tokens: an earlier token is a plain revoked one (401 code 4011) — the docs say 4013
+        const blocked = await send(`${base}/auth/profile`, 'GET', undefined, { authorization: `Bearer ${token}` })
+        expect(blocked.status).toBe(401)
+        expect(await json(blocked)).toMatchObject({ code: 4011 })
+        expect(await json(await send(`${base}/admin/users/${encodeURIComponent(email)}`, 'PATCH', { disabled: false }))).not.toHaveProperty('disabled')
+      })
+
+      it('an e-mail another user has is 409 code 4093', async () => {
+        await send(`${base}/auth/register`, 'POST', { email: other, password: 'other-password-1' }, anonymous)
+        await mailTo(other, 'verify')
+        const taken = await send(`${base}/admin/users/${encodeURIComponent(email)}`, 'PATCH', { email: other })
+        expect(taken.status).toBe(409)
+        expect(await json(taken)).toMatchObject({ code: 4093 })
+      })
+
+      it('document reads of mc_users leave out password and apiKey (USERS_READ_HIDE_API_KEY default true)', async () => {
+        const rows = await json(await send(`${coll('mc_users')}/documents?rowsPerPage=50`, 'GET'))
+        expect(rows.length).toBeGreaterThan(0)
+        for (const row of rows) {
+          expect(row).not.toHaveProperty('password')
+          expect(row).not.toHaveProperty('apiKey')
+        }
+      })
+
+      it('removes the registered users', async () => {
+        for (const user of [email, other]) expect((await send(`${base}/admin/users/${encodeURIComponent(user)}`, 'DELETE')).status).toBe(200)
+      })
+    })
+
+    describe('a * grant does not reach the server\'s own collections', () => {
+      let star: Record<string, string> = {}
+      it('creates the user', async () => {
+        await send(`${base}/admin/roles`, 'PUT', { name: 'e2e-star', isAdmin: false, collectionGrants: [{ name: '*', read: true, write: true, administrate: false, grantType: 'COLLECTION' }] })
+        await send(`${base}/admin/users`, 'PUT', { userId: 'e2e-star-user', password: 'star-password-1', roles: ['e2e-star'] })
+        star = { authorization: `Bearer ${(await json(await send(`${base}/auth/login`, 'POST', { userId: 'e2e-star-user', password: 'star-password-1' }, anonymous))).authToken as string}` }
+      })
+
+      it('ordinary collections yes; mc_* and a bucket\'s .files no (403 code 4011); /auth/permissions leaves them out', async () => {
+        expect((await send(`${coll('e2e_orders')}/documents?rowsPerPage=1`, 'GET', undefined, star)).status).toBe(200)
+        for (const name of ['mc_users', 'mc_roles', 'e2e_bucket.files']) {
+          const refused = await send(`${coll(name)}/documents?rowsPerPage=1`, 'GET', undefined, star)
+          expect(refused.status).toBe(403)
+          expect(await json(refused)).toMatchObject({ code: 4011 })
+        }
+        const names = (await json(await send(`${base}/auth/permissions`, 'GET', undefined, star))).map(row => row.name as string)
+        expect(names).toContain('e2e_orders')
+        expect(names.filter(name => name.startsWith('mc_') || name.endsWith('.files') || name.endsWith('.chunks'))).toEqual([])
+      })
+
+      it('removes the user', async () => {
+        await send(`${base}/admin/users/e2e-star-user`, 'DELETE')
+        await send(`${base}/admin/roles/e2e-star`, 'DELETE')
+      })
+    })
+
+    describe('$lucene in the bodies of many/update and many/delete', () => {
+      const target = coll(`e2e_lucene_${stamp}`)
+      it('filters by the body (filterCaseInsensitive in the query); an empty delete body still needs matchAll', async () => {
+        await send(`${target}/documents/many/insert`, 'PUT', [{ name: 'apple' }, { name: 'Avocado' }, { name: 'banana' }])
+        const updated = await json(await send(`${target}/documents/many/update?filterCaseInsensitive=true`, 'PATCH', { filter: { $lucene: 'name:a*' }, document: { $set: { hit: true } } }))
+        expect(updated).toMatchObject({ matchedCount: 2, modifiedCount: 2 })
+        expect(await json(await send(`${target}/documents/many/delete`, 'DELETE', { $lucene: 'name:banana' }))).toMatchObject({ deletedCount: 1 })
+        const empty = await send(`${target}/documents/many/delete`, 'DELETE', {})
+        expect(empty.status).toBe(400)
+        expect(await json(empty)).toMatchObject({ code: 4003 })
+        const both = await send(`${target}/documents/many/delete?filter=name:apple`, 'DELETE', { $lucene: 'name:apple' })
+        expect(both.status).toBe(400)
+        await send(target, 'DELETE')
+      })
+    })
+
+    describe('job queue', () => {
+      it('a job retried until it succeeds ends done; one that always fails ends failed (dead letter) with its last error', async () => {
+        const flaky = await $fetch<Record<string, unknown>>('/api/e2e/enqueue', { method: 'POST', body: { name: 'e2eFlaky', payload: { key: `flaky-${stamp}` }, retries: 3 } })
+        expect(flaky).toMatchObject({ id: expect.any(String), name: 'e2eFlaky', state: 'pending', attempts: 0, maxAttempts: 4, runAt: expect.any(String), createdAt: expect.any(String) })
+        const bad = await $fetch<Record<string, unknown>>('/api/e2e/enqueue', { method: 'POST', body: { name: 'e2eAlwaysFails', payload: { key: `bad-${stamp}` }, retries: 1 } })
+        let jobs: Array<Record<string, unknown>> = []
+        for (let i = 0; i < 60; i++) {
+          jobs = await json(await send(`${base}/system/queue?rowsPerPage=100`, 'GET'))
+          const states = [flaky.id, bad.id].map(id => jobs.find(job => job.id === id)?.state)
+          if (states[0] === 'done' && states[1] === 'failed') break
+          await pause(200)
+        }
+        expect(jobs.find(job => job.id === flaky.id)).toMatchObject({ state: 'done', attempts: 3, lastError: 'e2e failure 2', finishedAt: expect.any(String) })
+        expect(jobs.find(job => job.id === bad.id)).toMatchObject({ state: 'failed', attempts: 2, maxAttempts: 2, lastError: 'e2e always fails' })
+        const failed = await json(await send(`${base}/system/queue?state=failed`, 'GET'))
+        expect(failed.every(job => job.state === 'failed')).toBe(true)
+        expect(await json(await send(`${base}/system/queue/${bad.id as string}/retry`, 'POST'))).toEqual({ value: true })
+        // the retried job runs (and fails) again; a delete of a job that is not running works
+        for (let i = 0; i < 40; i++) {
+          const job = (await json(await send(`${base}/system/queue?state=failed`, 'GET'))).find(entry => entry.id === bad.id)
+          if (job) break
+          await pause(200)
+        }
+        expect((await send(`${base}/system/queue/${bad.id as string}`, 'DELETE')).status).toBe(200)
+        expect((await send(`${base}/system/queue/${bad.id as string}`, 'DELETE')).status).toBe(404)
+      })
+    })
+
+    describe('webhooks', () => {
+      it('create answers the secret once; list (declared flag) and get leave it out; patch, deliveries, delete; a non-http URL is 400', async () => {
+        const hook = await json(await send(`${base}/system/webhooks`, 'POST', { url: 'http://localhost:9/none', events: ['document:create'], collections: ['e2e_customers'] }))
+        expect(hook).toMatchObject({ id: expect.any(String), url: 'http://localhost:9/none', events: ['document:create'], collections: ['e2e_customers'], active: true, includeDocuments: false, failures: 0, secret: expect.any(String) })
+        const listed = (await json(await send(`${base}/system/webhooks`, 'GET'))).find(entry => entry.id === hook.id)
+        expect(listed).toMatchObject({ declared: false })
+        expect(listed).not.toHaveProperty('secret')
+        expect(await json(await send(`${base}/system/webhooks/${hook.id as string}`, 'GET'))).not.toHaveProperty('secret')
+        expect(await json(await send(`${base}/system/webhooks/${hook.id as string}`, 'PATCH', { active: false }))).toMatchObject({ active: false })
+        expect(await json(await send(`${base}/system/webhooks/${hook.id as string}/deliveries`, 'GET'))).toEqual([])
+        expect((await send(`${base}/system/webhooks/${hook.id as string}`, 'DELETE')).status).toBe(200)
+        expect((await send(`${base}/system/webhooks`, 'POST', { url: 'ftp://x', events: ['*'] })).status).toBe(400)
+      })
+    })
+
+    describe('embeddings', () => {
+      it('the declaration answers embedding; the vector and its hash are system fields, not in reads', async () => {
+        const declaration = await json(await send(`${coll('e2e_embedded')}/declaration`, 'GET'))
+        expect(declaration).toMatchObject({ systemFields: ['embedding', 'embeddingHash'], embedding: { from: ['name', 'body'], field: 'embedding', dimensions: 3, readable: false } })
+        const id = ((await json(await send(`${coll('e2e_embedded')}/documents`, 'PUT', { name: 'hello', body: 'world' }))).insertedIds as string[])[0]!
+        await pause(1500)
+        const read = await json(await send(`${coll('e2e_embedded')}/documents/${id}`, 'GET'))
+        expect(read).not.toHaveProperty('embedding')
+        expect(read).not.toHaveProperty('embeddingHash')
+        await send(`${coll('e2e_embedded')}/documents/many/delete?matchAll=true`, 'DELETE')
+      })
+    })
+
+    it('whole numbers: a plain one is stored as Int64, { $numberInt } as Int32 (also undeclared)', async () => {
+      const target = coll(`e2e_ints_${stamp}`)
+      const id = ((await json(await send(`${target}/documents`, 'PUT', { name: 'x', n: 2, i: { $numberInt: '3' } }))).insertedIds as string[])[0]!
+      expect(await json(await send(`${target}/documents/${id}?extendedJson=canonical`, 'GET'))).toMatchObject({ n: { $numberLong: '2' }, i: { $numberInt: '3' } })
+      await send(target, 'DELETE')
     })
   })
 

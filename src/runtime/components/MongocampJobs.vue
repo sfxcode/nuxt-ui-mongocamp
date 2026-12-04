@@ -264,7 +264,7 @@ async function handleExecuteJob(group: string, name: string) {
   }
 }
 
-function formatFireTime(date?: Date): string {
+function formatFireTime(date?: Date | null): string {
   if (!date) return '—'
   return new Date(date).toLocaleString()
 }

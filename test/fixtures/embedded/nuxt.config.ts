@@ -15,7 +15,18 @@ export default defineNuxtConfig({
     server: {
       enabled: true,
       jobs: false,
-      config: { CONNECTION_DATABASE: process.env.CONNECTION_DATABASE ?? 'nuxt-ui-mongocamp-test' },
+      config: {
+        CONNECTION_DATABASE: process.env.CONNECTION_DATABASE ?? 'nuxt-ui-mongocamp-test',
+        // server 3.0 (plan 39): the opt-in auth flows, webhooks to the fixture's own receiver
+        AUTH_SESSIONS: true,
+        AUTH_REGISTRATION: 'open',
+        AUTH_PASSWORDLESS: true,
+        AUTH_PASSWORD_RESET: true,
+        // short, so the contract test reaches the reuse detection (4014) without waiting long
+        AUTH_REFRESH_GRACE_DURATION: '1s',
+        AUTH_APP_URL: 'http://app.test',
+        WEBHOOKS_ALLOW_PRIVATE: true,
+      },
     },
     refreshToken: false,
   },

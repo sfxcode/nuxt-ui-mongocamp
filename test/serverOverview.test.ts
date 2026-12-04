@@ -56,7 +56,8 @@ describe('shareSlices', () => {
 })
 
 describe('nextJobs', () => {
-  const job = (name: string, next: unknown): JobInformation => ({ name, group: 'g', jobClassName: 'x', cronExpression: '* * * * * ?', priority: 5, nextScheduledFireTime: next as Date })
+  // server 3.0: the schedule fields are required and nullable
+  const job = (name: string, next: unknown): JobInformation => ({ name, group: 'g', jobClassName: 'x', cronExpression: '* * * * * ?', priority: 5, description: null, lastScheduledFireTime: null, scheduleInformation: null, nextScheduledFireTime: next as Date })
 
   it('lists the soonest runs first and leaves out jobs that are not scheduled', () => {
     const jobs = [job('late', new Date('2026-11-05T10:00:00Z')), job('none', undefined), job('soon', '2026-11-04T10:00:00Z'), job('bad', 'not a date'), job('mid', new Date('2026-11-04T12:00:00Z'))]
