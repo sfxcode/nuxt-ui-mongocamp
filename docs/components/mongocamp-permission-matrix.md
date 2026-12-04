@@ -56,12 +56,12 @@ A user row shows its roles as links to their grant pages, an **Admin** badge, an
 The server's rules, which the matrix applies:
 
 - a user's effective grants are the **union of the collection grants of its roles** (plus any grant listed with the user itself);
-- a grant's name matches a collection **exactly but ignoring case** — there are no wildcards;
+- a grant's name matches a collection **exactly but ignoring case** — the only wildcard is a name of `*`;
 - `read`, `write` and `administrate` are **independent** (none implies another);
 - a user is an **administrator** if the user or any of its roles is flagged admin;
 - grants take effect **immediately** on the server, so the matrix is what the server enforces now.
 
-MongoCamp's own `mc_*` collections are left out. A GridFS bucket is **one column** (badge *bucket*, CSV key `bucket:<name>`) computed from its bucket grants — `BUCKET` or `BUCKET_META` by name or `*` — instead of its `.files` / `.chunks` collections: on server 2.6 only those open its files, a collection grant on `.files` does not (a note says so). A `COLLECTION` grant `*` counts for every collection.
+MongoCamp's own `mc_*` collections are left out. A GridFS bucket is **one column** (badge *bucket*, CSV key `bucket:<name>`) computed from its bucket grants — `BUCKET` or `BUCKET_META` by name or `*` — instead of its `.files` / `.chunks` collections: on server 2.6 only those open its files, a collection grant on `.files` does not (a note says so). A `COLLECTION` grant `*` counts for every collection except the server's own (server 3.0): `mc_*` and `system.*` names, a bucket's `.files` / `.chunks`; a `*` bucket grant does not reach `mc_*` buckets (the backups) or `.variants` buckets. A grant that names one of them still counts (`utils/grantMatching.ts` `isInternalName`, the server's rule).
 
 ## Filters and views
 

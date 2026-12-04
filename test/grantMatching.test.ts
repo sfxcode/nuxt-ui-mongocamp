@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { bucketPermission, grantKind, permissionFromGrants } from '../src/runtime/utils/grantMatching'
+import { bucketPermission, grantKind, isInternalName, permissionFromGrants } from '../src/runtime/utils/grantMatching'
 
 const grant = (name: string, read: boolean, write: boolean, administrate = false, grantType: string | undefined = 'COLLECTION') => ({ name, read, write, administrate, grantType })
 
@@ -20,12 +20,13 @@ describe('permissionFromGrants', () => {
     expect(permissionFromGrants([], 'customers', 'read')).toBe(false)
   })
 
-  it('matches the name exactly, no prefixes — but `*` is every collection (server 2.6, live 2026-12-01)', () => {
+  it('matches the name exactly, no prefixes — but `*` is every ordinary collection', () => {
     expect(permissionFromGrants([grant('cust*', true, true)], 'customers', 'read')).toBe(false)
     expect(permissionFromGrants([grant('customers', true, true)], 'customers_archive', 'read')).toBe(false)
     expect(permissionFromGrants([grant('customers_archive', true, true)], 'customers', 'read')).toBe(false)
     expect(permissionFromGrants([grant('*', true, false)], 'customers', 'read')).toBe(true)
-    expect(permissionFromGrants([grant('*', true, false)], 'images.files', 'read')).toBe(true)
+    // server 3.0: a bucket's .files is the server's own — `*` no longer reaches it
+    expect(permissionFromGrants([grant('*', true, false)], 'images.files', 'read')).toBe(false)
     expect(permissionFromGrants([grant('*', true, false)], 'customers', 'write')).toBe(false)
   })
 
@@ -100,5 +101,35 @@ describe('grantKind', () => {
     expect(grantKind({ grantType: 'bucket' })).toBe('bucket')
     expect(grantKind({ grantType: 'BUCKET_META' })).toBe('bucketMeta')
     expect(grantKind({ grantType: 'OTHER' })).toBe('other')
+  })
+})
+
+// server 3.0 (server-core `isInternalName`; contract test `a * grant does not reach the server's own collections`)
+describe('server-owned names (server 3.0)', () => {
+  it('isInternalName: mc_* and system.* (collections and buckets), .files/.chunks collections, .variants buckets', () => {
+    for (const name of ['mc_users', 'MC_roles', 'system.views', 'images.files', 'images.chunks', 'db:mc_audit']) expect(isInternalName(name, 'collection')).toBe(true)
+    for (const name of ['orders', 'my_mc', 'db:orders', 'files']) expect(isInternalName(name, 'collection')).toBe(false)
+    for (const name of ['mc_backups', 'avatars.variants', 'system.x']) expect(isInternalName(name, 'bucket')).toBe(true)
+    for (const name of ['avatars', 'images.files']) expect(isInternalName(name, 'bucket')).toBe(false)
+    expect(isInternalName('app_users', 'collection', 'app_')).toBe(true)
+    expect(isInternalName('mc_users', 'collection', '')).toBe(false)
+  })
+
+  it('`*` reaches none of them; a grant that names one does', () => {
+    const star = [grant('*', true, true, true)]
+    expect(permissionFromGrants(star, 'mc_users', 'read')).toBe(false)
+    expect(permissionFromGrants(star, 'images.chunks', 'read')).toBe(false)
+    expect(permissionFromGrants([grant('mc_users', true, false)], 'mc_users', 'read')).toBe(true)
+    expect(bucketPermission([grant('*', true, true, false, 'BUCKET')], 'mc_backups', 'read')).toBe(false)
+    expect(bucketPermission([grant('*', true, true, false, 'BUCKET')], 'avatars.variants', 'read')).toBe(false)
+    expect(bucketPermission([grant('mc_backups', true, false, false, 'BUCKET')], 'mc_backups', 'read')).toBe(true)
+  })
+
+  it('bucket meta: `*` and `*.files` reach the .files of ordinary buckets only', () => {
+    expect(permissionFromGrants([grant('*', true, false, false, 'BUCKET_META')], 'images.files', 'read')).toBe(true)
+    expect(permissionFromGrants([grant('*', true, false, false, 'BUCKET_META')], 'mc_backups.files', 'read')).toBe(false)
+    expect(permissionFromGrants([grant('*.files', true, false)], 'images.files', 'read')).toBe(true)
+    expect(permissionFromGrants([grant('*.files', true, false)], 'mc_backups.files', 'read')).toBe(false)
+    expect(permissionFromGrants([grant('mc_backups', true, false, false, 'BUCKET_META')], 'mc_backups.files', 'read')).toBe(true)
   })
 })

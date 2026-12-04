@@ -459,7 +459,7 @@
       "linkExpires": "Läuft ab {time}",
       "revokeLinksTooltip": "Alle Links widerrufen",
       "revokeLinksTitle": "Alle Links widerrufen",
-      "revokeLinksDescription": "Jeder signierte Link dieses Buckets funktioniert sofort nicht mehr (auch weitergegebene Links). Neue Links können danach erstellt werden.",
+      "revokeLinksDescription": "Jeder signierte Link dieses Buckets funktioniert sofort nicht mehr (auch weitergegebene Links). Neue Links können danach erstellt werden. Ein deklarierter Bucket mit Besitzer- oder Zugriffsregeln braucht dafür das Verwaltungsrecht.",
       "revokeLinksConfirm": "Links widerrufen",
       "linksRevoked": "Alle Links des Buckets wurden widerrufen",
       "thumbnailsOff": {

@@ -459,7 +459,7 @@
       "linkExpires": "Expires {time}",
       "revokeLinksTooltip": "Revoke all links",
       "revokeLinksTitle": "Revoke all links",
-      "revokeLinksDescription": "Every signed link of this bucket stops working at once (also links shared with others). New links can be created afterwards.",
+      "revokeLinksDescription": "Every signed link of this bucket stops working at once (also links shared with others). New links can be created afterwards. A declared bucket with owner or access rules needs the administrate right for this.",
       "revokeLinksConfirm": "Revoke links",
       "linksRevoked": "All links of the bucket were revoked",
       "thumbnailsOff": {

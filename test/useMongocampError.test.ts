@@ -168,6 +168,14 @@ describe('useMongocampError', () => {
       expect(await describeServerError(responseError(413, { code: 4134, msg: 'at most 1000 operations' }))).toEqual({ kind: 'tooLarge', message: 'nuxtUiMongocamp.errors.tooLargeBatch' })
     })
 
+    // server 3.0: every error answer is a MongocampRequestError — a ResponseError subclass with the answer's fields copied
+    it('server 3.0: reads a MongocampRequestError like any ResponseError (name, response, own status/code fields)', async () => {
+      const response = new Response(JSON.stringify({ code: 4033, msg: 'the access rules of the collection orders do not allow to delete for this user' }), { status: 403 })
+      const error = Object.assign(new Error('the access rules of the collection orders do not allow to delete for this user'), { name: 'ResponseError', response, status: 403, code: 4033, isConflict: false })
+      expect(describeError(error).kind).toBe('forbidden')
+      expect(await describeServerError(error)).toEqual({ kind: 'accessDenied', message: 'nuxtUiMongocamp.errors.accessDenied' })
+    })
+
     it('never shows a database address', async () => {
       const result = await describeServerError(responseError(500, { code: -1, msg: 'Timed out on server 10.0.0.5:27017. Giving up' }))
 
