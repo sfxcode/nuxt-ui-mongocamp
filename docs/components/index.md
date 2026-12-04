@@ -16,7 +16,8 @@ All components are auto-imported — no manual import needed once the module is 
 | [`MongocampCollectionInfos`](/components/mongocamp-collection-infos) | Stat cards + inferred schema (and the server's JSON schema) for one collection |
 | [`MongocampCollectionData`](/components/mongocamp-collection-data) | Paginated (next/previous by cursor), filterable, sortable document table; edit sends only the changed fields |
 | [`MongocampBucketFiles`](/components/mongocamp-bucket-files) | Paginated, filterable GridFS bucket file browser with upload (multi-file, drag and drop)/preview/download/delete/rename (JSON metadata editor) |
-| [`MongocampJobs`](/components/mongocamp-jobs) | Full CRUD table for scheduled background jobs |
+| [`MongocampJobs`](/components/mongocamp-jobs) | Full CRUD table for scheduled background jobs, with the queue (server 3.0) |
+| [`MongocampJobQueue`](/components/mongocamp-job-queue) | The job queue: states, attempts, dead letters, retry/delete (server 3.0) |
 | [`MongocampAccount`](/components/mongocamp-account) | Current-user account page: profile, password change, API key |
 | [`MongocampMaintenance`](/components/mongocamp-maintenance) | Backups (list, back up now) and migrations (states, run pending) of the server, administrators only (server 2.11) |
 | [`MongocampSettings`](/components/mongocamp-settings) | Read-only server settings: plugins and a searchable, paged configuration table with secrets masked (admins only); `hide*` props toggle its parts |

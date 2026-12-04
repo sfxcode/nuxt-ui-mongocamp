@@ -8,6 +8,7 @@ import { useMongocampAutoRefresh } from '../composables/useMongocampAutoRefresh'
 import { useMongocampAdminGate } from '../composables/useMongocampAdminGate'
 import { createListPagination } from '../utils/listPagination'
 import { useMongocampUi } from '../composables/useMongocampUi'
+import MongocampJobQueue from './MongocampJobQueue.vue'
 
 const props = withDefaults(defineProps<{
   // reload the list every N seconds (at least 1; 0 = off). Pauses while the tab is hidden and slows down after failures.
@@ -16,6 +17,8 @@ const props = withDefaults(defineProps<{
   hideHeading?: boolean
   // hide the component's own reload button, e.g. when the page calls the exposed `refresh()` from its own header
   hideRefresh?: boolean
+  // server 3.0: leave out the Queue section (one-off jobs with retries, `MongocampJobQueue`)
+  hideQueue?: boolean
 }>(), {
   autoRefresh: 0,
   hideHeading: false,
@@ -347,7 +350,13 @@ const columns = computed<TableColumn<JobInformation>[]>(() => [
 
 if (!blocked.value) fetchJobs()
 
-defineExpose({ refresh: fetchJobs })
+// refresh() reloads the queue too
+const queue = ref<InstanceType<typeof MongocampJobQueue> | null>(null)
+async function refresh() {
+  await Promise.all([fetchJobs(), queue.value?.refresh()])
+}
+
+defineExpose({ refresh })
 </script>
 
 <template>
@@ -383,7 +392,7 @@ defineExpose({ refresh: fetchJobs })
             v-bind="ui.toolbarButton"
             :loading="loading"
             :aria-label="t('nuxtUiMongocamp.common.refresh')"
-            @click="fetchJobs"
+            @click="refresh"
           />
         </UTooltip>
         <slot name="toolbar" />
@@ -426,6 +435,14 @@ defineExpose({ refresh: fetchJobs })
         :items-per-page="pageSize"
       />
     </div>
+
+    <MongocampJobQueue
+      v-if="!hideQueue"
+      ref="queue"
+      class="mt-4"
+      :auto-refresh="autoRefresh"
+      @changed="emit('changed')"
+    />
 
     <!-- Add Job Modal -->
     <UModal

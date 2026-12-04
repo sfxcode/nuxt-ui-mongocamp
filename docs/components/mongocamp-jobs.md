@@ -14,6 +14,7 @@ Full CRUD table for scheduled background jobs — list, register, edit, execute-
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
+| `hideQueue` | `boolean` | `false` | Server 3.0: leave out the **Queue** section ([`MongocampJobQueue`](/components/mongocamp-job-queue), which gets the same `autoRefresh`; `refresh()` and the reload button reload it too, its retry/delete emit `changed`). |
 | `autoRefresh` | `number` | `0` | Reloads every N seconds (at least 1; `0` = off, the default) through [`useMongocampAutoRefresh`](/composables/use-mongocamp-auto-refresh): pauses while the tab is hidden, never overlaps a running load and slows down after failures. A failed background reload keeps what is on screen and shows the error banner. |
 | `hideHeading` | `boolean` | `false` | Hide the component's own heading, e.g. when the page around it already shows a title. The toolbar stays. |
 | `hideRefresh` | `boolean` | `false` | Hide the component's own reload button, e.g. when the page calls the exposed `refresh()` from its own header. |

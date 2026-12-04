@@ -1590,6 +1590,40 @@
       "invalid": "Dieser Anmeldelink ist nicht mehr gültig (benutzt oder abgelaufen). Fordern Sie auf der Anmeldeseite einen neuen an.",
       "missing": "Diese Seite braucht den Link aus der Mail.",
       "toLogin": "Zur Anmeldung"
+    },
+    "queue": {
+      "heading": "Warteschlange",
+      "hint": "Einmalige Jobs des Servers mit ihren Wiederholungen. Ein Job, der alle Versuche verbraucht hat, bleibt fehlgeschlagen (Dead Letter), bis er wiederholt oder gelöscht wird; erledigte Jobs werden nach einer Woche entfernt.",
+      "allStates": "Alle Zustände",
+      "state": {
+        "pending": "Wartend",
+        "running": "Läuft",
+        "done": "Erledigt",
+        "failed": "Fehlgeschlagen"
+      },
+      "namePlaceholder": "Jobname",
+      "columnName": "Job",
+      "columnState": "Zustand",
+      "columnAttempts": "Versuche",
+      "columnTime": "Wann",
+      "columnLastError": "Letzter Fehler",
+      "columnId": "Id",
+      "created": "Angelegt",
+      "runAt": "läuft {time}",
+      "finishedAt": "beendet {time}",
+      "details": "Details",
+      "payload": "Nutzdaten",
+      "retry": "Wiederholen",
+      "delete": "Löschen",
+      "retried": "{name} ist wieder eingereiht",
+      "gone": "{name} gibt es nicht mehr",
+      "retryFailed": "Der Job konnte nicht wiederholt werden",
+      "deleted": "{name} ist gelöscht",
+      "notDeletable": "{name} läuft oder ist weg — nicht gelöscht",
+      "deleteFailed": "Der Job konnte nicht gelöscht werden",
+      "deleteTitle": "Job löschen: {name}",
+      "confirmDelete": "Den Job {name} der Warteschlange löschen? Er läuft nicht mehr.",
+      "empty": "Keine Jobs in der Warteschlange"
     }
   }
 }

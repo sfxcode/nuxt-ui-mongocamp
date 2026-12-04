@@ -1590,6 +1590,40 @@
       "invalid": "This login link is no longer valid (used or expired). Ask for a new one on the login page.",
       "missing": "This page needs the link from the mail.",
       "toLogin": "To the login"
+    },
+    "queue": {
+      "heading": "Queue",
+      "hint": "One-off jobs of the server with their retries. A job that used up its attempts stays failed (dead letter) until it is retried or deleted; done jobs are removed after a week.",
+      "allStates": "All states",
+      "state": {
+        "pending": "Pending",
+        "running": "Running",
+        "done": "Done",
+        "failed": "Failed"
+      },
+      "namePlaceholder": "Job name",
+      "columnName": "Job",
+      "columnState": "State",
+      "columnAttempts": "Attempts",
+      "columnTime": "When",
+      "columnLastError": "Last error",
+      "columnId": "Id",
+      "created": "Created",
+      "runAt": "runs {time}",
+      "finishedAt": "finished {time}",
+      "details": "Details",
+      "payload": "Payload",
+      "retry": "Retry",
+      "delete": "Delete",
+      "retried": "{name} is queued again",
+      "gone": "{name} is gone",
+      "retryFailed": "The job could not be retried",
+      "deleted": "{name} is deleted",
+      "notDeletable": "{name} is running or gone — not deleted",
+      "deleteFailed": "The job could not be deleted",
+      "deleteTitle": "Delete job: {name}",
+      "confirmDelete": "Delete the queued job {name}? It does not run again.",
+      "empty": "No queued jobs"
     }
   }
 }

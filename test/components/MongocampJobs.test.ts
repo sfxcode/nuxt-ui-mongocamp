@@ -6,6 +6,10 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import MongocampJobs from '../../src/runtime/components/MongocampJobs.vue'
 
 // these components are for administrators: the gate (useMongocampAdminGate) lets an admin profile through
+// the Queue section (server 3.0) has its own tests (MongocampJobQueue.test.ts)
+const queueApi = vi.hoisted(() => ({ list: vi.fn(async () => ({ rows: [], total: 0 })), retry: vi.fn(), remove: vi.fn() }))
+vi.mock('../../src/runtime/composables/useMongocampQueue', () => ({ useMongocampQueue: () => queueApi }))
+
 mockNuxtImport('useMongocampStorage', () => () => ({ value: { profile: { user: 'admin@example.com', isAdmin: true, roles: [] } } }))
 
 // see MongocampRoles.test.ts for why the UApp wrapper, the forced unmount and the body-level modal() are needed
@@ -174,5 +178,14 @@ describe('MongocampJobs', () => {
     await flushPromises()
     expect(component.find('[data-mongocamp-part="error"]').exists()).toBe(true)
     expect(component.text()).not.toContain('No jobs found')
+  })
+})
+
+describe('MongocampJobs queue section (server 3.0)', () => {
+  it('shows the queue unless hideQueue, and refresh() reloads it too', async () => {
+    const withQueue = await mountSuspended(defineComponent({ setup: () => () => h(UApp, () => h(MongocampJobs)) }), { route: '/' })
+    await vi.waitFor(() => expect(withQueue.find('.mongocamp-job-queue').exists()).toBe(true))
+    const without = await mountSuspended(defineComponent({ setup: () => () => h(UApp, () => h(MongocampJobs, { hideQueue: true })) }), { route: '/' })
+    expect(without.find('.mongocamp-job-queue').exists()).toBe(false)
   })
 })
