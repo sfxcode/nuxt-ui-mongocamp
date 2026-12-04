@@ -11,8 +11,9 @@ const { state } = vi.hoisted(() => ({ state: { proxy: false } }))
 const fetchProfile = vi.fn()
 const changePassword = vi.fn()
 const regenerateApiKey = vi.fn()
+const updateDisplayName = vi.fn()
 
-mockNuxtImport('useMongocampAccount', () => () => ({ fetchProfile, changePassword, regenerateApiKey }))
+mockNuxtImport('useMongocampAccount', () => () => ({ fetchProfile, changePassword, regenerateApiKey, updateDisplayName }))
 mockNuxtImport('useMongocampProxyMode', () => () => state.proxy)
 
 const mount = () => mountSuspended(defineComponent({ setup: () => () => h(UApp, () => h(MongocampAccount)) }), { route: '/' })
@@ -111,5 +112,37 @@ describe('MongocampAccount', () => {
     await vi.waitFor(() => expect(component.text()).toContain('key-user'))
     expect(component.find('[data-test="account-email"]').exists()).toBe(false)
     expect(component.find('[data-test="account-last-login"]').exists()).toBe(false)
+  })
+})
+
+describe('MongocampAccount display name (server 3.1)', () => {
+  it('edits the own display name and shows the saved one', async () => {
+    fetchProfile.mockResolvedValue({ user: 'bob', isAdmin: false, roles: [], displayName: 'Bob' })
+    updateDisplayName.mockResolvedValue({ user: 'bob', isAdmin: false, roles: [], displayName: 'Robert' })
+    const component = await mount()
+    await vi.waitFor(() => expect(component.find('[data-test="account-display-name"]').exists()).toBe(true))
+    await component.find('[data-test="account-display-name-button"]').trigger('click')
+    const input = component.find('[data-test="account-display-name-edit"] input')
+    expect((input.element as HTMLInputElement).value).toBe('Bob')
+    await input.setValue('Robert')
+    await component.find('[data-test="account-display-name-save"]').trigger('click')
+    await vi.waitFor(() => expect(component.find('[data-test="account-display-name"]').text()).toBe('Robert'))
+    expect(updateDisplayName).toHaveBeenCalledWith('Robert')
+  })
+
+  it('a refusal stays in the editor; proxy mode offers no editing', async () => {
+    fetchProfile.mockResolvedValue({ user: 'bob', isAdmin: false, roles: [] })
+    updateDisplayName.mockRejectedValueOnce(new Error('nope'))
+    const component = await mount()
+    await vi.waitFor(() => expect(component.find('[data-test="account-display-name-button"]').exists()).toBe(true))
+    expect(component.find('[data-test="account-display-name-button"]').text()).toContain('Add a display name')
+    await component.find('[data-test="account-display-name-button"]').trigger('click')
+    await component.find('[data-test="account-display-name-save"]').trigger('click')
+    await vi.waitFor(() => expect(component.find('[data-test="account-display-name-edit"] [role="alert"]').exists()).toBe(true))
+
+    state.proxy = true
+    const proxied = await mount()
+    await vi.waitFor(() => expect(proxied.text()).toContain('bob'))
+    expect(proxied.find('[data-test="account-display-name-button"]').exists()).toBe(false)
   })
 })

@@ -8,6 +8,7 @@ const {
   fetchProfile,     // () => Promise<UserProfile>
   changePassword,   // (password: string) => Promise<boolean>
   regenerateApiKey, // () => Promise<string>
+  updateDisplayName, // (name) => Promise<UserProfile> — server 3.1
 } = useMongocampAccount()
 ```
 
@@ -22,6 +23,10 @@ const success = await changePassword('new-password')
 ```
 
 Follows the same convention as `useMongocampFiles`'s `uploadFile`: owns its own loading flag (`changingPassword`), shows a success/error toast, and returns a boolean.
+
+## `updateDisplayName` (server 3.1)
+
+`PATCH /auth/profile { displayName }` for the signed-in user (15 s timeout): the name is trimmed, an empty one removes it (`null`). Answers the updated profile and updates the stored session profile's `displayName`. Only the display name can be changed this way (another field is a `400`); a server without the own-profile route answers `404` — the call rejects, the caller shows the reason.
 
 ## `regenerateApiKey`
 

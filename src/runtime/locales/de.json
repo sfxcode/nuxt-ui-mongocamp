@@ -569,7 +569,11 @@
       "sessionEnd": "Beenden",
       "sessionCurrent": "Dieses Gerät",
       "sessionUnknownDevice": "Unbekanntes Gerät",
-      "sessionTimes": "Zuletzt genutzt {lastUsed} · angemeldet {created} · bis {expires}"
+      "sessionTimes": "Zuletzt genutzt {lastUsed} · angemeldet {created} · bis {expires}",
+      "editDisplayName": "Anzeigenamen ändern",
+      "addDisplayName": "Anzeigenamen hinzufügen",
+      "displayNameSaved": "Der Anzeigename ist gespeichert",
+      "displayNameFailed": "Der Anzeigename konnte nicht gespeichert werden"
     },
     "settings": {
       "heading": "Servereinstellungen",

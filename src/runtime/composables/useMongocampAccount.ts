@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { useI18n, useMongocampClientApi, useToast } from '#imports'
+import { useI18n, useMongocampClientApi, useMongocampStorage, useToast } from '#imports'
 import type { UserProfile } from '@sfxcode/nuxt-mongocamp-server'
 
 export function useMongocampAccount() {
@@ -34,5 +34,21 @@ export function useMongocampAccount() {
     return result.value
   }
 
-  return { changingPassword, fetchProfile, changePassword, regenerateApiKey }
+  /**
+   * Server 3.1 `PATCH /auth/profile`: the signed-in user's own display name (trimmed; empty removes it). Rejects on a refusal
+   * (404 = the server has no own-profile route, e.g. not `AUTH_HANDLER=mongo`). The stored session profile follows.
+   */
+  async function updateDisplayName(displayName: string): Promise<UserProfile> {
+    const name = displayName.trim()
+    const profile = await authApi.updateProfile({ profileUpdateRequest: { displayName: name === '' ? null : name } }, { signal: AbortSignal.timeout(15_000) })
+    const storage = useMongocampStorage()
+    const stored = storage.value?.profile
+    if (stored && stored.user === profile.user) {
+      const { displayName: _old, ...rest } = stored as UserProfile
+      storage.value.profile = profile.displayName ? { ...rest, displayName: profile.displayName } : rest
+    }
+    return profile
+  }
+
+  return { changingPassword, fetchProfile, changePassword, regenerateApiKey, updateDisplayName }
 }

@@ -14,7 +14,7 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const ui = useMongocampUi()
-const { fetchProfile, changePassword, regenerateApiKey } = useMongocampAccount()
+const { fetchProfile, changePassword, regenerateApiKey, updateDisplayName } = useMongocampAccount()
 const toast = useToast()
 // In server proxy mode the profile is the api key's own user: a new password or api key there would cut off the proxy
 const isProxyMode = useMongocampProxyMode()
@@ -83,6 +83,35 @@ async function copyApiKey() {
 
 function dismissApiKey() {
   newApiKey.value = null
+}
+
+// Own display name (server 3.1 `PATCH /auth/profile`); not in proxy mode (the profile is the api key's user)
+const editingName = ref(false)
+const nameDraft = ref('')
+const savingName = ref(false)
+const nameError = ref('')
+
+function startNameEdit() {
+  nameDraft.value = profile.value?.displayName ?? ''
+  nameError.value = ''
+  editingName.value = true
+}
+
+async function saveName() {
+  if (savingName.value) return
+  savingName.value = true
+  nameError.value = ''
+  try {
+    profile.value = await updateDisplayName(nameDraft.value)
+    editingName.value = false
+    toast.add({ title: t('nuxtUiMongocamp.account.displayNameSaved'), color: 'success' })
+  }
+  catch (e: unknown) {
+    nameError.value = (await describeServerError(e, 'nuxtUiMongocamp.account.displayNameFailed')).message
+  }
+  finally {
+    savingName.value = false
+  }
 }
 
 // Own sessions (server 3.0): `null` = the server has no sessions ⇒ no card. Never in proxy mode (no login there).
@@ -161,11 +190,60 @@ if (!isProxyMode && !props.hideSessions) void loadSessions()
             {{ profile.user }}
           </div>
           <div
-            v-if="profile.displayName"
-            class="text-sm"
-            data-test="account-display-name"
+            v-if="editingName"
+            class="mt-1 flex flex-col gap-2"
+            data-test="account-display-name-edit"
           >
-            {{ profile.displayName }}
+            <div class="flex items-center gap-2">
+              <UInput
+                v-model="nameDraft"
+                :size="ui.controlSize"
+                :placeholder="t('nuxtUiMongocamp.users.displayName')"
+                :aria-label="t('nuxtUiMongocamp.users.displayName')"
+                class="flex-1"
+                maxlength="200"
+                @keydown.enter.prevent="saveName"
+              />
+              <UButton
+                :label="t('nuxtUiMongocamp.common.save')"
+                icon="i-lucide-save"
+                v-bind="ui.compactButton"
+                :loading="savingName"
+                data-test="account-display-name-save"
+                @click="saveName"
+              />
+              <UButton
+                :label="t('nuxtUiMongocamp.common.cancel')"
+                v-bind="ui.dialogCancel"
+                :disabled="savingName"
+                @click="editingName = false"
+              />
+            </div>
+            <div
+              v-if="nameError"
+              role="alert"
+              class="text-sm text-error"
+            >
+              {{ nameError }}
+            </div>
+          </div>
+          <div
+            v-else-if="profile.displayName || !isProxyMode"
+            class="flex items-center gap-1 text-sm"
+          >
+            <span
+              v-if="profile.displayName"
+              data-test="account-display-name"
+            >{{ profile.displayName }}</span>
+            <UButton
+              v-if="!isProxyMode"
+              :label="profile.displayName ? undefined : t('nuxtUiMongocamp.account.addDisplayName')"
+              icon="i-lucide-pencil"
+              v-bind="ui.compactButton"
+              :aria-label="t('nuxtUiMongocamp.account.editDisplayName')"
+              data-test="account-display-name-button"
+              @click="startNameEdit"
+            />
           </div>
         </div>
         <!-- server 3.0 user fields: shown, not edited here (an administrator changes them in the users list) -->

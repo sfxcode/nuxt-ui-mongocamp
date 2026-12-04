@@ -22,7 +22,7 @@ Operates on the currently logged-in user via [`useMongocampAccount`](/composable
 
 ## Profile card
 
-Read-only: `user`, `isAdmin` (as a badge), and `roles` (as a badge list), fetched fresh from `fetchProfile()` on mount. Server 3.0 user fields when the profile has them: the display name under the user id, the e-mail address with a **Verified** / **Not verified** badge, and the last login. They are not editable here — the server has no route for a user's own fields; an administrator changes them in [`MongocampUsers`](/components/mongocamp-users).
+Read-only: `user`, `isAdmin` (as a badge), and `roles` (as a badge list), fetched fresh from `fetchProfile()` on mount. Server 3.0 user fields when the profile has them: the display name under the user id, the e-mail address with a **Verified** / **Not verified** badge, and the last login. The **display name** can be changed right there (server 3.1 `PATCH /auth/profile`, pencil button → input, Enter or **Save**; empty removes it; a refusal stays in the editor; not in proxy mode). E-mail and verification are changed by an administrator in [`MongocampUsers`](/components/mongocamp-users) — the server has no own-address route yet.
 
 ## Change Password
 

@@ -4,7 +4,10 @@ const mockAuthApi = {
   userProfile: vi.fn(),
   updatePassword: vi.fn(),
   generateNewApiKey: vi.fn(),
+  updateProfile: vi.fn(),
 }
+
+const storage = { value: { token: 't', profile: { user: 'alice', isAdmin: false, displayName: 'Old' } as Record<string, unknown> } }
 
 const mockToastAdd = vi.fn()
 
@@ -12,6 +15,7 @@ vi.mock('#imports', () => ({
   useI18n: () => ({ t: (key: string) => key }),
   useMongocampClientApi: () => ({ authApi: mockAuthApi }),
   useToast: () => ({ add: mockToastAdd }),
+  useMongocampStorage: () => storage,
 }))
 
 const { useMongocampAccount } = await import('../src/runtime/composables/useMongocampAccount')
@@ -69,5 +73,25 @@ describe('regenerateApiKey', () => {
 
     expect(mockAuthApi.generateNewApiKey).toHaveBeenCalledWith()
     expect(result).toBe('new-api-key')
+  })
+})
+
+describe('updateDisplayName (server 3.1)', () => {
+  it('patches the trimmed name and updates the stored session profile', async () => {
+    mockAuthApi.updateProfile.mockResolvedValueOnce({ user: 'alice', isAdmin: false, displayName: 'Alice' })
+    const profile = await useMongocampAccount().updateDisplayName('  Alice ')
+    expect(mockAuthApi.updateProfile.mock.calls[0]![0]).toEqual({ profileUpdateRequest: { displayName: 'Alice' } })
+    expect(mockAuthApi.updateProfile.mock.calls[0]![1].signal).toBeInstanceOf(AbortSignal)
+    expect(profile.displayName).toBe('Alice')
+    expect(storage.value.profile).toEqual({ user: 'alice', isAdmin: false, displayName: 'Alice' })
+  })
+
+  it('an empty name removes it (null), also from the session profile; a refusal rejects', async () => {
+    mockAuthApi.updateProfile.mockResolvedValueOnce({ user: 'alice', isAdmin: false })
+    await useMongocampAccount().updateDisplayName('  ')
+    expect(mockAuthApi.updateProfile.mock.calls[0]![0]).toEqual({ profileUpdateRequest: { displayName: null } })
+    expect(storage.value.profile).not.toHaveProperty('displayName')
+    mockAuthApi.updateProfile.mockRejectedValueOnce(new Error('nope'))
+    await expect(useMongocampAccount().updateDisplayName('x')).rejects.toThrow('nope')
   })
 })

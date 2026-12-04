@@ -569,7 +569,11 @@
       "sessionEnd": "End",
       "sessionCurrent": "This device",
       "sessionUnknownDevice": "Unknown device",
-      "sessionTimes": "Last used {lastUsed} · signed in {created} · until {expires}"
+      "sessionTimes": "Last used {lastUsed} · signed in {created} · until {expires}",
+      "editDisplayName": "Change the display name",
+      "addDisplayName": "Add a display name",
+      "displayNameSaved": "The display name is saved",
+      "displayNameFailed": "The display name could not be saved"
     },
     "settings": {
       "heading": "Server settings",
