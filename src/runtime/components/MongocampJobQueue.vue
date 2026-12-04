@@ -207,7 +207,8 @@ const columns = computed<TableColumn<QueueRow>[]>(() => [
     id: 'lastError',
     header: t('nuxtUiMongocamp.queue.columnLastError'),
     cell: ({ row }) => row.original.lastError
-      ? h('span', { class: 'block max-w-xs truncate text-error', title: row.original.lastError }, row.original.lastError)
+      // a done job keeps the error of an earlier attempt: red only while it is the reason the job failed
+      ? h('span', { 'class': ['block max-w-xs truncate', row.original.state === 'failed' ? 'text-error' : 'text-muted'], 'title': row.original.lastError, 'data-test': 'queue-last-error' }, row.original.lastError)
       : h('span', { class: 'text-dimmed' }, '—'),
   },
   {

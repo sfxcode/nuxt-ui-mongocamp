@@ -34,6 +34,15 @@ describe('MongocampJobQueue', () => {
     expect(done!.find('[data-test="queue-delete"]').exists()).toBe(true)
   })
 
+  it('shows the last error red only for a failed job (a done job keeps the error of an earlier attempt)', async () => {
+    queueApi.list.mockResolvedValue({ rows: [row('a', 'failed', { lastError: 'smtp down' }), row('b', 'done', { lastError: 'attempt 1 failed' })], total: 2 })
+    const component = await mount()
+    await vi.waitFor(() => expect(component.findAll('[data-test="queue-last-error"]')).toHaveLength(2))
+    const [failed, done] = component.findAll('[data-test="queue-last-error"]')
+    expect(failed!.classes()).toContain('text-error')
+    expect(done!.classes()).toContain('text-muted')
+  })
+
   it('filters by state (page 1 again)', async () => {
     const component = await mount()
     await vi.waitFor(() => expect(queueApi.list).toHaveBeenCalledTimes(1))
