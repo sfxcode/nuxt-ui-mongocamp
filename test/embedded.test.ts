@@ -688,8 +688,9 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
       expect(await one('EXPORT_MAX_DOCUMENTS')).toMatchObject({ value: 0, isDefault: true })
       const all = await $fetch<Configuration[]>(`${base}/system/configurations`, { headers: auth() })
       const byKey = new Map(all.map(item => [item.key, item]))
-      // the fixture sets the database through the module options
-      expect(byKey.get('CONNECTION_DATABASE')).toMatchObject({ source: 'option' })
+      // the fixture sets the database through the module options; an environment variable wins over them (CI sets
+      // CONNECTION_DATABASE, see .github/workflows/ci.yml)
+      expect(byKey.get('CONNECTION_DATABASE')).toMatchObject({ source: process.env.CONNECTION_DATABASE ? 'env' : 'option' })
       // a generated default has no defaultValue
       expect(byKey.get('AUTH_SECRET')).not.toHaveProperty('defaultValue')
       for (const item of all) expect(['env', 'option', 'patched', 'stored', 'default']).toContain(item.source)
