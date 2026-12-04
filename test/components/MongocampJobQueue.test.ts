@@ -74,6 +74,17 @@ describe('MongocampJobQueue', () => {
     expect(queueApi.remove).toHaveBeenCalledWith('c')
   })
 
+  it('a job that started running meanwhile is not deleted and the toast says so', async () => {
+    queueApi.remove.mockResolvedValue('running')
+    const component = await mount()
+    await vi.waitFor(() => expect(component.findAll('tbody tr')).toHaveLength(3))
+    await component.findAll('tbody tr')[2]!.find('[data-test="queue-delete"]').trigger('click')
+    await flushPromises()
+    await body().find('[data-test="queue-confirm-delete"]').trigger('click')
+    await flushPromises()
+    expect(document.body.textContent).toContain('job-c is running and cannot be deleted')
+  })
+
   it('shows payload and full error only in the details drawer', async () => {
     const component = await mount()
     await vi.waitFor(() => expect(component.findAll('tbody tr')).toHaveLength(3))

@@ -1625,11 +1625,11 @@
       "gone": "{name} is gone",
       "retryFailed": "The job could not be retried",
       "deleted": "{name} is deleted",
-      "notDeletable": "{name} is running or gone — not deleted",
       "deleteFailed": "The job could not be deleted",
       "deleteTitle": "Delete job: {name}",
       "confirmDelete": "Delete the queued job {name}? It does not run again.",
-      "empty": "No queued jobs"
+      "empty": "No queued jobs",
+      "stillRunning": "{name} is running and cannot be deleted — try again when it has finished"
     },
     "webhooks": {
       "heading": "Webhooks",

@@ -36,7 +36,7 @@ describe('useMongocampQueue', () => {
     expect(page.total).toBe(2)
   })
 
-  it('retry and remove report a 404 (unknown, or running for a delete) as gone and reject anything else', async () => {
+  it('retry and remove report a 404 as gone, a running job (409, 4094) as running, and reject anything else', async () => {
     const queue = useMongocampQueue()
     systemApi.retryQueuedJob.mockResolvedValueOnce({ value: true })
     expect(await queue.retry('j1')).toBe('retried')
@@ -47,6 +47,8 @@ describe('useMongocampQueue', () => {
     expect(await queue.remove('j1')).toBe('removed')
     systemApi.deleteQueuedJob.mockRejectedValueOnce(failure(404))
     expect(await queue.remove('j1')).toBe('gone')
+    systemApi.deleteQueuedJob.mockRejectedValueOnce(Object.assign(new Error('x'), { response: new Response('{"code":4094,"msg":"the job is running and cannot be deleted"}', { status: 409 }) }))
+    expect(await queue.remove('j1')).toBe('running')
     systemApi.deleteQueuedJob.mockRejectedValueOnce(failure(403))
     await expect(queue.remove('j1')).rejects.toThrow()
   })

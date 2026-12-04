@@ -78,7 +78,7 @@
     "unocss-nuxt-ui": "^1.3.0"
   },
   "devDependencies": {
-    "@iconify-json/lucide": "^1.2.163",
+    "@iconify-json/lucide": "^1.2.164",
     "@nuxt/devtools": "^4.3.0",
     "@nuxt/eslint-config": "^1.17.0",
     "@nuxt/kit": "^4.7.1",

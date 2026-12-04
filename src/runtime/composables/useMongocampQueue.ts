@@ -1,5 +1,5 @@
 import { useMongocampClientApi } from '#imports'
-import { isNotFound } from '../utils/serverError'
+import { isNotFound, JOB_RUNNING_CODE, readServerError } from '../utils/serverError'
 import { queueRow, type QueueRow, type QueueState } from '../utils/queue'
 
 const REQUEST_TIMEOUT_MS = 15_000
@@ -12,8 +12,8 @@ export interface QueuePage {
 
 /**
  * The job queue of server 3.0 (administrators): `list` (newest first, by state and name, paged), `retry` a failed job,
- * `remove` a job. The server answers 404 for an unknown job and for a running one (it cannot be deleted) — `retry` and
- * `remove` report that as `'gone'` instead of rejecting.
+ * `remove` a job. An unknown job (404) is `'gone'`; since server 3.1 a running job cannot be deleted and answers 409, code
+ * 4094 — `remove` reports `'running'` instead of rejecting.
  */
 export function useMongocampQueue() {
   const { systemApi } = useMongocampClientApi()
@@ -40,13 +40,14 @@ export function useMongocampQueue() {
     }
   }
 
-  async function remove(id: string): Promise<'removed' | 'gone'> {
+  async function remove(id: string): Promise<'removed' | 'gone' | 'running'> {
     try {
       await systemApi.deleteQueuedJob({ jobId: id }, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
       return 'removed'
     }
     catch (error) {
       if (isNotFound(error)) return 'gone'
+      if ((await readServerError(error)).code === JOB_RUNNING_CODE) return 'running'
       throw error
     }
   }

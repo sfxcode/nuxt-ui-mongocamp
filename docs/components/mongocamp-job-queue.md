@@ -9,7 +9,7 @@ The job queue of server 3.0, for administrators: one-off jobs (`core.enqueue(nam
 ```
 
 - **List** — [`useMongocampQueue().list`](/composables/use-mongocamp-queue), newest first, 25 a page (`pageSize`) with a pager from the server's count; filters **state** (pending / running / done / failed) and **job name** (300 ms debounce), both start at page 1 again. Columns: job (and its dedupe `key`), state badge (failed = dead letter, red), attempts `n / max`, when it runs or finished, last error (one line, full text in the details).
-- **Retry** — failed jobs only (a dead letter stays `failed` until it is retried or deleted); **Delete** — every job but a running one, after a confirmation. The server answers `404` for an unknown job and for a running one — the toast says it was gone / running instead of failing. Both reload the list and emit `changed`.
+- **Retry** — failed jobs only (a dead letter stays `failed` until it is retried or deleted); **Delete** — every job but a running one, after a confirmation. An unknown job (`404`) is reported as gone; a job that is running (server 3.1: `409`, code `4094`) is not deleted and the toast says so. Both reload the list and emit `changed`.
 - **Details** — a drawer with id, created time, attempts, the full last error and the **payload** (only here: a payload may carry what the job needs, for example an auth mail's link).
 - Done jobs are removed by the server after `QUEUE_KEEP_DONE` (7 days). A known non-administrator sees the admin-only state and nothing is asked.
 

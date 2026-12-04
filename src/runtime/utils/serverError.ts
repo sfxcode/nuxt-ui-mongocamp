@@ -42,6 +42,8 @@ export const EMAIL_TAKEN_CODE = 4093
 export const AUTH_LINK_INVALID_CODE = 4403
 /** Server 3.0: image variants are busy (503) — try again shortly. */
 export const VARIANTS_BUSY_CODE = 5031
+/** Server 3.1: a running queue job cannot be deleted (409). */
+export const JOB_RUNNING_CODE = 4094
 /** Server 2.5: the message of an unexpected error (500); the server's log has the details under the answer's `x-request-id`. */
 export const INTERNAL_ERROR_MESSAGE = 'internal server error, the log of the server has the details (x-request-id)'
 /** How many refused fields a message names before it says "and n more". */

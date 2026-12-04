@@ -144,7 +144,8 @@ async function confirmDelete() {
   busy.value = row.id
   try {
     const outcome = await remove(row.id)
-    toast.add({ title: t(outcome === 'removed' ? 'nuxtUiMongocamp.queue.deleted' : 'nuxtUiMongocamp.queue.notDeletable', { name: row.name }), color: outcome === 'removed' ? 'success' : 'info' })
+    const titles = { removed: 'nuxtUiMongocamp.queue.deleted', gone: 'nuxtUiMongocamp.queue.gone', running: 'nuxtUiMongocamp.queue.stillRunning' } as const
+    toast.add({ title: t(titles[outcome], { name: row.name }), color: outcome === 'removed' ? 'success' : 'info' })
     toDelete.value = null
     await load()
     emit('changed')

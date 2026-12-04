@@ -10,5 +10,5 @@ await remove(rows[0].id)  // 'removed' | 'gone'
 ```
 
 - `list({ state?, name?, page = 1, rowsPerPage = 25, signal? })` — `GET /system/queue`, newest first; rows from `utils/queue.ts` `queueRow` (`{ id, name, state, attempts, maxAttempts, runAt, createdAt, finishedAt, lastError, payload, key }`, times in ms, payload as JSON text); `total` from `x-pagination-count-rows`. 15 s timeout unless a `signal` is given.
-- `retry(id)` — `POST /system/queue/{id}/retry` (a failed job runs again); `remove(id)` — `DELETE /system/queue/{id}`. The server answers `404` for an unknown job and, for a delete, for a running one: both resolve `'gone'`; other failures reject.
+- `retry(id)` — `POST /system/queue/{id}/retry` (a failed job runs again); `remove(id)` — `DELETE /system/queue/{id}`. An unknown job (`404`) resolves `'gone'`; deleting a running job (server 3.1: `409`, code `4094`) resolves `'running'`; other failures reject.
 - Rules for a UI in `utils/queue.ts`: `queueActions(row)` (retry only `failed`, delete everything but `running`), `queueStateColor(state)`.

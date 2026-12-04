@@ -1625,11 +1625,11 @@
       "gone": "{name} gibt es nicht mehr",
       "retryFailed": "Der Job konnte nicht wiederholt werden",
       "deleted": "{name} ist gelöscht",
-      "notDeletable": "{name} läuft oder ist weg — nicht gelöscht",
       "deleteFailed": "Der Job konnte nicht gelöscht werden",
       "deleteTitle": "Job löschen: {name}",
       "confirmDelete": "Den Job {name} der Warteschlange löschen? Er läuft nicht mehr.",
-      "empty": "Keine Jobs in der Warteschlange"
+      "empty": "Keine Jobs in der Warteschlange",
+      "stillRunning": "{name} läuft und kann nicht gelöscht werden — versuchen Sie es, wenn er fertig ist"
     },
     "webhooks": {
       "heading": "Webhooks",
