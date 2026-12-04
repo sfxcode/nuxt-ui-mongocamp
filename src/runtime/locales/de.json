@@ -318,7 +318,12 @@
         "drafts": "Entwürfe",
         "draftsDetail": "Änderungen warten auf die Veröffentlichung · Arbeitskopien für Schreibende, lesen: {readers}",
         "fileRefs": "Dateien:",
-        "views": "Ansichten:"
+        "views": "Ansichten:",
+        "embedding": "Embeddings",
+        "embeddingDetail": "Vektor aus {from} in {field}",
+        "embeddingDimensions": "{dimensions} Dimensionen",
+        "embeddingHidden": "nicht in Lesezugriffen",
+        "embeddingReadable": "in Lesezugriffen"
       }
     },
     "collectionData": {

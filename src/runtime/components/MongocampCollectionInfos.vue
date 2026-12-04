@@ -165,6 +165,12 @@ const declarationRows = computed<DeclarationRow[]>(() => {
   if (declared.drafts) {
     rows.push({ key: 'drafts', label: d('drafts'), detail: d('draftsDetail', { readers: ruleText(declared.drafts.readers) }) })
   }
+  // server 3.0: an embedding vector of some fields, kept in sync by the server (needs the queue)
+  if (declared.embedding) {
+    const { from, field, dimensions, readable } = declared.embedding
+    const parts = [d('embeddingDetail', { from: from.join(', '), field }), ...(dimensions ? [d('embeddingDimensions', { dimensions })] : []), d(readable ? 'embeddingReadable' : 'embeddingHidden')]
+    rows.push({ key: 'embedding', label: d('embedding'), detail: parts.join(' · ') })
+  }
   return rows
 })
 

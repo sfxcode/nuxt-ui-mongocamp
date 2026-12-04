@@ -58,6 +58,17 @@ export interface TenantSpec {
   adminBypass: boolean
 }
 
+/** Server 3.0: a vector of the `from` fields, kept in sync by the server through the queue (a system field). */
+export interface EmbeddingSpec {
+  /** the fields the text of the vector is made of */
+  from: string[]
+  /** where the vector is stored */
+  field: string
+  dimensions: number
+  /** false: reads leave the vector (and its hash) out */
+  readable: boolean
+}
+
 /** Server 2.10: one access rule as the server tells it — the functions stay on the server (`custom`). */
 export interface AccessRuleSummary {
   /** `all`: everyone with the grant; `none`: nobody (administrators bypass); `roles`: one of `roles`; `custom`: a server rule. */
@@ -178,6 +189,7 @@ export interface Declaration {
   tenant?: TenantSpec
   access?: AccessSpec
   drafts?: DraftsSpec
+  embedding?: EmbeddingSpec
 }
 
 export interface BehaviourFlags {
@@ -190,6 +202,7 @@ export interface BehaviourFlags {
   tenant: boolean
   drafts: boolean
   access: boolean
+  embedding: boolean
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -335,6 +348,15 @@ function viewsOf(value: unknown): DeclaredView[] {
   })
 }
 
+function embeddingOf(value: unknown): EmbeddingSpec | undefined {
+  if (!isRecord(value)) return undefined
+  const field = text(value.field)
+  const from = typeof value.from === 'string' ? [value.from] : texts(value.from)
+  if (!field || !from.length) return undefined
+  const dimensions = typeof value.dimensions === 'number' && Number.isInteger(value.dimensions) && value.dimensions > 0 ? value.dimensions : 0
+  return { from, field, dimensions, readable: value.readable === true }
+}
+
 function draftsOf(value: unknown): DraftsSpec | undefined {
   if (!isRecord(value)) return undefined
   return { readers: ruleOf(value.readers) }
@@ -393,6 +415,8 @@ export function normalizeDeclaration(raw: unknown): Declaration | null {
   if (tenant) declaration.tenant = tenant
   if (access) declaration.access = access
   if (drafts) declaration.drafts = drafts
+  const embedding = embeddingOf(raw.embedding)
+  if (embedding) declaration.embedding = embedding
   return declaration
 }
 
@@ -422,6 +446,7 @@ export function behavioursOf(declaration: Declaration | null | undefined): Behav
     tenant: Boolean(declaration?.tenant),
     drafts: Boolean(declaration?.drafts),
     access: Boolean(declaration?.access),
+    embedding: Boolean(declaration?.embedding),
   }
 }
 

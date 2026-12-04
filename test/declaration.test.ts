@@ -73,7 +73,7 @@ describe('normalizeDeclaration', () => {
 
 describe('behavioursOf', () => {
   it('flags each behaviour, all off without a declaration', () => {
-    const off = { search: false, tenant: false, drafts: false, access: false }
+    const off = { search: false, tenant: false, drafts: false, access: false, embedding: false }
     expect(behavioursOf(normalizeDeclaration(VERSIONED))).toEqual({ timestamps: true, owner: false, softDelete: false, versioned: true, audit: false, ...off })
     expect(behavioursOf(null)).toEqual({ timestamps: false, owner: false, softDelete: false, versioned: false, audit: false, ...off })
   })
@@ -291,6 +291,18 @@ describe('server 2.10/2.11 declaration parts', () => {
   it('behavioursOf flags the new parts', () => {
     const all = normalizeDeclaration({ name: 'x', search: { fields: { a: 1 } }, tenant: { field: 't' }, drafts: {}, access: {} })
     expect(behavioursOf(all)).toMatchObject({ search: true, tenant: true, drafts: true, access: true })
+  })
+})
+
+describe('embedding (server 3.0)', () => {
+  it('reads the answer of the server; incomplete is no embedding', () => {
+    const declared = normalizeDeclaration({ name: 'e2e_embedded', systemFields: ['embedding', 'embeddingHash'], embedding: { from: ['name', 'body'], field: 'embedding', dimensions: 3, readable: false } })
+    expect(declared!.embedding).toEqual({ from: ['name', 'body'], field: 'embedding', dimensions: 3, readable: false })
+    expect(behavioursOf(declared).embedding).toBe(true)
+    expect(isSystemField(declared, 'embedding')).toBe(true)
+    expect(normalizeDeclaration({ name: 'x', embedding: { from: 'title', field: 'vec' } })!.embedding).toEqual({ from: ['title'], field: 'vec', dimensions: 0, readable: false })
+    expect(normalizeDeclaration({ name: 'x', embedding: { field: 'vec' } })!.embedding).toBeUndefined()
+    expect(normalizeDeclaration({ name: 'x', embedding: true })!.embedding).toBeUndefined()
   })
 })
 

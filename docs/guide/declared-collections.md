@@ -30,6 +30,7 @@ as before; a failed request is treated like "not declared", and a write is never
 | `audit` + restore (2.11) | an opened history record offers **Restore this version** / **Restore the state before** (write grant); a restore record links the record it came from. On a drafts collection the restored state waits in the working copy |
 | `access` (2.10) | the card lists the rule per operation (everyone / nobody / roles … / a rule of the server); a refusal is "The access rules of this collection do not allow this." (403, code 4033) — the module does not hide buttons by rule, it shows the server's verdict. A field rule hides fields from rows; a filter on such a field is reported as a rejected filter with **Clear filters** |
 | `tenant` (2.10) | the card names the field; it is a system field (read-only in the form). Which tenant a user belongs to is decided by the server |
+| `embedding` (3.0) | the card names the source fields, the vector field and its dimensions; the vector and `embeddingHash` are system fields the server keeps in sync through the queue — with `readable: false` (the default) reads leave them out, so the table never shows them. No vector search UI |
 
 ## Version conflicts
 

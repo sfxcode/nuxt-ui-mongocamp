@@ -318,7 +318,12 @@
         "drafts": "Drafts",
         "draftsDetail": "Changes wait for publishing · working copies for writers, readers: {readers}",
         "fileRefs": "Files:",
-        "views": "Views:"
+        "views": "Views:",
+        "embedding": "Embeddings",
+        "embeddingDetail": "Vector of {from} in {field}",
+        "embeddingDimensions": "{dimensions} dimensions",
+        "embeddingHidden": "not in reads",
+        "embeddingReadable": "in reads"
       }
     },
     "collectionData": {

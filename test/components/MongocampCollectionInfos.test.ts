@@ -190,6 +190,7 @@ describe('MongocampCollectionInfos — declared collection (server 2.3)', () => 
       tenant: { field: 'tenantId', adminBypass: true },
       access: { read: { kind: 'all' }, create: { kind: 'roles', roles: ['editor', 'admin'] }, update: { kind: 'custom' }, delete: { kind: 'none' }, adminBypass: false },
       drafts: { readers: { kind: 'roles', roles: ['reviewer'] } },
+      embedding: { from: ['title', 'body'], field: 'embedding', dimensions: 3, readable: false },
       views: [{ name: 'byStatus', hasParams: true, description: 'Documents of one status' }, { name: 'totals', hasParams: false }],
     })) })
     const component = await mountInfos()
@@ -201,6 +202,7 @@ describe('MongocampCollectionInfos — declared collection (server 2.3)', () => 
     expect(row('tenant')).toBe('Tenants Field tenantId · administrators are not limited')
     expect(row('access')).toBe('Access rules read: everyone with the grant · create: roles editor, admin · update: a rule of the server · delete: nobody · administrators too')
     expect(row('drafts')).toBe('Drafts Changes wait for publishing · working copies for writers, readers: roles reviewer')
+    expect(row('embedding')).toBe('Embeddings Vector of title, body in embedding · 3 dimensions · not in reads')
     expect(card(component).find('[data-test="declaration-indexes"]').text()).toContain('title text, body text · search')
 
     const views = card(component).find('[data-test="declaration-views"]')

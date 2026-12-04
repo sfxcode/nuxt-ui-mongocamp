@@ -39,7 +39,8 @@ audit history (days kept) — and the fields the server writes or protects. Serv
 *unique*, *sparse*, the behaviour that asked for one and the soft-delete partial filter), the references linking their
 targets, and **Referenced by** linking the collections whose references point here. Server 2.10/2.11: rows for full-text
 search (fields with weights, language), tenants (field, whether administrators see every tenant), access rules (per
-operation: everyone with the grant / nobody / roles … / a rule of the server) and drafts (who reads the working copies);
+operation: everyone with the grant / nobody / roles … / a rule of the server), drafts (who reads the working copies) and,
+server 3.0, embeddings (the source fields, the vector field, dimensions, whether reads carry it);
 **Files** linking each file reference's bucket, and **Views** (a view with parameters is marked `(…)`, its description as
 the tooltip). An undeclared collection (404) shows nothing.
 An audited collection also gets [`MongocampCollectionHistory`](/components/mongocamp-collection-history) below it.
