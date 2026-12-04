@@ -135,6 +135,7 @@ export default defineNuxtConfig({
 | `overview` | `/secured/admin/overview` | The server overview page |
 | `databases` | `/secured/admin/databases` | The databases page |
 | `server` | `/secured/admin/server` | The server status page |
+| `maintenance` | `/secured/admin/maintenance` | Backups and migrations (server 2.11, `MongocampMaintenance`) |
 
 A key you leave out keeps its default, and so does an empty value. A trailing slash is removed.
 
@@ -152,4 +153,4 @@ The `*Path` props are still there and win over `paths`, so one component can poi
 
 `MongocampCollectionData`'s `aggregatePath` has no fallback: without it the table shows no link to an aggregation page.
 
-`paths` only tells the components where to link. It creates no pages and protects nothing — the route patterns of the [route protection](/guide/route-protection) are separate options. `home`, `permissions`, `overview`, `databases` and `server` are used by [`useMongocampNavigation()`](/composables/use-mongocamp-navigation) and [`useMongocampBreadcrumbs()`](/composables/use-mongocamp-breadcrumbs). Your own links can read all values with [`useMongocampPaths()`](/composables/use-mongocamp-paths).
+`paths` only tells the components where to link. It creates no pages and protects nothing — the route patterns of the [route protection](/guide/route-protection) are separate options. `home`, `permissions`, `overview`, `databases`, `server` and `maintenance` are used by [`useMongocampNavigation()`](/composables/use-mongocamp-navigation) and [`useMongocampBreadcrumbs()`](/composables/use-mongocamp-breadcrumbs). Your own links can read all values with [`useMongocampPaths()`](/composables/use-mongocamp-paths).

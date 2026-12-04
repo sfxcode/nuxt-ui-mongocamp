@@ -25,6 +25,8 @@ export interface MongocampPaths {
   databases: string
   /** The server status page. */
   server: string
+  /** Server 2.11: backups and migrations (`MongocampMaintenance`). */
+  maintenance: string
 }
 
 export const DEFAULT_PATHS: Readonly<MongocampPaths> = Object.freeze({
@@ -40,6 +42,7 @@ export const DEFAULT_PATHS: Readonly<MongocampPaths> = Object.freeze({
   overview: '/secured/admin/overview',
   databases: '/secured/admin/databases',
   server: '/secured/admin/server',
+  maintenance: '/secured/admin/maintenance',
 })
 
 /**

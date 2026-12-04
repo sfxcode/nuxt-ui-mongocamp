@@ -1365,7 +1365,8 @@
       "aggregate": "Aggregate",
       "groupData": "Data",
       "groupAccess": "Access",
-      "groupServer": "Server"
+      "groupServer": "Server",
+      "maintenance": "Maintenance"
     },
     "serverStatus": {
       "ok": "Server reachable",
@@ -1458,6 +1459,39 @@
       },
       "menuItem": "Run a view…",
       "dialogTitle": "Views of {collection}"
+    },
+    "maintenance": {
+      "heading": "Maintenance",
+      "backups": "Backups",
+      "backupsHint": "Backups hold the collections the server is set to back up (BACKUP_COLLECTIONS) as compressed Extended JSON; the server keeps the newest BACKUP_RETENTION. Restoring one is a server command (mongocamp restore).",
+      "backUpNow": "Back up now",
+      "backupDone": "Backup written",
+      "backupRunning": "Another backup is being written — try again when it is done",
+      "backupFailed": "The backup failed",
+      "noBackups": "No backups yet",
+      "columnCreated": "Created",
+      "columnCollections": "Collections",
+      "columnDocuments": "Documents",
+      "columnDatabase": "Database",
+      "columnId": "Id",
+      "columnDescription": "Description",
+      "columnState": "State",
+      "columnRan": "Ran",
+      "migrations": "Migrations",
+      "noMigrations": "The server defines no migrations",
+      "runPending": "No pending migrations | Run 1 pending migration | Run {count} pending migrations",
+      "runTitle": "Run migrations",
+      "runDescription": "No migration is pending. | 1 migration runs now, in the order of the ids. A failed one stops the run and is recorded. | {count} migrations run now, in the order of their ids. A failed one stops the run and is recorded.",
+      "runConfirm": "Run",
+      "migrationsDone": "No migration ran | 1 migration ran | {count} migrations ran",
+      "migrationsFailed": "A migration failed",
+      "state": {
+        "applied": "applied",
+        "pending": "pending",
+        "failed": "failed",
+        "changed": "changed since",
+        "other": "unknown"
+      }
     }
   }
 }

@@ -1365,7 +1365,8 @@
       "aggregate": "Aggregation",
       "groupData": "Daten",
       "groupAccess": "Zugriff",
-      "groupServer": "Server"
+      "groupServer": "Server",
+      "maintenance": "Wartung"
     },
     "serverStatus": {
       "ok": "Server erreichbar",
@@ -1458,6 +1459,39 @@
       },
       "menuItem": "Ansicht ausführen…",
       "dialogTitle": "Ansichten von {collection}"
+    },
+    "maintenance": {
+      "heading": "Wartung",
+      "backups": "Sicherungen",
+      "backupsHint": "Sicherungen enthalten die Collections, die der Server sichern soll (BACKUP_COLLECTIONS), als komprimiertes Extended JSON; der Server behält die neuesten BACKUP_RETENTION. Wiederherstellen ist ein Server-Befehl (mongocamp restore).",
+      "backUpNow": "Jetzt sichern",
+      "backupDone": "Sicherung geschrieben",
+      "backupRunning": "Eine andere Sicherung wird gerade geschrieben — versuchen Sie es danach erneut",
+      "backupFailed": "Die Sicherung ist fehlgeschlagen",
+      "noBackups": "Noch keine Sicherungen",
+      "columnCreated": "Erstellt",
+      "columnCollections": "Collections",
+      "columnDocuments": "Dokumente",
+      "columnDatabase": "Datenbank",
+      "columnId": "ID",
+      "columnDescription": "Beschreibung",
+      "columnState": "Status",
+      "columnRan": "Gelaufen",
+      "migrations": "Migrationen",
+      "noMigrations": "Der Server definiert keine Migrationen",
+      "runPending": "Keine ausstehenden Migrationen | 1 ausstehende Migration ausführen | {count} ausstehende Migrationen ausführen",
+      "runTitle": "Migrationen ausführen",
+      "runDescription": "Keine Migration steht aus. | 1 Migration läuft jetzt, in der Reihenfolge der IDs. Eine fehlgeschlagene stoppt den Lauf und wird festgehalten. | {count} Migrationen laufen jetzt, in der Reihenfolge ihrer IDs. Eine fehlgeschlagene stoppt den Lauf und wird festgehalten.",
+      "runConfirm": "Ausführen",
+      "migrationsDone": "Keine Migration gelaufen | 1 Migration gelaufen | {count} Migrationen gelaufen",
+      "migrationsFailed": "Eine Migration ist fehlgeschlagen",
+      "state": {
+        "applied": "angewendet",
+        "pending": "ausstehend",
+        "failed": "fehlgeschlagen",
+        "changed": "seitdem geändert",
+        "other": "unbekannt"
+      }
     }
   }
 }

@@ -17,6 +17,7 @@ const paths = useMongocampPaths()
 //   overview: '/secured/admin/overview',
 //   databases: '/secured/admin/databases',
 //   server: '/secured/admin/server',
+//   maintenance: '/secured/admin/maintenance',
 // }
 ```
 

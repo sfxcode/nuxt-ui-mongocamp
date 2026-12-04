@@ -14,6 +14,7 @@ All components are auto-imported — no manual import needed once the module is 
 | [`MongocampBucketFiles`](/components/mongocamp-bucket-files) | Paginated, filterable GridFS bucket file browser with upload (multi-file, drag and drop)/preview/download/delete/rename (JSON metadata editor) |
 | [`MongocampJobs`](/components/mongocamp-jobs) | Full CRUD table for scheduled background jobs |
 | [`MongocampAccount`](/components/mongocamp-account) | Current-user account page: profile, password change, API key |
+| [`MongocampMaintenance`](/components/mongocamp-maintenance) | Backups (list, back up now) and migrations (states, run pending) of the server, administrators only (server 2.11) |
 | [`MongocampSettings`](/components/mongocamp-settings) | Read-only server settings: plugins and a searchable, paged configuration table with secrets masked (admins only); `hide*` props toggle its parts |
 | [`MongocampDatabases`](/components/mongocamp-databases) | Read-only table of all databases (size, collection count) |
 | [`MongocampServerInfo`](/components/mongocamp-server-info) | MongoDB version, database load and server capabilities |

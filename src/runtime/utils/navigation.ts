@@ -32,6 +32,7 @@ const PAGES: Record<Exclude<keyof MongocampPaths, 'buckets'>, { labelKey: string
   overview: { labelKey: 'nuxtUiMongocamp.navigation.overview', icon: 'i-lucide-gauge' },
   server: { labelKey: 'nuxtUiMongocamp.navigation.server', icon: 'i-lucide-activity' },
   settings: { labelKey: 'nuxtUiMongocamp.navigation.settings', icon: 'i-lucide-settings' },
+  maintenance: { labelKey: 'nuxtUiMongocamp.navigation.maintenance', icon: 'i-lucide-database-backup' },
 }
 
 function entry(key: keyof typeof PAGES, paths: MongocampPaths): NavigationEntry {
@@ -51,7 +52,7 @@ export function buildNavigation(paths: MongocampPaths, who: { canSeeAdmin: boole
   groups.push(
     { key: 'data', labelKey: 'nuxtUiMongocamp.navigation.groupData', items: [entry('collections', paths), entry('databases', paths), entry('jobs', paths)] },
     { key: 'access', labelKey: 'nuxtUiMongocamp.navigation.groupAccess', items: [entry('users', paths), entry('roles', paths), entry('permissions', paths)] },
-    { key: 'server', labelKey: 'nuxtUiMongocamp.navigation.groupServer', items: [entry('overview', paths), entry('server', paths), entry('settings', paths)] },
+    { key: 'server', labelKey: 'nuxtUiMongocamp.navigation.groupServer', items: [entry('overview', paths), entry('server', paths), entry('settings', paths), entry('maintenance', paths)] },
   )
   return groups
 }
