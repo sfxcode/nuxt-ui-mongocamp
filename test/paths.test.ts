@@ -8,7 +8,7 @@ describe('resolvePaths', () => {
     expect(resolvePaths('nope')).toEqual(DEFAULT_PATHS)
     expect(DEFAULT_PATHS.collections).toBe('/secured/admin/collections')
     expect(DEFAULT_PATHS.account).toBe('/secured/account')
-    expect(Object.keys(DEFAULT_PATHS).sort()).toEqual(['account', 'buckets', 'collections', 'databases', 'home', 'jobs', 'loginLink', 'maintenance', 'overview', 'permissions', 'register', 'resetPassword', 'roles', 'server', 'settings', 'users', 'verifyEmail'])
+    expect(Object.keys(DEFAULT_PATHS).sort()).toEqual(['account', 'buckets', 'collections', 'databases', 'home', 'jobs', 'loginLink', 'maintenance', 'overview', 'permissions', 'register', 'resetPassword', 'roles', 'server', 'settings', 'users', 'verifyEmail', 'webhooks'])
     expect(DEFAULT_PATHS.home).toBe('/secured')
     // server 3.0: the public pages of the links the server mails
     expect([DEFAULT_PATHS.register, DEFAULT_PATHS.verifyEmail, DEFAULT_PATHS.resetPassword, DEFAULT_PATHS.loginLink]).toEqual(['/register', '/verify-email', '/reset-password', '/login-link'])

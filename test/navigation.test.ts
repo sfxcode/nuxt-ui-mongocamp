@@ -22,7 +22,7 @@ describe('buildNavigation', () => {
     expect(groups.slice(1).map(g => g.items.map(i => i.key))).toEqual([
       ['collections', 'databases', 'jobs'],
       ['users', 'roles', 'permissions'],
-      ['overview', 'server', 'settings', 'maintenance'],
+      ['overview', 'server', 'settings', 'maintenance', 'webhooks'],
     ])
     expect(groups.flatMap(g => g.items).every(i => i.icon.startsWith('i-lucide-') && i.labelKey === K(i.key))).toBe(true)
   })

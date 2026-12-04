@@ -27,6 +27,8 @@ export interface MongocampPaths {
   server: string
   /** Server 2.11: backups and migrations (`MongocampMaintenance`). */
   maintenance: string
+  /** Server 3.0: outbound webhooks (`MongocampWebhooks`). */
+  webhooks: string
   /** Server 3.0, public: registration and the invitation link (`MongocampRegister`; the server mails `/register?token=`). */
   register: string
   /** Server 3.0, public: the verification link (`MongocampVerifyEmail`; the server mails `/verify-email?token=`). */
@@ -55,6 +57,7 @@ export const DEFAULT_PATHS: Readonly<MongocampPaths> = Object.freeze({
   databases: '/secured/admin/databases',
   server: '/secured/admin/server',
   maintenance: '/secured/admin/maintenance',
+  webhooks: '/secured/admin/webhooks',
   // the paths of the links the server mails (relative to its AUTH_APP_URL)
   register: '/register',
   verifyEmail: '/verify-email',

@@ -11,6 +11,7 @@ All composables are auto-imported.
 | [`useMongocampFiles`](/composables/use-mongocamp-files) | GridFS bucket detection, file-id resolution, upload (also `uploadFiles`)/download/`fetchFileBlob` |
 | [`useMongocampIndex`](/composables/use-mongocamp-index) | Create/list/delete MongoDB indexes (standard, unique, text, expiring) |
 | [`useMongocampJobs`](/composables/use-mongocamp-jobs) | List/register/update/execute/delete scheduled background jobs |
+| [`useMongocampWebhooks`](/composables/use-mongocamp-webhooks) | Outbound webhooks (server 3.0): list, create (secret once), update, remove, deliveries |
 | [`useMongocampQueue`](/composables/use-mongocamp-queue) | The job queue (server 3.0): list by state/name, retry, delete |
 | [`useMongocampAccount`](/composables/use-mongocamp-account) | Account self-service: profile, password change, API key regeneration |
 | [`useMongocampMaintenance`](/composables/use-mongocamp-maintenance) | list/run backups and migrations (server 2.11, administrators) |

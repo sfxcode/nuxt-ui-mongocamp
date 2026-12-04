@@ -19,6 +19,7 @@ All components are auto-imported — no manual import needed once the module is 
 | [`MongocampJobs`](/components/mongocamp-jobs) | Full CRUD table for scheduled background jobs, with the queue (server 3.0) |
 | [`MongocampJobQueue`](/components/mongocamp-job-queue) | The job queue: states, attempts, dead letters, retry/delete (server 3.0) |
 | [`MongocampAccount`](/components/mongocamp-account) | Current-user account page: profile, password change, API key |
+| [`MongocampWebhooks`](/components/mongocamp-webhooks) | Outbound webhooks: events, collections, secret once, deliveries (server 3.0) |
 | [`MongocampMaintenance`](/components/mongocamp-maintenance) | Backups (list, back up now) and migrations (states, run pending) of the server, administrators only (server 2.11) |
 | [`MongocampSettings`](/components/mongocamp-settings) | Read-only server settings: plugins and a searchable, paged configuration table with secrets masked (admins only); `hide*` props toggle its parts |
 | [`MongocampDatabases`](/components/mongocamp-databases) | Read-only table of all databases (size, collection count) |

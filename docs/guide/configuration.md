@@ -136,6 +136,7 @@ export default defineNuxtConfig({
 | `databases` | `/secured/admin/databases` | The databases page |
 | `server` | `/secured/admin/server` | The server status page |
 | `maintenance` | `/secured/admin/maintenance` | Backups and migrations (server 2.11, `MongocampMaintenance`) |
+| `webhooks` | `/secured/admin/webhooks` | Outbound webhooks (server 3.0, `MongocampWebhooks`) |
 | `register` | `/register` | Server 3.0, public: registration / invitation link (`MongocampRegister`) |
 | `verifyEmail` | `/verify-email` | Server 3.0, public: the verification link (`MongocampVerifyEmail`) |
 | `resetPassword` | `/reset-password` | Server 3.0, public: forgot / reset password (`MongocampResetPassword`) |

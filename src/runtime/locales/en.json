@@ -1418,7 +1418,8 @@
       "groupData": "Data",
       "groupAccess": "Access",
       "groupServer": "Server",
-      "maintenance": "Maintenance"
+      "maintenance": "Maintenance",
+      "webhooks": "Webhooks"
     },
     "serverStatus": {
       "ok": "Server reachable",
@@ -1624,6 +1625,58 @@
       "deleteTitle": "Delete job: {name}",
       "confirmDelete": "Delete the queued job {name}? It does not run again.",
       "empty": "No queued jobs"
+    },
+    "webhooks": {
+      "heading": "Webhooks",
+      "hint": "The server posts the document events of the chosen collections to these URLs, signed with the webhook's secret, and retries failed deliveries through the queue. A webhook is switched off after 10 failed deliveries in a row.",
+      "add": "Add webhook",
+      "addTitle": "Add webhook",
+      "editTitle": "Edit webhook",
+      "create": "Create",
+      "saved": "The webhook is saved",
+      "saveFailed": "The webhook could not be saved",
+      "url": "URL",
+      "urlHelp": "http or https, without user name or password. Addresses inside your network are refused unless the server allows them (WEBHOOKS_ALLOW_PRIVATE).",
+      "allEvents": "All events",
+      "collectionsHelp": "None chosen = every collection",
+      "allCollections": "All collections",
+      "includeDocuments": "Send the documents",
+      "includeDocumentsHelp": "The current documents in the body (without secret and read-ruled fields); otherwise only their ids",
+      "active": "Active",
+      "inactive": "Off",
+      "switchedOff": "Switched off",
+      "switchedOffHint": "Switched off by the server after failed deliveries ({time})",
+      "switchOnAgain": "The server switched it off after failed deliveries; switching it on resets the count.",
+      "failures": "{count} failed in a row",
+      "declared": "In code",
+      "secret": "Secret",
+      "secretOnce": "The signing secret, shown only now — the server never sends it again. Keep it with the receiver to check the x-mongocamp-signature header.",
+      "secretCopied": "The secret is copied",
+      "problem": {
+        "url": "Enter a complete URL.",
+        "urlScheme": "Only http and https URLs.",
+        "urlCredentials": "A webhook URL must not contain a user name or password.",
+        "events": "Choose at least one event."
+      },
+      "columnUrl": "URL",
+      "columnEvents": "Events",
+      "columnCollections": "Collections",
+      "columnState": "State",
+      "deliveries": "Deliveries",
+      "deliveriesTitle": "Deliveries",
+      "deliveriesHint": "The latest deliveries of the last 7 days, newest first. A retry keeps the delivery id.",
+      "noDeliveries": "No deliveries yet",
+      "columnAt": "Time",
+      "columnEvent": "Event",
+      "columnResult": "Answer",
+      "columnAttempt": "Attempt",
+      "columnDuration": "Duration",
+      "noAnswer": "No answer",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteTitle": "Delete webhook",
+      "confirmDelete": "Delete the webhook to {url}? It gets no further events.",
+      "empty": "No webhooks"
     }
   }
 }

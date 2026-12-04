@@ -1418,7 +1418,8 @@
       "groupData": "Daten",
       "groupAccess": "Zugriff",
       "groupServer": "Server",
-      "maintenance": "Wartung"
+      "maintenance": "Wartung",
+      "webhooks": "Webhooks"
     },
     "serverStatus": {
       "ok": "Server erreichbar",
@@ -1624,6 +1625,58 @@
       "deleteTitle": "Job löschen: {name}",
       "confirmDelete": "Den Job {name} der Warteschlange löschen? Er läuft nicht mehr.",
       "empty": "Keine Jobs in der Warteschlange"
+    },
+    "webhooks": {
+      "heading": "Webhooks",
+      "hint": "Der Server sendet die Dokument-Ereignisse der gewählten Collections an diese URLs, signiert mit dem Secret des Webhooks, und wiederholt fehlgeschlagene Zustellungen über die Warteschlange. Nach 10 Fehlschlägen in Folge wird ein Webhook abgeschaltet.",
+      "add": "Webhook hinzufügen",
+      "addTitle": "Webhook hinzufügen",
+      "editTitle": "Webhook bearbeiten",
+      "create": "Anlegen",
+      "saved": "Der Webhook ist gespeichert",
+      "saveFailed": "Der Webhook konnte nicht gespeichert werden",
+      "url": "URL",
+      "urlHelp": "http oder https, ohne Benutzername oder Passwort. Adressen in Ihrem Netz werden abgelehnt, außer der Server erlaubt sie (WEBHOOKS_ALLOW_PRIVATE).",
+      "allEvents": "Alle Ereignisse",
+      "collectionsHelp": "Keine gewählt = alle Collections",
+      "allCollections": "Alle Collections",
+      "includeDocuments": "Dokumente mitsenden",
+      "includeDocumentsHelp": "Die aktuellen Dokumente im Body (ohne geheime und lesebeschränkte Felder); sonst nur ihre Ids",
+      "active": "Aktiv",
+      "inactive": "Aus",
+      "switchedOff": "Abgeschaltet",
+      "switchedOffHint": "Vom Server nach fehlgeschlagenen Zustellungen abgeschaltet ({time})",
+      "switchOnAgain": "Der Server hat ihn nach fehlgeschlagenen Zustellungen abgeschaltet; Einschalten setzt den Zähler zurück.",
+      "failures": "{count} Fehlschläge in Folge",
+      "declared": "Im Code",
+      "secret": "Secret",
+      "secretOnce": "Das Signatur-Secret, nur jetzt sichtbar — der Server sendet es nie wieder. Hinterlegen Sie es beim Empfänger, um den Header x-mongocamp-signature zu prüfen.",
+      "secretCopied": "Das Secret ist kopiert",
+      "problem": {
+        "url": "Geben Sie eine vollständige URL ein.",
+        "urlScheme": "Nur http- und https-URLs.",
+        "urlCredentials": "Eine Webhook-URL darf keinen Benutzernamen oder kein Passwort enthalten.",
+        "events": "Wählen Sie mindestens ein Ereignis."
+      },
+      "columnUrl": "URL",
+      "columnEvents": "Ereignisse",
+      "columnCollections": "Collections",
+      "columnState": "Zustand",
+      "deliveries": "Zustellungen",
+      "deliveriesTitle": "Zustellungen",
+      "deliveriesHint": "Die letzten Zustellungen der vergangenen 7 Tage, neueste zuerst. Eine Wiederholung behält die Zustell-Id.",
+      "noDeliveries": "Noch keine Zustellungen",
+      "columnAt": "Zeit",
+      "columnEvent": "Ereignis",
+      "columnResult": "Antwort",
+      "columnAttempt": "Versuch",
+      "columnDuration": "Dauer",
+      "noAnswer": "Keine Antwort",
+      "edit": "Bearbeiten",
+      "delete": "Löschen",
+      "deleteTitle": "Webhook löschen",
+      "confirmDelete": "Den Webhook an {url} löschen? Er erhält keine weiteren Ereignisse.",
+      "empty": "Keine Webhooks"
     }
   }
 }
