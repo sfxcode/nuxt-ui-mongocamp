@@ -1,6 +1,51 @@
 # Changelog
 
 
+## v2.6.0
+
+[compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v2.5.0...v2.6.0)
+
+### 🚀 Enhancements
+
+- **errors:** Readable messages for server 2.10/2.11 refusals ([b0e51be](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/b0e51be))
+- **server:** Rate limits on the server page and the login form; no empty api key ([be2e410](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/be2e410))
+- **declaration:** Read search, tenant, access rules, views, drafts and file refs (server 2.10/2.11) ([17d136e](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/17d136e))
+- **collection-data:** File references open the file preview (server 2.11) ([17a9621](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/17a9621))
+- **query-bar:** Full-text search for collections declared with search (server 2.10) ([d554cda](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/d554cda))
+- **views:** Run declared views of a collection (server 2.10) ([13d3d16](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/13d3d16))
+- **collection-data:** Drafts — working copies for writers, status badges (server 2.11) ([8c2e344](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/8c2e344))
+- **collection-data:** Publish, unpublish and discard drafts (server 2.11) ([3688421](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/3688421))
+- **history:** Restore a document version from its history (server 2.11) ([6532f76](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/6532f76))
+- **bucket-files:** Declared buckets and the references to them (server 2.11) ([221f5b5](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/221f5b5))
+- **bucket-files:** Share signed file links and revoke them (server 2.11) ([c8785bd](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/c8785bd))
+- **bucket-files:** Thumbnails and previews from image variant presets (server 2.11) ([3fad203](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/3fad203))
+- **server-status:** Health endpoints for status and connection checks (server 2.11) ([ee0eb96](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/ee0eb96))
+- **maintenance:** Backups and migrations for administrators (server 2.11) ([2980dc5](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/2980dc5))
+
+### 💅 Refactors
+
+- **files:** ⚠️  Rename useMongocampBucket to useMongocampFiles ([c58e1c6](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/c58e1c6))
+
+### 📖 Documentation
+
+- Server baseline 2.11 — upgrade notes, declared collections guide, CLAUDE.md ([bb754cd](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/bb754cd))
+
+### 🏡 Chore
+
+- **playground:** Server 2.11 seed file, articles access rule, demo grants ([df569e4](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/df569e4))
+
+### ✅ Tests
+
+- **server:** Contract tests for server 2.9–2.11 ([8a88f42](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/8a88f42))
+
+#### ⚠️ Breaking Changes
+
+- **files:** ⚠️  Rename useMongocampBucket to useMongocampFiles ([c58e1c6](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/c58e1c6))
+
+### ❤️ Contributors
+
+- Sfxcode ([@sfxcode](https://github.com/sfxcode))
+
 ## v2.5.0
 
 [compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v2.4.0...v2.5.0)
