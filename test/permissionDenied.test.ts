@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { AdminApi, CollectionApi, Configuration } from '@sfxcode/nuxt-mongocamp-server/api'
+import { createMongocampApis } from '@sfxcode/nuxt-mongocamp-server/client'
 import { installPermissionDeniedMiddleware, isPermissionDeniedBody, permissionDeniedMiddleware } from '../src/runtime/utils/permissionDenied'
 
 const body = (msg: string, code = 4011) => JSON.stringify({ code, msg, additionalInfo: '' })
@@ -119,5 +120,25 @@ describe('installPermissionDeniedMiddleware, with the real generated API classes
     const apis = installPermissionDeniedMiddleware(apisFor(() => new Response('["a","b"]', { status: 200, headers: { 'content-type': 'application/json' } })))
 
     expect(await apis.collectionApi.listCollections()).toEqual(['a', 'b'])
+  })
+})
+
+describe('installPermissionDeniedMiddleware on the APIs of createMongocampApis (server 3.0: one middleware list per API)', () => {
+  it('rewrites the missing-grant 401 on every API, not only adminApi', async () => {
+    const clearSession = vi.fn()
+    const configuration = new Configuration({
+      basePath: 'http://localhost:9',
+      fetchApi: async () => new Response(body('user not authorized for collection'), { status: 401 }),
+      middleware: [{ post: async ({ response }: { response: Response }) => {
+        if (response.status === 401) clearSession()
+        return response
+      } }],
+    })
+    const apis = installPermissionDeniedMiddleware(createMongocampApis(configuration))
+
+    await expect(apis.collectionApi.listCollections()).rejects.toMatchObject({ response: { status: 403 } })
+    await expect(apis.documentApi.listDocuments({ collectionName: 'x' })).rejects.toMatchObject({ response: { status: 403 } })
+    await expect(apis.adminApi.listUsers({ filter: '' })).rejects.toMatchObject({ response: { status: 403 } })
+    expect(clearSession).not.toHaveBeenCalled()
   })
 })

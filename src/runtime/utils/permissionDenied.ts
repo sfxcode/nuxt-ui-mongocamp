@@ -38,12 +38,15 @@ export const permissionDeniedMiddleware: Middleware = {
 }
 
 /**
- * Puts the middleware first in the list the dependency's API instances share (they are all built from one
- * `Configuration`, so one array). Safe to call on anything: a test double without a `middleware` array is left alone,
- * and a list that already has it is not changed.
+ * Puts the middleware first in the middleware list of **every** API instance. Since server 3.0 the dependency's
+ * `createMongocampApis` gives each API its own copy of the list (`withMiddleware` clones), so installing it into one
+ * (`adminApi`, enough while they shared one array) left the others without it. Safe to call on anything: an entry without
+ * a `middleware` array is left alone, and a list that already has it is not changed (shared lists are handled once).
  */
 export function installPermissionDeniedMiddleware<T extends object>(apis: T): T {
-  const list = (apis as { adminApi?: { middleware?: unknown } }).adminApi?.middleware
-  if (Array.isArray(list) && !list.includes(permissionDeniedMiddleware)) list.unshift(permissionDeniedMiddleware)
+  for (const api of Object.values(apis as Record<string, unknown>)) {
+    const list = (api as { middleware?: unknown } | null)?.middleware
+    if (Array.isArray(list) && !list.includes(permissionDeniedMiddleware)) list.unshift(permissionDeniedMiddleware)
+  }
   return apis
 }
