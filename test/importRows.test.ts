@@ -69,6 +69,9 @@ describe('parseCsvRows', () => {
     expect(parseCsvRows('a,b\n"1,2').errors[0]).toMatchObject({ code: 'invalid-csv' })
     expect(parseCsvRows('a,a\n1,2').errors[0]).toMatchObject({ code: 'invalid-header' })
     expect(parseCsvRows('a,\n1,2').errors[0]).toMatchObject({ code: 'invalid-header' })
+    // server 3.2 refuses such names (DOCUMENTS_CHECK_FIELD_NAMES) — caught before any row is sent
+    expect(parseCsvRows('a,address.city\n1,2').errors[0]).toMatchObject({ code: 'invalid-header', message: expect.stringContaining('address.city') })
+    expect(parseCsvRows('a,$b\n1,2').errors[0]).toMatchObject({ code: 'invalid-header' })
     expect(parseCsvRows('').errors[0]).toMatchObject({ code: 'invalid-csv' })
     expect(parseCsvRows('a,b', '"').errors[0]).toMatchObject({ code: 'invalid-delimiter' })
   })
@@ -154,6 +157,17 @@ describe('validateRows', () => {
       [3, 'forbidden-key', 'list[0].$gt'],
       [4, 'forbidden-key', '__proto__'],
     ])
+  })
+
+  it('refuses field names with a dot at any level (server 3.2: unreachable by paths)', () => {
+    const report = validateRows([{ 'a.b': 1 }, { nested: { 'x.y': 1 } }, { list: [{ 'p.q': 1 }] }, { a: { b: 1 } }])
+    expect(report.rows).toEqual([{ a: { b: 1 } }])
+    expect(report.errors.map(e => [e.rowIndex, e.code, e.column])).toEqual([
+      [0, 'forbidden-key', 'a.b'],
+      [1, 'forbidden-key', 'nested.x.y'],
+      [2, 'forbidden-key', 'list[0].p.q'],
+    ])
+    expect(report.errors[0]!.message).toContain('must not contain "."')
   })
 
   it('refuses extended-JSON wrappers at any level (they must be unwrapped first)', () => {

@@ -182,6 +182,8 @@ export function parseCsvRows(
   if (!headerRecord) return fail('invalid-csv', 'The file has no header row')
   const columns = headerRecord.map(name => name.trim())
   if (columns.includes('')) return fail('invalid-header', 'The header row has an empty column name')
+  const dotted = columns.find(name => name.includes('.') || name.startsWith('$'))
+  if (dotted !== undefined) return fail('invalid-header', `Column name "${dotted}" must not contain "." or start with "$"`)
   const duplicate = columns.find((name, i) => columns.indexOf(name) !== i)
   if (duplicate !== undefined) return fail('invalid-header', `Duplicate column name "${duplicate}"`)
 
@@ -201,7 +203,7 @@ export function parseCsvRows(
   return report
 }
 
-function forbiddenKeyPath(value: unknown, path: string, depth: number): { path: string, tooDeep: boolean } | undefined {
+function forbiddenKeyPath(value: unknown, path: string, depth: number): { path: string, tooDeep: boolean, dotted?: boolean } | undefined {
   if (depth > MAX_DEPTH) return { path, tooDeep: true }
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i++) {
@@ -213,7 +215,10 @@ function forbiddenKeyPath(value: unknown, path: string, depth: number): { path: 
   if (!isPlainObject(value)) return undefined
   for (const [key, inner] of Object.entries(value)) {
     const keyPath = path ? `${path}.${key}` : key
+    // server 3.2 refuses `$` names and top-level dotted names (DOCUMENTS_CHECK_FIELD_NAMES); a dotted name is
+    // unreachable by every later partial update, filter or sort (they read it as a path), so none at any depth
     if (key === '__proto__' || key.startsWith('$')) return { path: keyPath, tooDeep: false }
+    if (key.includes('.')) return { path: keyPath, tooDeep: false, dotted: true }
     const found = forbiddenKeyPath(inner, keyPath, depth + 1)
     if (found) return found
   }
@@ -242,7 +247,7 @@ export function validateRows<T extends Record<string, unknown>>(rows: T[], limit
     if (bad) {
       report.errors.push(bad.tooDeep
         ? { rowIndex, column: bad.path, code: 'too-deep', message: `Row is nested deeper than ${MAX_DEPTH} levels` }
-        : { rowIndex, column: bad.path, code: 'forbidden-key', message: `Key "${bad.path}" is not allowed` })
+        : { rowIndex, column: bad.path, code: 'forbidden-key', message: bad.dotted ? `Key "${bad.path}" is not allowed: a field name must not contain "."` : `Key "${bad.path}" is not allowed` })
       return
     }
     report.rows.push(row)

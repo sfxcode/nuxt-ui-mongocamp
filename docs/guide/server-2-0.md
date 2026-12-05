@@ -1,6 +1,6 @@
 # Server 2.0 and later
 
-The module needs **MongoCamp server 3.1** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^3.1.0) and `@sfxcode/nuxt-ui-formkit` ^1.8.0. It runs
+The module needs **MongoCamp server 3.2** or later (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^3.2.1) and `@sfxcode/nuxt-ui-formkit` ^1.8.0. It runs
 **embedded** in your Nuxt app (`mongocamp.server.enabled`) or as the **standalone** image of the same package. The Scala
 `mongocamp-server` and the 1.x line are no longer supported, and there is no compatibility code for them.
 
@@ -93,6 +93,19 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
   strips `password` and `apiKey` from every `mc_users` row anyway.
 - **`FILTER_TIME_ZONE`**: the zone of dates without one in a filter (default UTC). The module always writes UTC (`Z`).
 - **`IMPORT_MAX_BYTES`**: the size limit of an NDJSON import (`413` above it).
+
+## Updating from 3.1 to 3.2
+
+- Raise `@sfxcode/nuxt-mongocamp-server` to ^3.2.1. What 3.2 changes:
+  - inserts, replaces and imports refuse field names that start with `$` (any depth) or contain `.` (top level) with a
+    `400` naming the fields (`DOCUMENTS_CHECK_FIELD_NAMES`, default on; a declaration's `checkFieldNames: false` wins).
+    A dotted name is unreachable anyway — every partial update, filter and sort reads `a.b` as a path. The
+    [import wizard](/components/mongocamp-import) now refuses such names before sending: a CSV column like
+    `address.city` stops at the header, a JSON key with a dot (at any depth) refuses its row, like a `$` key already did.
+    The data table's partial updates are unaffected (`$set` paths may contain dots); an edit of an *old* document that
+    still stores a dotted top-level name falls back to a replace, which 3.2 refuses with that `400`;
+  - audit records carry their own `id` (the `auditId` of a restore) and `actedBy` (writes with `X-AUTH-ACT-AS`) —
+    no UI for either yet.
 
 ## Updating from 3.0 to 3.1
 
