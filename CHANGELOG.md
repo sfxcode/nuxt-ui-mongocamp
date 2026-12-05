@@ -1,6 +1,27 @@
 # Changelog
 
 
+## v3.0.1
+
+[compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v3.0.0...v3.0.1)
+
+### 🩹 Fixes
+
+- **import:** Refuse dotted field names before sending (server 3.2) ([91d70e6](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/91d70e6))
+
+### 🏡 Chore
+
+- Bump @sfxcode/nuxt-mongocamp-server to 3.2.1 and vue-tsc to 3.4.0 ([50c0636](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/50c0636))
+- **release:** Update release command to use patch version bump ([8d8fbb8](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/8d8fbb8))
+
+### ✅ Tests
+
+- **embedded:** Multipart upload file names are stored as UTF-8 since server 3.2 ([065cfb8](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/065cfb8))
+
+### ❤️ Contributors
+
+- Sfxcode ([@sfxcode](https://github.com/sfxcode))
+
 ## v3.0.0
 
 [compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v2.6.0...v3.0.0)
