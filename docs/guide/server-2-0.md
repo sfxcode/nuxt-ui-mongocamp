@@ -104,6 +104,8 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
     `address.city` stops at the header, a JSON key with a dot (at any depth) refuses its row, like a `$` key already did.
     The data table's partial updates are unaffected (`$set` paths may contain dots); an edit of an *old* document that
     still stores a dotted top-level name falls back to a replace, which 3.2 refuses with that `400`;
+  - a multipart upload's own UTF-8 file name is stored as sent (2.8–3.1 read it as latin1; the module was never affected,
+    it sends `fileName`);
   - audit records carry their own `id` (the `auditId` of a restore) and `actedBy` (writes with `X-AUTH-ACT-AS`) —
     no UI for either yet.
 
@@ -207,8 +209,8 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 - Fixed on the server, nothing to do: an older stored `CORS_HEADERS_EXPOSED` without `x-pagination-next` (cursor paging
   through CORS stopped after page 1) and an `AGGREGATION_STAGES_DENIED` without `$collStats`/`$indexStats` are upgraded
   once at the start (2.7.1/2.7.2); downloads name non-ASCII files correctly (`filename*`).
-- Known in 2.8: a multipart upload's own file name is read as latin1 (`Übersicht` ⇒ `Ãbersicht`) — the module always
-  sends the name as the `fileName` parameter, which keeps it; and the declaration does not answer `owner.preserveOnInsert`
+- Known in 2.8 (fixed in 3.2): a multipart upload's own file name is read as latin1 (`Übersicht` ⇒ `Ãbersicht`) — the
+  module always sends the name as the `fileName` parameter, which keeps it; and the declaration does not answer `owner.preserveOnInsert`
   yet (the server honours it).
 - New on the server, no UI in the module: `X-AUTH-ACT-AS` (an administrator acts for a user) and
   `X-MONGOCAMP-KEEP-TIMESTAMPS`.

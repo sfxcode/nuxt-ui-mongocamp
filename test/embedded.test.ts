@@ -727,12 +727,10 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
         expect(file.headers.get('content-disposition')).toBe(`attachment; filename="Ubersicht \\"1\\".txt"; filename*=UTF-8''%C3%9Cbersicht%20%221%22.txt`)
       })
 
-      // KNOWN SERVER BUG (2.8.0): the upload parser (busboy) reads the part's filename as latin1, so a UTF-8 name — what
-      // browsers send — is stored garbled; the `fileName` query parameter (UTF-8 through the URL) is stored as sent. The
-      // module's `useMongocampFiles` always sends `fileName: file.name`, so it is not affected — keep it that way. A fixed
-      // server fails the first expectation.
-      it('stores a multipart filename as latin1; the fileName query is stored as sent', async () => {
-        expect(await filename(await upload('Übersicht.txt'))).toBe('Ã\u009Cbersicht.txt')
+      // Fixed by server 3.2 (2.8–3.1 read the multipart part's filename as latin1, so a UTF-8 name — what browsers send —
+      // was stored garbled). `useMongocampFiles` still sends `fileName: file.name` too; both must keep the name.
+      it('stores a UTF-8 multipart filename as sent, and the fileName query too', async () => {
+        expect(await filename(await upload('Übersicht.txt'))).toBe('Übersicht.txt')
         expect(await filename(await upload('Übersicht.txt', `?fileName=${encodeURIComponent('Übersicht.txt')}`))).toBe('Übersicht.txt')
       })
 

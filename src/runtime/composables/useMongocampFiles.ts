@@ -104,8 +104,8 @@ export function useMongocampFiles() {
     const bucketName = bucketNameFor(collectionName)
     uploading.value = true
     try {
-      // `fileName` must stay: the server's multipart parser reads the part's file name as latin1 (2.8: `Übersicht` is stored
-      // `Ãbersicht`), the query parameter keeps it (brain/project/mongocamp-server-2-8-behavior.md)
+      // `fileName` names the file explicitly; 2.8–3.1 read the multipart part's own name as latin1 (`Übersicht` ⇒ `Ãbersicht`,
+      // fixed in 3.2), the query parameter always kept it (brain/project/mongocamp-server-2-8-behavior.md)
       await fileApi.insertFile({ bucketName, file, fileName: file.name, metaData: '{}' })
       toast.add({ title: t('nuxtUiMongocamp.bucket.uploadedTitle'), description: t('nuxtUiMongocamp.bucket.uploadedDescription', { fileName: file.name }), color: 'success' })
       return true
