@@ -29,6 +29,7 @@ All composables are auto-imported.
 | [`useMongocampDrafts`](/composables/use-mongocamp-drafts) | publish / unpublish / discard the working copy of a document (server 2.11 drafts) |
 | [`useMongocampSessions`](/composables/use-mongocamp-sessions) | the signed-in user's own sessions (server 3.0): `list` (`null` = no sessions), `revoke`, `revokeOthers` |
 | [`useMongocampSoftDelete`](/composables/use-mongocamp-soft-delete) | `restoreDocument` of a soft-deleted document (server 2.3); 404 ⇒ `'notDeleted'` |
+| [`useMongocampActAs`](/composables/use-mongocamp-act-as) | Administrators: write as another user (`X-AUTH-ACT-AS`); `set`/`clear`/`target`, header on writes only |
 | [`useMongocampBulkByFilter`](/composables/use-mongocamp-bulk-by-filter) | `countDocuments` / `deleteByFilter` / `updateByFilter`: one request each by the Lucene filter of the list |
 | [`useMongocampBulkDelete`](/composables/use-mongocamp-bulk-delete) | `runBulkDelete`: delete many items with limited concurrency (or one request per chunk) and a per-item failure report |
 | [`useMongocampImport`](/composables/use-mongocamp-import) | `importRows`: insert documents in batches with a per-batch failure report; `importNdjson`: send a NDJSON file to the server as it is |

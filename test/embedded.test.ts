@@ -1598,6 +1598,82 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
     })
   })
 
+  // Act-as (plan 40, findings brain/project/mongocamp-server-3-2-act-as.md): what X-AUTH-ACT-AS does beyond the 2.8 check
+  // (administrator ⇒ createdBy/owner = the user, non-administrator 403, unknown user 401, pinned in `server 2.8 contract`).
+  describe('server 3.2 act-as', () => {
+    const coll = (name: string) => `${base}/mongodb/collections/${name}`
+    const send = (url: string, method: string, body?: unknown, headers: Record<string, string> = auth()) => fetch(url, {
+      method,
+      headers: { ...headers, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    const user = 'e2e-actee'
+    const role = 'e2e-actee-role'
+    let userAuth: Record<string, string> = {}
+    const asUser = () => ({ ...auth(), 'X-AUTH-ACT-AS': user })
+
+    it('creates a user that can read and write only e2e_owned', async () => {
+      await $fetch(`${base}/admin/roles`, { method: 'PUT', headers: auth(), body: { name: role, isAdmin: false, collectionGrants: [{ name: 'e2e_owned', read: true, write: true, administrate: false, grantType: 'COLLECTION' }] } })
+      await $fetch(`${base}/admin/users`, { method: 'PUT', headers: auth(), body: { userId: user, password: `${user}-password`, roles: [role] } })
+      const login = await $fetch<{ authToken: string }>(`${base}/auth/login`, { method: 'POST', body: { userId: user, password: `${user}-password` } })
+      userAuth = { authorization: `Bearer ${login.authToken}` }
+    })
+
+    it('an administrator writes as the user: the user owns the document, can read it, and the admin can still change and delete it', async () => {
+      const inserted = await send(`${coll('e2e_owned')}/documents`, 'PUT', { name: 'acted', owner: 'someone-else' }, asUser())
+      expect(inserted.status).toBe(200)
+      const id = ((await inserted.json()) as { insertedIds: string[] }).insertedIds[0]!
+      expect(await (await send(`${coll('e2e_owned')}/documents/${id}`, 'GET')).json()).toMatchObject({ owner: user })
+      expect((await send(`${coll('e2e_owned')}/documents/${id}`, 'GET', undefined, userAuth)).status).toBe(200)
+      expect((await send(`${coll('e2e_owned')}/documents/${id}/partial`, 'PATCH', { name: 'acted2' }, asUser())).status).toBe(200)
+      expect((await send(`${coll('e2e_owned')}/documents/${id}`, 'DELETE', undefined, asUser())).status).toBe(200)
+    })
+
+    it('the grants stay the administrator\'s: acting as a user without a grant still writes (the user alone gets a 403)', async () => {
+      expect((await send(`${coll('e2e_soft')}/documents`, 'PUT', { name: 'nogrant' }, userAuth)).status).toBe(403)
+      const inserted = await send(`${coll('e2e_soft')}/documents`, 'PUT', { name: 'nogrant' }, asUser())
+      expect(inserted.status).toBe(200)
+      expect((await send(`${coll('e2e_soft')}/documents`, 'GET', undefined, asUser())).status).toBe(200)
+    })
+
+    it('the audit record names the user and, in `actedBy`, the administrator; the record id is still `_id` on the wire', async () => {
+      const inserted = await send(`${coll('e2e_soft')}/documents`, 'PUT', { name: 'audited' }, asUser())
+      const id = ((await inserted.json()) as { insertedIds: string[] }).insertedIds[0]!
+      const records = JSON.parse(await (await send(`${coll('e2e_soft')}/documents/${id}/history`, 'GET')).text()) as Array<Record<string, unknown>>
+      expect(records).toHaveLength(1)
+      expect(records[0]).toMatchObject({ operation: 'insert', user, actedBy: 'e2e-admin' })
+      expect(records[0]!._id).toBeTruthy()
+      // an administrator's own write has no actor
+      const own = ((await (await send(`${coll('e2e_soft')}/documents`, 'PUT', { name: 'own' })).json()) as { insertedIds: string[] }).insertedIds[0]!
+      const ownRecords = JSON.parse(await (await send(`${coll('e2e_soft')}/documents/${own}/history`, 'GET')).text()) as Array<Record<string, unknown>>
+      expect(ownRecords[0]).toMatchObject({ user: 'e2e-admin' })
+      expect(ownRecords[0]).not.toHaveProperty('actedBy')
+    })
+
+    it('the header changes nothing but writes: the profile stays the administrator\'s; acting as yourself or with an empty value is accepted; the refusals are told apart by message', async () => {
+      expect(await (await send(`${base}/auth/profile`, 'GET', undefined, asUser())).json()).toMatchObject({ user: 'e2e-admin', isAdmin: true })
+      expect((await send(`${coll('e2e_owned')}/documents`, 'PUT', { name: 'self' }, { ...auth(), 'X-AUTH-ACT-AS': 'e2e-admin' })).status).toBe(200)
+      expect((await send(`${coll('e2e_owned')}/documents`, 'PUT', { name: 'empty' }, { ...auth(), 'X-AUTH-ACT-AS': '' })).status).toBe(200)
+      const unknown = await send(`${coll('e2e_owned')}/documents`, 'PUT', { name: 'x' }, { ...auth(), 'X-AUTH-ACT-AS': 'no-such-user' })
+      const dead = await send(`${coll('e2e_owned')}/documents`, 'PUT', { name: 'x' }, { 'authorization': 'Bearer nope', 'X-AUTH-ACT-AS': user })
+      const nonAdmin = await send(`${coll('e2e_owned')}/documents`, 'PUT', { name: 'x' }, { ...userAuth, 'X-AUTH-ACT-AS': 'e2e-admin' })
+      expect(unknown.status).toBe(401)
+      expect(await unknown.json()).toMatchObject({ code: 4011, msg: 'the user no-such-user does not exist' })
+      // a dead token with the header is the plain 401, not the unknown-user one
+      expect(dead.status).toBe(401)
+      expect(await dead.json()).toMatchObject({ code: 4011, msg: 'user not authorized' })
+      expect(nonAdmin.status).toBe(403)
+      expect(await nonAdmin.json()).toMatchObject({ msg: 'only an administrator can act for another user (X-AUTH-ACT-AS)' })
+    })
+
+    it('removes the user and the documents', async () => {
+      await send(`${base}/admin/users/${user}`, 'DELETE')
+      await send(`${base}/admin/roles/${role}`, 'DELETE')
+      await send(`${coll('e2e_owned')}/documents/many/delete?matchAll=true`, 'DELETE')
+      await send(`${coll('e2e_soft')}/documents/many/delete?matchAll=true`, 'DELETE')
+    })
+  })
+
   // a test, not afterAll: setup() stops the server in its own afterAll, which runs first
   it('drops the test collection', async () => {
     await $fetch(`${base}/mongodb/collections/${collection}`, { method: 'DELETE', headers: auth() })

@@ -85,6 +85,17 @@ describe('MongocampDocumentHistory', () => {
     expect(details.text()).toContain('v3')
   })
 
+  it('names the administrator who wrote for the user (server 3.1.1 actedBy) and accepts the 3.1.2 `id`', async () => {
+    const { _id, ...rest } = entry(3)
+    mockHistoryRaw.mockResolvedValue(page([{ ...rest, id: _id.$oid, actedBy: 'root' }, entry(2, 'insert')], 2))
+    await mountHistory()
+
+    const entries = drawer().findAll('[data-test="history-entry"]')
+    expect(entries[0]!.find('[data-test="history-acted-by"]').text()).toBe('by administrator root')
+    expect(entries[0]!.text()).toContain('user3')
+    expect(entries[1]!.find('[data-test="history-acted-by"]').exists()).toBe(false)
+  })
+
   it('loads older records and appends them', async () => {
     mockHistoryRaw.mockResolvedValueOnce(page([entry(5), entry(4)], 3)).mockResolvedValueOnce(page([entry(3)], 3))
     await mountHistory()

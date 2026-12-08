@@ -1466,6 +1466,13 @@
       "apply": "Apply my changes",
       "cannotMerge": "Someone changed this document while you were editing it, and your changes cannot be applied on top. Reload it and make the change again."
     },
+    "actAs": {
+      "placeholder": "Write as another user",
+      "active": "Writing as {user}",
+      "clear": "Stop",
+      "hint": "Writes are attributed to the chosen user; permissions stay yours.",
+      "loadFailed": "The users could not be loaded."
+    },
     "history": {
       "documentTitle": "History",
       "collectionTitle": "History",
@@ -1480,6 +1487,7 @@
       "summary": "A write of many documents",
       "unknownTime": "unknown time",
       "unknownUser": "unknown user",
+      "actedBy": "by administrator {admin}",
       "since": "Since",
       "forbidden": "Only administrators of the collection can see its history.",
       "open": "Show the history",

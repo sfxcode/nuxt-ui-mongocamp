@@ -15,6 +15,8 @@ export interface HistoryRow {
   /** `other` for an operation this module does not know yet. */
   operation: AuditOperation | 'other'
   user: string
+  /** Server 3.1.1: the administrator who wrote for `user` (`X-AUTH-ACT-AS`); absent for a write the user made themselves. */
+  actedBy?: string
   /** When the write happened; `null` when the record has no readable time. */
   at: Date | null
   /** The changed document's id as text; absent for a summary of a many-write. */
@@ -47,9 +49,11 @@ export function toHistoryRow(entry: unknown, index = 0): HistoryRow | null {
   const operation = (AUDIT_OPERATIONS as readonly unknown[]).includes(entry.operation) ? entry.operation as AuditOperation : 'other'
   const documentId = idOf(entry.documentId)
   return {
-    id: idOf(entry._id) ?? `entry-${index}`,
+    // server 3.1.2 names the record's id `id` (the `auditId` of `restoreVersion`); older servers sent `_id`
+    id: idOf(entry.id) ?? idOf(entry._id) ?? `entry-${index}`,
     operation,
     user: typeof entry.user === 'string' ? entry.user : '',
+    ...(typeof entry.actedBy === 'string' && entry.actedBy !== '' ? { actedBy: entry.actedBy } : {}),
     at: auditTime(entry.at),
     ...(documentId !== undefined ? { documentId } : {}),
     ...(isRecord(entry.before) ? { before: entry.before } : {}),

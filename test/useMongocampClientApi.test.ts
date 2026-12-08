@@ -12,6 +12,8 @@ vi.mock('#app', () => ({
 
 vi.mock('#imports', () => ({
   useMongocampApi: () => mockSessionApiOverride ?? mockSessionApi,
+  useMongocampStorage: () => ({ value: { profile: { user: 'root', isAdmin: true } } }),
+  useState: (_key: string, init: () => unknown) => ({ value: init() }),
 }))
 
 vi.mock('../src/runtime/composables/useMongocampProxyApi', () => ({
@@ -36,7 +38,7 @@ describe('useMongocampClientApi', () => {
     expect(useMongocampClientApi()).toBe(mockSessionApi)
   })
 
-  it('installs the permission middleware first on the session client, once', () => {
+  it('installs the act-as and permission middleware first on the session client, once', () => {
     const middleware: unknown[] = [{ post: async () => undefined }]
     const sessionApi = { adminApi: { middleware }, documentApi: { middleware } }
     mockSessionApiOverride = sessionApi
@@ -45,8 +47,9 @@ describe('useMongocampClientApi', () => {
     useMongocampClientApi()
 
     expect(apis).toBe(sessionApi)
-    expect(middleware).toHaveLength(2)
-    expect(middleware[0]).toBe(permissionDeniedMiddleware)
+    expect(middleware).toHaveLength(3)
+    expect((middleware[0] as Record<string, unknown>).__mongocampActAs).toBe(true)
+    expect(middleware[1]).toBe(permissionDeniedMiddleware)
   })
 
   it('returns the proxy-mode client when useServerProxy is true', () => {

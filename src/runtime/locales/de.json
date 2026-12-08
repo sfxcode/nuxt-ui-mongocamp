@@ -1466,6 +1466,13 @@
       "apply": "Meine Änderungen übernehmen",
       "cannotMerge": "Jemand hat dieses Dokument geändert, während Sie es bearbeitet haben, und Ihre Änderungen lassen sich nicht darauf anwenden. Laden Sie es neu und ändern Sie es noch einmal."
     },
+    "actAs": {
+      "placeholder": "Als anderer Benutzer schreiben",
+      "active": "Schreibt als {user}",
+      "clear": "Beenden",
+      "hint": "Schreibvorgänge werden dem gewählten Benutzer zugeordnet; die Berechtigungen bleiben deine.",
+      "loadFailed": "Die Benutzer konnten nicht geladen werden."
+    },
     "history": {
       "documentTitle": "Verlauf",
       "collectionTitle": "Verlauf",
@@ -1480,6 +1487,7 @@
       "summary": "Eine Änderung vieler Dokumente",
       "unknownTime": "Zeit unbekannt",
       "unknownUser": "unbekannter Benutzer",
+      "actedBy": "durch Administrator {admin}",
       "since": "Seit",
       "forbidden": "Nur Administratoren der Sammlung sehen ihren Verlauf.",
       "open": "Verlauf zeigen",

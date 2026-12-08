@@ -41,6 +41,17 @@ describe('toHistoryRow', () => {
 
   it('degrades unknown or broken parts instead of failing', () => {
     expect(toHistoryRow({ operation: 'purge', at: 'yesterday', user: 3 }, 4)).toEqual({ id: 'entry-4', operation: 'other', user: '', at: null })
+  })
+
+  it('reads the record id from `id` (server 3.1.2), falling back to `_id`, and keeps `actedBy` (3.1.1)', () => {
+    const at = { $date: '2026-12-03T20:48:53.272Z' }
+    const row = toHistoryRow({ id: 'a'.repeat(24), _id: { $oid: 'b'.repeat(24) }, operation: 'update', user: 'ann', actedBy: 'root', at })
+    expect(row?.id).toBe('a'.repeat(24))
+    expect(row?.actedBy).toBe('root')
+    expect(toHistoryRow({ _id: { $oid: 'b'.repeat(24) }, operation: 'update', user: 'ann', at })?.id).toBe('b'.repeat(24))
+    // no actor, or an empty one: the field is left out
+    expect(toHistoryRow({ id: 'a'.repeat(24), operation: 'insert', user: 'ann', at })).not.toHaveProperty('actedBy')
+    expect(toHistoryRow({ id: 'a'.repeat(24), operation: 'insert', user: 'ann', actedBy: '', at })).not.toHaveProperty('actedBy')
     expect(toHistoryRow(null)).toBeNull()
     expect(toHistoryRows({ rows: [] })).toEqual([])
     expect(toHistoryRows([UPDATE, 'x', INSERT]).map(row => row.operation)).toEqual(['update', 'insert'])

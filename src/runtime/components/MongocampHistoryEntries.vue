@@ -103,6 +103,11 @@ function changeText(row: HistoryRow): string {
           data-test="history-operation"
         />
         <span class="text-sm font-medium">{{ row.user || t('nuxtUiMongocamp.history.unknownUser') }}</span>
+        <span
+          v-if="row.actedBy"
+          class="text-sm text-muted"
+          data-test="history-acted-by"
+        >{{ t('nuxtUiMongocamp.history.actedBy', { admin: row.actedBy }) }}</span>
         <time
           class="text-sm text-muted tabular-nums"
           :datetime="row.at?.toISOString()"

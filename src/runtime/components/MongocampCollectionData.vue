@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, h, ref, resolveComponent, toRaw, watch } from 'vue'
+import { computed, h, onBeforeUnmount, ref, resolveComponent, toRaw, watch } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import type { Column } from '@tanstack/vue-table'
 import { useI18n, useMongocampClientApi, useMongocampError, useMongocampPermissions, useMongocampRoles, useMongocampSchema, useToast, useMongocampPaths } from '#imports'
 import useMongocampCollectionPaging from '../composables/useMongocampCollectionPaging'
 import { useMongocampFiles } from '../composables/useMongocampFiles'
+import { useMongocampActAs } from '../composables/useMongocampActAs'
 import { useMongocampIndex } from '../composables/useMongocampIndex'
 import { unwrapExtendedJson, wrapExtendedJson } from '../composables/useMongocampExtendedJson'
 import { readJsonKeepingLongs } from '../utils/bigIntJson'
@@ -127,6 +128,9 @@ watch(() => props.collectionName, name => loadPermissions(name), { immediate: tr
 // `mc_users`: the password hash and API key are never shown, and the collection is read-only here (users are managed on the
 // users page; an edit would send the hidden fields back as removed) — utils/sensitiveFields.ts
 const hidesSensitiveFields = computed(() => sensitiveFieldsOf(props.collectionName).length > 0)
+// a "write as" choice never outlives the table it was made on (a forgotten one would credit later writes to someone else)
+const { clear: clearActAs } = useMongocampActAs()
+onBeforeUnmount(clearActAs)
 const writable = computed(() => canWrite(props.collectionName) && !hidesSensitiveFields.value)
 const toast = useToast()
 
@@ -1950,6 +1954,8 @@ defineExpose({ refresh: init })
       :size="ui.controlSize"
       data-test="show-deleted"
     />
+
+    <MongocampActAs v-if="writable" />
 
     <p
       v-if="hidesSensitiveFields"
