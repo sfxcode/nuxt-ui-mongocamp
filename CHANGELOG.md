@@ -1,6 +1,23 @@
 # Changelog
 
 
+## v3.0.2
+
+[compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v3.0.1...v3.0.2)
+
+### 🚀 Enhancements
+
+- **act-as:** Let administrators write as another user and show actedBy in audit history ([930acc1](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/930acc1))
+- **data:** Ask before discarding unsaved changes in the insert/edit dialog ([4be4de7](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/4be4de7))
+
+### 🏡 Chore
+
+- Update tooling configurations and bump package dependencies ([e247571](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/e247571))
+
+### ❤️ Contributors
+
+- Sfxcode ([@sfxcode](https://github.com/sfxcode))
+
 ## v3.0.1
 
 [compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v3.0.0...v3.0.1)
