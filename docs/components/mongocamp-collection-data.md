@@ -120,6 +120,16 @@ The table is read-only for a user whose grant for this collection has no `write`
 - **Empty-collection fallback** — if the currently-loaded page has zero rows, there's nothing to infer a schema from, so Insert falls back to a raw-JSON textarea modal instead (Edit never hits this path, since editing requires an existing row to have been loaded in the first place).
 - **Delete** — confirmation modal, then `documentApi._delete`; a document that is already gone (`404`) counts as deleted and the table reloads.
 
+### Unsaved changes
+
+The insert/edit dialog knows when it holds changes: the form compares its live value with the one it started with
+(`dirty-behavior="compare"`, [nuxt-ui-formkit](https://github.com/sfxcode/nuxt-ui-formkit) 1.8.1), so a value changed back is
+not a change; the JSON fallback compares its text. With changes, **closing the dialog** (X, Esc, click outside, Cancel),
+**leaving the page** (any route change; the target is kept and followed after **Discard**) and **closing or reloading the tab**
+ask first — *Discard unsaved changes?* with **Keep editing** / **Discard** inside the dialog. Saving closes it without a
+question. The form's **Reset** button returns every field to the value the dialog opened with. An untouched dialog closes
+without a question.
+
 ## `mc_users`
 
 MongoCamp's own user documents carry the password hash and the API key, and the server returns both to an administrator. The

@@ -666,6 +666,66 @@ describe('MongocampCollectionData', () => {
       expect(mockGetDocumentRaw).toHaveBeenCalledWith({ collectionName: 'customers', documentId: 'a'.repeat(24), extendedJson: 'canonical' })
       expect((findInputByLabel(modal(), 'Age').element as HTMLInputElement).value).toBe('30')
     })
+
+    describe('unsaved changes', () => {
+      async function openEdit() {
+        serveTyped({ _id: { $oid: 'a'.repeat(24) }, name: 'Alice', age: { $numberInt: '30' }, city: 'X' })
+        const component = await mountRows()
+        await component.find('[aria-label="Edit document"]').trigger('click')
+        await wait(150)
+        return component
+      }
+      const typeCity = async (value: string) => {
+        await findInputByLabel(modal(), 'City').setValue(value)
+        await wait(100)
+      }
+      // stale teleported dialogs of earlier tests can still be in the body: use the one that holds the form
+      const editDialog = () => modal().findAll('[role="dialog"]').find(d => d.find('form').exists())!
+      const close = async () => {
+        await editDialog().find('button[aria-label="Close"]').trigger('click')
+        await wait(500)
+      }
+      const question = () => modal().find('[data-test="edit-discard-confirm"]')
+
+      it('closes an untouched dialog without a question', async () => {
+        await openEdit()
+        await close()
+        expect(question().exists()).toBe(false)
+        expect(modal().findAll('[role="dialog"]').some(d => d.find('form').exists())).toBe(false)
+      })
+
+      it('asks before closing a changed dialog; Keep editing returns to the form with the typed value', async () => {
+        await openEdit()
+        await typeCity('Y')
+        await close()
+        expect(question().exists()).toBe(true)
+        expect(modal().findAll('[role="dialog"]').some(d => d.find('form').exists())).toBe(true)
+
+        await modal().find('[data-test="edit-discard-keep"]').trigger('click')
+        await wait(50)
+        expect(question().exists()).toBe(false)
+        expect((findInputByLabel(modal(), 'City').element as HTMLInputElement).value).toBe('Y')
+      })
+
+      it('Discard closes the dialog without saving', async () => {
+        await openEdit()
+        await typeCity('Y')
+        await close()
+        await modal().find('[data-test="edit-discard"]').trigger('click')
+        await wait(500)
+        expect(modal().findAll('[role="dialog"]').some(d => d.find('form').exists())).toBe(false)
+        expect(mockUpdatePartial).not.toHaveBeenCalled()
+      })
+
+      it('a value changed back is no change', async () => {
+        await openEdit()
+        await typeCity('Y')
+        await typeCity('X')
+        await close()
+        expect(question().exists()).toBe(false)
+        expect(modal().findAll('[role="dialog"]').some(d => d.find('form').exists())).toBe(false)
+      })
+    })
   })
 
   describe('document view', () => {

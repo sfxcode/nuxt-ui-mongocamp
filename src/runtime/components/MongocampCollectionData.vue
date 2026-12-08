@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, h, onBeforeUnmount, ref, resolveComponent, toRaw, watch } from 'vue'
+import { computed, h, onBeforeUnmount, onMounted, ref, resolveComponent, shallowRef, toRaw, watch } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import type { Column } from '@tanstack/vue-table'
-import { useI18n, useMongocampClientApi, useMongocampError, useMongocampPermissions, useMongocampRoles, useMongocampSchema, useToast, useMongocampPaths } from '#imports'
+import { navigateTo, useI18n, useMongocampClientApi, useMongocampError, useMongocampPermissions, useMongocampRoles, useMongocampSchema, useRouter, useToast, useMongocampPaths } from '#imports'
 import useMongocampCollectionPaging from '../composables/useMongocampCollectionPaging'
 import { useMongocampFiles } from '../composables/useMongocampFiles'
 import { useMongocampActAs } from '../composables/useMongocampActAs'
@@ -34,7 +34,7 @@ import { useMongocampLimits } from '../composables/useMongocampLimits'
 import { useMongocampReferenceOptions } from '../composables/useMongocampReferenceOptions'
 import type { DeclaredRef, DraftState } from '../utils/declaration'
 import type { ReferenceOption } from '../utils/references'
-import { useFormKitNodeById } from '@formkit/vue'
+import { useFormKitContextById, useFormKitNodeById } from '@formkit/vue'
 import { useMongocampSoftDelete } from '../composables/useMongocampSoftDelete'
 import { declaredPartialBody, versionedReplaceBody, withoutServerOwnedChanges, withoutServerOwnedFields } from '../utils/declaredWrite'
 import { deletedMarkOf, DRAFT_FIELDS, draftStateOf, isServerOwnedField, withoutDraftInternals } from '../utils/declaration'
@@ -179,6 +179,75 @@ const deleteError = ref('')
 // fall back to the raw-JSON-textarea modal below (editSamples.length === 0).
 const editSamples = ref<Record<string, unknown>[]>([])
 const editFormData = ref<Record<string, unknown>>({})
+
+// Unsaved changes of the insert/edit dialog. The form compares its live value with the one it started with (`dirty-behavior
+// "compare"`, nuxt-ui-formkit 1.8.1 — a field changed back is not a change, **Reset** returns to the start); the JSON fallback
+// compares its text. A dirty dialog asks before it closes (X, Esc, click outside, Cancel), before the route changes (the
+// target is kept and followed after **Discard**) and before the tab is closed or reloaded.
+// a fresh id per open: the closing dialog's form can still be mounted (transition) when the next one opens
+let editFormSeq = 0
+const editFormId = ref('mongocamp-edit-form')
+const editFormContext = shallowRef<{ state: { dirty: boolean } } | undefined>()
+const editJsonStart = ref('{}')
+const discardConfirmOpen = ref(false)
+let pendingLeave: string | undefined
+const editDirty = computed(() => {
+  if (!isEditModalOpen.value) return false
+  return editSamples.value.length > 0 ? editFormContext.value?.state.dirty === true : editJson.value !== editJsonStart.value
+})
+
+watch(isEditModalOpen, (open) => {
+  discardConfirmOpen.value = false
+  pendingLeave = undefined
+  editFormContext.value = undefined
+  // the form node is created when the dialog's content mounts, a new one on every open
+  if (!open) return
+  const id = `mongocamp-edit-form-${++editFormSeq}`
+  editFormId.value = id
+  useFormKitContextById(id, (context) => {
+    if (isEditModalOpen.value && editFormId.value === id) editFormContext.value = context
+  })
+})
+
+function onEditOpenUpdate(open: boolean) {
+  if (open) {
+    isEditModalOpen.value = true
+    return
+  }
+  if (editDirty.value) {
+    discardConfirmOpen.value = true
+    return
+  }
+  isEditModalOpen.value = false
+}
+
+function keepEditing() {
+  discardConfirmOpen.value = false
+  pendingLeave = undefined
+}
+
+async function discardEdit() {
+  const target = pendingLeave
+  isEditModalOpen.value = false
+  if (target) await navigateTo(target)
+}
+
+// a router-level guard rather than `onBeforeRouteLeave`: that one only works below a `<router-view>`
+const removeLeaveGuard = useRouter().beforeEach((to) => {
+  if (!editDirty.value) return true
+  pendingLeave = to.fullPath
+  discardConfirmOpen.value = true
+  return false
+})
+onBeforeUnmount(removeLeaveGuard)
+
+function warnBeforeUnload(event: BeforeUnloadEvent) {
+  if (!editDirty.value) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+onMounted(() => window.addEventListener('beforeunload', warnBeforeUnload))
+onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnload))
 const originalRow = ref<Row | undefined>(undefined)
 
 // Server 2.3: the fields the server writes (system fields of the behaviours) or keeps for server code (protected fields).
@@ -220,6 +289,7 @@ async function openInsert() {
   }
   else {
     editJson.value = '{}'
+    editJsonStart.value = editJson.value
   }
   isEditModalOpen.value = true
   if (editSamples.value.length > 0) void preparePickers()
@@ -270,6 +340,7 @@ async function openEdit(row: Row) {
   }
   else {
     editJson.value = JSON.stringify(source, null, 2)
+    editJsonStart.value = editJson.value
   }
   isEditModalOpen.value = true
   if (editSamples.value.length > 0) void preparePickers()
@@ -2195,14 +2266,20 @@ defineExpose({ refresh: init })
     </UModal>
 
     <UModal
-      v-model:open="isEditModalOpen"
+      :open="isEditModalOpen"
       :title="editMode === 'insert' ? t('nuxtUiMongocamp.collectionData.insertDocumentTitle') : t('nuxtUiMongocamp.collectionData.editDocumentTitle')"
       :ui="{ footer: ui.modal.footer }"
+      @update:open="onEditOpenUpdate"
     >
       <template #body>
         <FUAutoForm
           v-if="editSamples.length > 0"
+          :id="editFormId"
           v-model="editFormData"
+          dirty-behavior="compare"
+          show-reset
+          :reset-label="t('nuxtUiMongocamp.collectionData.resetForm')"
+          reset-class="ms-2"
           :data="editSamples"
           :overrides="editOverrides"
           :submit-label="editMode === 'insert' ? t('nuxtUiMongocamp.collectionData.insert') : t('nuxtUiMongocamp.common.save')"
@@ -2215,6 +2292,29 @@ defineExpose({ refresh: init })
           class="w-full h-80 font-mono text-xs p-2 border rounded bg-muted border-default focus:outline-none resize-y"
           spellcheck="false"
         />
+        <div
+          v-if="discardConfirmOpen"
+          role="alertdialog"
+          :aria-label="t('nuxtUiMongocamp.collectionData.discardChanges')"
+          class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning p-3"
+          data-test="edit-discard-confirm"
+        >
+          <span class="text-sm">{{ t('nuxtUiMongocamp.collectionData.discardChanges') }}</span>
+          <div class="flex gap-2">
+            <UButton
+              :label="t('nuxtUiMongocamp.collectionData.keepEditing')"
+              v-bind="ui.dialogCancel"
+              data-test="edit-discard-keep"
+              @click="keepEditing"
+            />
+            <UButton
+              :label="t('nuxtUiMongocamp.collectionData.discard')"
+              v-bind="ui.dangerAction"
+              data-test="edit-discard"
+              @click="discardEdit"
+            />
+          </div>
+        </div>
         <p
           v-if="serverOwnedFields.length > 0"
           class="mt-2 text-xs text-muted"
@@ -2236,7 +2336,7 @@ defineExpose({ refresh: init })
         <UButton
           :label="t('nuxtUiMongocamp.common.cancel')"
           v-bind="ui.dialogCancel"
-          @click="isEditModalOpen = false"
+          @click="onEditOpenUpdate(false)"
         />
         <UButton
           :label="editMode === 'insert' ? t('nuxtUiMongocamp.collectionData.insert') : t('nuxtUiMongocamp.common.save')"
