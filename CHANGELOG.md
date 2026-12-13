@@ -1,6 +1,10 @@
 # Changelog
 
 
+## v3.0.3
+
+[compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v3.0.2...v3.0.3)
+
 ## v3.0.2
 
 [compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v3.0.1...v3.0.2)
