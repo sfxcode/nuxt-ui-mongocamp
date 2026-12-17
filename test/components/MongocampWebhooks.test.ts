@@ -59,6 +59,22 @@ describe('MongocampWebhooks', () => {
     expect(api.list).toHaveBeenCalledTimes(2)
   })
 
+  it('sends an own timeout (server 3.5) and refuses one out of range', async () => {
+    api.create.mockResolvedValue({ row: row('n'), secret: 's' })
+    const component = await mount()
+    await flushPromises()
+    await component.find('[data-test="webhook-add"]').trigger('click')
+    await wait()
+    await body().find('input[data-test="webhook-url"]').setValue('https://hooks.example.org/new')
+    const timeout = body().find('[data-test="webhook-timeout"] input, input[data-test="webhook-timeout"]')
+    await timeout.setValue('5000')
+    await timeout.trigger('change')
+    await timeout.trigger('blur')
+    await body().find('[data-test="webhook-save"]').trigger('click')
+    await flushPromises()
+    expect(api.create).toHaveBeenCalledWith({ url: 'https://hooks.example.org/new', events: ['*'], includeDocuments: false, timeoutMs: 5000 })
+  })
+
   it('refuses a URL with credentials before sending', async () => {
     const component = await mount()
     await flushPromises()

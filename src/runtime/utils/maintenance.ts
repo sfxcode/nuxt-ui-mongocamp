@@ -22,6 +22,8 @@ export interface MigrationRow {
   /** Defined in the app (false: recorded in the database only, e.g. a removed file). */
   defined: boolean
   reversible: boolean
+  /** Server 3.4: the checksum of the definition the run was recorded with (a differing one is the state `changed`). */
+  checksum?: string
   startedAt: Date | null
   durationMs?: number
   error?: string
@@ -76,6 +78,7 @@ export function migrationRowOf(status: unknown): MigrationRow | null {
     state,
     defined: status.defined !== false,
     reversible: status.reversible === true,
+    ...(typeof record?.checksum === 'string' && record.checksum ? { checksum: record.checksum } : {}),
     startedAt: dateOf(record?.startedAt),
     ...(typeof record?.durationMs === 'number' ? { durationMs: record.durationMs } : {}),
     ...(typeof record?.error === 'string' && record.error ? { error: record.error } : {}),

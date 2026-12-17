@@ -9,7 +9,7 @@ import { useMongocampUi } from '../composables/useMongocampUi'
 import { useMongocampWebhooks } from '../composables/useMongocampWebhooks'
 import { formatCount } from '../utils/serverInfo'
 import {
-  ALL_EVENTS, emptyWebhookForm, WEBHOOK_EVENTS, webhookForm, webhookFormProblems, webhookRequest,
+  ALL_EVENTS, emptyWebhookForm, WEBHOOK_EVENTS, WEBHOOK_TIMEOUT_MAX_MS, WEBHOOK_TIMEOUT_MIN_MS, webhookForm, webhookFormProblems, webhookRequest,
   type DeliveryRow, type WebhookForm, type WebhookRow,
 } from '../utils/webhooks'
 import MongocampEmptyState from './MongocampEmptyState.vue'
@@ -450,6 +450,22 @@ defineExpose({ refresh })
             :label="t('nuxtUiMongocamp.webhooks.includeDocuments')"
             :description="t('nuxtUiMongocamp.webhooks.includeDocumentsHelp')"
           />
+          <UFormField
+            :label="t('nuxtUiMongocamp.webhooks.timeout')"
+            :help="t('nuxtUiMongocamp.webhooks.timeoutHelp', { min: WEBHOOK_TIMEOUT_MIN_MS, max: formatCount(WEBHOOK_TIMEOUT_MAX_MS) })"
+            :error="triedSave && problems.includes('timeout') ? t('nuxtUiMongocamp.webhooks.problem.timeout', { min: WEBHOOK_TIMEOUT_MIN_MS, max: formatCount(WEBHOOK_TIMEOUT_MAX_MS) }) : undefined"
+          >
+            <UInputNumber
+              v-model="form.timeoutMs"
+              :min="WEBHOOK_TIMEOUT_MIN_MS"
+              :max="WEBHOOK_TIMEOUT_MAX_MS"
+              :step="100"
+              :placeholder="t('nuxtUiMongocamp.webhooks.timeoutDefault')"
+              :format-options="{ useGrouping: false }"
+              class="w-full"
+              data-test="webhook-timeout"
+            />
+          </UFormField>
           <USwitch
             v-if="editing"
             v-model="form.active"

@@ -25,7 +25,7 @@ an error. Restoring a backup is a server command (`mongocamp restore`), so it is
 
 **Migrations** — every migration the server defines or has recorded, in id order, with its state (*applied*, *pending*,
 *failed*, *changed since* — applied, but its source changed later) and when it ran and how long it took; a failed one shows
-its error as the badge's tooltip. **Run pending** (after a confirmation) applies the pending and failed ones in id order;
+its error as the badge's tooltip. The **Checksum** column (server 3.4) is the checksum of the definition the run was recorded with — a pending migration has none; a *changed since* migration is one whose current definition no longer has that checksum. **Run pending** (after a confirmation) applies the pending and failed ones in id order;
 the server waits for another instance that runs them.
 
 The `toolbar` slot sits after the reload button. Data: [`useMongocampMaintenance`](/composables/use-mongocamp-maintenance).

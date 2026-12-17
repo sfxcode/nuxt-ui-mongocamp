@@ -44,6 +44,8 @@ describe('MongocampMaintenance', () => {
     expect(backups).toContain(BACKUP.id)
     expect(component.findAll('[data-test="migration-state"]').map(badge => badge.text())).toEqual(['applied', 'pending'])
     expect(component.find('[data-test="run-migrations"]').text()).toBe('Run 1 pending migration')
+    // server 3.4: the recorded checksum (— while pending)
+    expect(component.findAll('[data-test="migration-checksum"]').map(cell => cell.text())).toEqual(['x', '—'])
   })
 
   it('backs up now, reloads and emits changed; a running backup (409) is an info', async () => {

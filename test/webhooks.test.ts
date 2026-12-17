@@ -19,6 +19,25 @@ describe('webhookFormProblems', () => {
   })
 })
 
+describe('webhook timeout (server 3.5)', () => {
+  const form = { ...emptyWebhookForm(), url: 'https://h.example.org/x' }
+  it('reads timeoutMs; absent = null (the server default)', () => {
+    expect(webhookRow({ ...hook, timeoutMs: 5000 } as never).timeoutMs).toBe(5000)
+    expect(webhookRow(hook as never).timeoutMs).toBeNull()
+  })
+  it('accepts whole milliseconds from 100 to 60000 only', () => {
+    for (const ok of [null, 100, 5000, 60_000]) expect(webhookFormProblems({ ...form, timeoutMs: ok })).toEqual([])
+    for (const bad of [0, 99, 60_001, 1.5, -1]) expect(webhookFormProblems({ ...form, timeoutMs: bad })).toEqual(['timeout'])
+  })
+  it('create sends it only when set; edit sends the change, null removes it', () => {
+    expect(webhookRequest({ ...form, timeoutMs: 5000 })).toMatchObject({ timeoutMs: 5000 })
+    expect(webhookRequest(form)).not.toHaveProperty('timeoutMs')
+    const before = { ...form, timeoutMs: 5000 }
+    expect(webhookRequest({ ...before, timeoutMs: 8000 }, before)).toEqual({ timeoutMs: 8000 })
+    expect(webhookRequest({ ...before, timeoutMs: null }, before)).toEqual({ timeoutMs: null })
+    expect(webhookRequest(before, before)).toEqual({})
+  })
+})
 describe('normalizeEvents', () => {
   it('* wins; single events in a fixed order; unknown ones dropped', () => {
     expect(normalizeEvents(['document:update', '*'])).toEqual(['*'])

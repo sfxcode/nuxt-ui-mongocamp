@@ -1674,6 +1674,54 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
     })
   })
 
+  describe('server 3.5 contract', () => {
+    const send = (url: string, method: string, body?: unknown, headers: Record<string, string> = auth()) => fetch(url, {
+      method,
+      headers: { ...headers, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    const json = async (response: Response) => JSON.parse(await response.text()) as Record<string, unknown> & Array<Record<string, unknown>>
+    it('runs server core 3.5 or later', () => {
+      const [major, minor] = coreVersion.split('.').map(Number)
+      expect(major! > 3 || (major === 3 && minor! >= 5)).toBe(true)
+    })
+    it('webhooks take an own timeoutMs of 100 to 60000 ms; null removes it', async () => {
+      const url = `${base}/system/webhooks`
+      const hook = await json(await send(url, 'POST', { url: 'http://localhost:9/none', events: ['*'], timeoutMs: 5000 }))
+      expect(hook).toMatchObject({ timeoutMs: 5000 })
+      const id = hook.id as string
+      try {
+        expect(await json(await send(`${url}/${id}`, 'GET'))).toMatchObject({ timeoutMs: 5000 })
+        expect(await json(await send(`${url}/${id}`, 'PATCH', { timeoutMs: 8000 }))).toMatchObject({ timeoutMs: 8000 })
+        expect(await json(await send(`${url}/${id}`, 'PATCH', { timeoutMs: null }))).not.toHaveProperty('timeoutMs')
+        for (const bad of [99, 60_001, 0, -1]) {
+          const refused = await send(url, 'POST', { url: 'http://localhost:9/none', events: ['*'], timeoutMs: bad })
+          expect(refused.status).toBe(400)
+          expect((await json(refused)).msg).toBe('timeoutMs must be between 100 and 60000')
+        }
+        // a fraction or text is a body validation error
+        const fraction = await send(url, 'POST', { url: 'http://localhost:9/none', events: ['*'], timeoutMs: 1.5 })
+        expect(fraction.status).toBe(400)
+        expect(await json(fraction)).toMatchObject({ code: 4001, additionalInfo: 'field timeoutMs' })
+      }
+      finally {
+        await send(`${url}/${id}`, 'DELETE')
+      }
+    })
+    it('a migration record carries the checksum of its definition', async () => {
+      const applied = (await json(await send(`${base}/system/migrations`, 'GET'))).find(entry => entry.state === 'applied')
+      expect(applied?.record).toMatchObject({ checksum: expect.stringMatching(/^[0-9a-f]+$/) })
+    })
+    it('a cursor that is an operator object is refused (400)', async () => {
+      const refused = await send(`${base}/mongodb/collections/${collection}/documents?rowsPerPage=1&after=${encodeURIComponent('{"$ne":1}')}`, 'GET')
+      expect(refused.status).toBe(400)
+    })
+    it('health/ready is ok with the shutdown check on', async () => {
+      const ready = await fetch(`${base}/health/ready`)
+      expect(ready.status).toBe(200)
+      expect(await json(ready)).toMatchObject({ status: 'ok', checks: expect.arrayContaining([{ name: 'shutdown', ok: true }]) })
+    })
+  })
   // a test, not afterAll: setup() stops the server in its own afterAll, which runs first
   it('drops the test collection', async () => {
     await $fetch(`${base}/mongodb/collections/${collection}`, { method: 'DELETE', headers: auth() })

@@ -133,7 +133,7 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 | `*` grants no longer reach `mc_*`, `system.*`, a bucket's `.files` / `.chunks`, `.variants` | the [permission matrix](/components/mongocamp-permission-matrix) and `useMongocampPermissions` follow the new rule | a role that really needs one of them gets a grant naming it (way back: none — use an administrator role) |
 | `mc_users` reads leave out `apiKey` too (`USERS_READ_HIDE_API_KEY=true`) | the data table already stripped it | — |
 | plain whole numbers are stored as Int64 | the data table's typed saves keep the original types; a new field goes in as the server stores it | send `{ "$numberInt": "3" }` where you need Int32 |
-| `RATE_LIMIT_LOGIN` defaults to `10/15m` | the login form shows the wait (`429`) | behind a proxy set `RATE_LIMIT_TRUSTED_PROXIES` |
+| `RATE_LIMIT_LOGIN` defaults to `10/15m` | the login form shows the wait (`429`) | behind a proxy set `RATE_LIMIT_TRUSTED_PROXIES` (since 3.4 a forwarded address is trusted **only** from those proxies — without it every client counts as the proxy) |
 | one error type `MongocampRequestError` (a `ResponseError`) | nothing to change | — |
 | new error codes 4013, 4014, 4035, 4093, 4403, 5031 | readable messages in [`useMongocampError`](/composables/use-mongocamp-error), the login and the error alert | — |
 | `$lucene` in bulk bodies | delete/update by filter send the filter in the body — no length limit | — |

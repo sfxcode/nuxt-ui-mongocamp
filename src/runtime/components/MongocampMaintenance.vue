@@ -122,6 +122,11 @@ const migrationColumns = computed<TableColumn<MigrationRow>[]>(() => [
   { id: 'id', header: t('nuxtUiMongocamp.maintenance.columnId'), cell: ({ row }) => h('span', { class: 'font-mono text-xs' }, row.original.id) },
   { id: 'description', header: t('nuxtUiMongocamp.maintenance.columnDescription'), cell: ({ row }) => h('span', row.original.description) },
   {
+    id: 'checksum',
+    header: t('nuxtUiMongocamp.maintenance.columnChecksum'),
+    cell: ({ row }) => h('span', { 'class': 'font-mono text-xs text-muted', 'data-test': 'migration-checksum' }, row.original.checksum ?? '—'),
+  },
+  {
     id: 'state',
     header: t('nuxtUiMongocamp.maintenance.columnState'),
     cell: ({ row }) => h(UBadge, {

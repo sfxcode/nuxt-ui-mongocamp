@@ -27,6 +27,8 @@ describe('migrations', () => {
     expect(rows.map(row => [row.id, row.state])).toEqual([['2026-12-03-e2e-noop', 'applied'], ['2026-12-04-b', 'pending'], ['2026-12-04-c', 'failed'], ['2026-12-04-d', 'other']])
     expect(rows[0]).toMatchObject({ description: 'e2e: nothing to change', durationMs: 37, startedAt: new Date('2026-12-03T20:49:35.230Z') })
     expect(rows[2]).toMatchObject({ error: 'boom', reversible: true })
+    // server 3.4: the recorded checksum
+    expect(rows.map(row => row.checksum)).toEqual(['51e9', undefined, 'x', undefined])
     expect(runnableCount(rows)).toBe(2)
   })
 })

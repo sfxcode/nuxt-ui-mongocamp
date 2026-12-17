@@ -4,6 +4,9 @@ import type { Webhook, WebhookDelivery, WebhookRequest } from '@sfxcode/nuxt-mon
 
 export const WEBHOOK_EVENTS = ['document:create', 'document:update', 'document:delete', 'document:restore'] as const
 export const ALL_EVENTS = '*'
+/** Server 3.5: the bounds of a webhook's own timeout (ms); without one the server's `WEBHOOKS_TIMEOUT` (10 s) applies. */
+export const WEBHOOK_TIMEOUT_MIN_MS = 100
+export const WEBHOOK_TIMEOUT_MAX_MS = 60_000
 
 export interface WebhookRow {
   id: string
@@ -14,6 +17,8 @@ export interface WebhookRow {
   collections: string[]
   active: boolean
   includeDocuments: boolean
+  /** own delivery timeout in ms (server 3.5); `null` = the server's default */
+  timeoutMs: number | null
   failures: number
   /** switched off by the server after WEBHOOKS_DISABLE_AFTER failed deliveries in a row (ms, 0 = not) */
   disabledAt: number
@@ -29,9 +34,11 @@ export interface WebhookForm {
   collections: string[]
   includeDocuments: boolean
   active: boolean
+  /** `null` = the server's default */
+  timeoutMs: number | null
 }
 
-export type WebhookFormProblem = 'url' | 'urlScheme' | 'urlCredentials' | 'events'
+export type WebhookFormProblem = 'url' | 'urlScheme' | 'urlCredentials' | 'events' | 'timeout'
 
 function time(value: Date | string | undefined): number {
   if (value === undefined) return 0
@@ -47,6 +54,7 @@ export function webhookRow(webhook: Webhook): WebhookRow {
     collections: [...(webhook.collections ?? [])],
     active: webhook.active === true,
     includeDocuments: webhook.includeDocuments === true,
+    timeoutMs: typeof webhook.timeoutMs === 'number' && Number.isFinite(webhook.timeoutMs) ? webhook.timeoutMs : null,
     failures: Number(webhook.failures) || 0,
     disabledAt: time(webhook.disabledAt),
     createdAt: time(webhook.createdAt),
@@ -55,11 +63,11 @@ export function webhookRow(webhook: Webhook): WebhookRow {
 }
 
 export function emptyWebhookForm(): WebhookForm {
-  return { url: '', events: [ALL_EVENTS], collections: [], includeDocuments: false, active: true }
+  return { url: '', events: [ALL_EVENTS], collections: [], includeDocuments: false, active: true, timeoutMs: null }
 }
 
 export function webhookForm(row: WebhookRow): WebhookForm {
-  return { url: row.url, events: [...row.events], collections: [...row.collections], includeDocuments: row.includeDocuments, active: row.active }
+  return { url: row.url, events: [...row.events], collections: [...row.collections], includeDocuments: row.includeDocuments, active: row.active, timeoutMs: row.timeoutMs ?? null }
 }
 
 /** What the server would refuse (or the form cannot send): an http(s) URL without credentials, at least one event. */
@@ -75,6 +83,8 @@ export function webhookFormProblems(form: WebhookForm): WebhookFormProblem[] {
   if (url && url.protocol !== 'http:' && url.protocol !== 'https:') problems.push('urlScheme')
   if (url && (url.username || url.password)) problems.push('urlCredentials')
   if (!form.events.length) problems.push('events')
+  const { timeoutMs } = form
+  if (timeoutMs != null && (!Number.isInteger(timeoutMs) || timeoutMs < WEBHOOK_TIMEOUT_MIN_MS || timeoutMs > WEBHOOK_TIMEOUT_MAX_MS)) problems.push('timeout')
   return problems
 }
 
@@ -92,10 +102,11 @@ export function webhookRequest(form: WebhookForm, original?: WebhookForm): Webho
     collections: [...new Set(form.collections.map(name => name.trim()).filter(Boolean))].sort(),
     includeDocuments: form.includeDocuments,
     active: form.active,
+    timeoutMs: form.timeoutMs ?? null,
   }
   if (!original) {
-    const { active: _active, collections, ...rest } = next
-    return { ...rest, ...(collections.length ? { collections } : {}) }
+    const { active: _active, collections, timeoutMs, ...rest } = next
+    return { ...rest, ...(collections.length ? { collections } : {}), ...(timeoutMs !== null ? { timeoutMs } : {}) }
   }
   const before = { ...original, events: normalizeEvents(original.events), collections: [...original.collections].sort() }
   const changes: WebhookRequest = {}
@@ -104,6 +115,8 @@ export function webhookRequest(form: WebhookForm, original?: WebhookForm): Webho
   if (next.collections.join() !== before.collections.join()) changes.collections = next.collections
   if (next.includeDocuments !== before.includeDocuments) changes.includeDocuments = next.includeDocuments
   if (next.active !== before.active) changes.active = next.active
+  // `null` removes the timeout again (server 3.5)
+  if (next.timeoutMs !== (before.timeoutMs ?? null)) changes.timeoutMs = next.timeoutMs
   return changes
 }
 

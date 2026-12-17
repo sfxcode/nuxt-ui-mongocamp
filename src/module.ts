@@ -198,7 +198,7 @@ export default defineNuxtModule<ModuleOptions>({
       defaults: {
         paginationSize: 500,
         refreshToken: true,
-        tokenRefreshInterval: 5000,
+        // no own interval: the dependency's default (30 s since server 3.5; the refresh pauses in hidden tabs)
       },
     },
     // English (default) and German translations for every string this module's own

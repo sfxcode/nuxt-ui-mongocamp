@@ -32,6 +32,10 @@ each flow you switch on, outside the [protected routes](/guide/route-protection)
 
 If your pages live elsewhere, set both: the module option `paths` and a server `AUTH_APP_URL` whose links reach them.
 
+::: warning `AUTH_APP_URL` is required (server 3.4)
+Since server 3.4 the mailed links are built **only** from `AUTH_APP_URL` — a request's `Host` header is never used any more. Without it the auth flows that send a link (registration, verification, reset, passwordless, invitation) are refused. Set it to the public address of your app (`https://app.example.org`, no trailing path). The attempts at a 6-digit code are reserved atomically, so parallel guesses cannot exceed the limit.
+:::
+
 ## Sending the mails
 
 The server sends no mail. Every mail is a Nitro hook `mongocamp:auth:mail` with `{ kind: 'verify' | 'reset' | 'invite' |

@@ -60,7 +60,7 @@ export default defineNuxtConfig({
     apiKey: process.env.MONGOCAMP_API_KEY, // optional — stored server-side only
     paginationSize: 500,          // default: 500
     refreshToken: true,           // default: true
-    tokenRefreshInterval: 5000,   // ms, default: 5000
+    tokenRefreshInterval: 30000,  // ms, default: 30000 (minimum 5000)
   },
 })
 ```
@@ -71,7 +71,7 @@ export default defineNuxtConfig({
 | `apiKey` | — | Optional. Stored server-side only (`runtimeConfig.mongocampApiKey`), never sent to the browser. Required for [server proxy auth mode](/guide/server-proxy-auth); unused otherwise. |
 | `paginationSize` | `500` | Default page size for paginated API calls. |
 | `refreshToken` | `true` | Whether the auth token is refreshed automatically. |
-| `tokenRefreshInterval` | `5000` | Refresh interval in milliseconds. |
+| `tokenRefreshInterval` | `30000` | Refresh interval in milliseconds (at least `5000`). Since server 3.5 the refresh pauses while the tab is hidden, runs one at a time and the server revalidates cached tokens against the database. This module used to set `5000`; it now keeps the dependency's default — set the value yourself to get the old rhythm back. |
 
 ## Environment variables (playground / local dev)
 
