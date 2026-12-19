@@ -63,7 +63,7 @@ describe('badge size (P3)', () => {
     const dir = join(__dirname, '../src/runtime/components')
     const offenders = readdirSync(dir).filter(f => f.endsWith('.vue')).filter((f) => {
       const text = readFileSync(join(dir, f), 'utf8')
-      return /<UBadge\b[^>]*?\bsize="(?:sm|xs)"/.test(text) || /h\(UBadge,\s*\{[^}]*size: '(?:sm|xs)'/.test(text)
+      return /<UBadge\s[^>]*?\ssize="(?:sm|xs)"/.test(text) || /h\(UBadge,\s*\{[^}]*size: '(?:sm|xs)'/.test(text)
     })
     expect(offenders).toEqual([])
   })
