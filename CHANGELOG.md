@@ -1,6 +1,27 @@
 # Changelog
 
 
+## v3.0.7
+
+[compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v3.0.6...v3.0.7)
+
+### 🚀 Enhancements
+
+- **ui:** Improve toolbar, pager and layout (P2 of the UI review) ([297f086](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/297f086))
+- **ui:** Polish badges, labels and empty columns (P3 of the UI review) ([acd4149](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/acd4149))
+
+### 🩹 Fixes
+
+- **a11y:** Fix P1 findings of the UI review ([526dd36](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/526dd36))
+
+### ✅ Tests
+
+- **ui:** Fix badge size rule regex ([8d03c13](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/8d03c13))
+
+### ❤️ Contributors
+
+- Sfxcode ([@sfxcode](https://github.com/sfxcode))
+
 ## v3.0.6
 
 [compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v3.0.5...v3.0.6)
