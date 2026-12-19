@@ -1,6 +1,18 @@
 # Changelog
 
 
+## v3.0.6
+
+[compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v3.0.5...v3.0.6)
+
+### 🚀 Enhancements
+
+- **auth:** Adopt mongocamp server 3.6.0 ([040ee9a](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/040ee9a))
+
+### ❤️ Contributors
+
+- Sfxcode ([@sfxcode](https://github.com/sfxcode))
+
 ## v3.0.5
 
 [compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v3.0.4...v3.0.5)
