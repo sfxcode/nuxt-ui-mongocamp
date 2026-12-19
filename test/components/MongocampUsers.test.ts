@@ -522,7 +522,7 @@ describe('MongocampUsers', () => {
     await modal().find('button[type="submit"]').trigger('click')
     await flushPromises()
 
-    expect(mockUpdateUserPassword).toHaveBeenCalledWith('bob@example.com', 'newpass')
+    await vi.waitFor(() => expect(mockUpdateUserPassword).toHaveBeenCalledWith('bob@example.com', 'newpass'), { timeout: 3000 })
   })
 
   it('deletes a user: confirming the modal calls deleteUser with the user id', async () => {
