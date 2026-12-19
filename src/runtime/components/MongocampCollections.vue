@@ -224,6 +224,8 @@ const columns = computed<TableColumn<CollectionRow>[]>(() => [
             'aria-label': t('nuxtUiMongocamp.collections.browseFilesTooltip'),
             'to': `${props.bucketFilesPath ?? paths.buckets}/${bucketName}`,
           })),
+          // keeps the icons in the same columns as an ordinary collection's row (copy, rename, clear, drop)
+          h('span', { 'class': 'inline-block size-7', 'aria-hidden': 'true' }),
           withTooltip(t('nuxtUiMongocamp.collections.clearBucketTooltip'), h(UButton, {
             'icon': 'i-lucide-eraser',
             ...ui.value.iconButton,
@@ -273,7 +275,8 @@ const columns = computed<TableColumn<CollectionRow>[]>(() => [
           })),
         )
       }
-      return h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, buttons)
+      // six fixed slots, flush right: info, data, copy/files, rename, clear, drop — a row with fewer actions leaves slots empty
+      return h('div', { 'class': 'ml-auto flex w-[11.75rem] justify-start gap-1', 'data-mongocamp-part': 'row-actions' }, buttons)
     },
   },
 ])

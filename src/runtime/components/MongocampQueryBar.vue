@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from '#imports'
 import MongocampFilterBuilder from './MongocampFilterBuilder.vue'
 import { useMongocampSavedQueries } from '../composables/useMongocampSavedQueries'
+import { useButtonLabels } from '../utils/responsiveLabels'
 import { buildCondition, buildFilterQuery, conditionValueText, countActiveConditions, operatorLabelKey } from '../utils/filterBuilder'
 import type { FilterFieldType, FilterGroup } from '../utils/filterBuilder'
 import {
@@ -48,6 +49,7 @@ const emit = defineEmits<{ apply: [state: QueryState] }>()
 
 const { t } = useI18n()
 const ui = useMongocampUi()
+const buttonLabels = useButtonLabels()
 const { saved, recent, save, remove, record, clearRecent } = useMongocampSavedQueries(() => props.collection)
 
 const fieldTypes = computed<Record<string, FilterFieldType>>(() => Object.fromEntries(props.fields.map(f => [f.key, f.type])))
@@ -231,6 +233,7 @@ function saveCurrent() {
       >
         <UButton
           icon="i-lucide-list-filter"
+          :label="buttonLabels ? t('nuxtUiMongocamp.collectionData.filtersTooltip') : undefined"
           color="neutral"
           :variant="filtersOpen ? 'subtle' : 'ghost'"
           :size="ui.controlSize"
@@ -261,6 +264,7 @@ function saveCurrent() {
         >
           <UButton
             icon="i-lucide-arrow-up-down"
+            :label="buttonLabels ? t('nuxtUiMongocamp.queryBar.sortButton') : undefined"
             v-bind="ui.iconButton"
             :disabled="columns.length === 0"
             :aria-label="t('nuxtUiMongocamp.queryBar.sortButton')"
@@ -328,6 +332,7 @@ function saveCurrent() {
         >
           <UButton
             icon="i-lucide-columns-3"
+            :label="buttonLabels ? t('nuxtUiMongocamp.queryBar.fieldsButton') : undefined"
             v-bind="ui.iconButton"
             :disabled="projectable.length === 0"
             :title="projection.length > 0 ? t('nuxtUiMongocamp.queryBar.fieldsSome', { count: projection.length, total: projectable.length }) : t('nuxtUiMongocamp.queryBar.fieldsAll')"
@@ -347,6 +352,7 @@ function saveCurrent() {
         >
           <UButton
             icon="i-lucide-link"
+            :label="buttonLabels ? t('nuxtUiMongocamp.queryBar.labelReferences') : undefined"
             v-bind="ui.iconButton"
             :title="t('nuxtUiMongocamp.queryBar.referencesHint')"
             :aria-label="t('nuxtUiMongocamp.queryBar.referencesButton')"
@@ -358,6 +364,7 @@ function saveCurrent() {
       <UPopover>
         <UButton
           icon="i-lucide-history"
+          :label="buttonLabels ? t('nuxtUiMongocamp.queryBar.labelHistory') : undefined"
           v-bind="ui.iconButton"
           :aria-label="t('nuxtUiMongocamp.queryBar.historyButton')"
         />

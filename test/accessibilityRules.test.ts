@@ -39,6 +39,25 @@ describe('accessibility rules of the components', () => {
   })
 })
 
+describe('layout rules of the UI review (P2)', () => {
+  const read = (relative: string) => readFileSync(join(__dirname, '../src/runtime', relative), 'utf8')
+  it('lets a form field fill its form (UInput\'s wrapper is inline-flex and would shrink to its content)', () => {
+    expect(read('assets/formkit.css')).toMatch(/formkit-inner > div:has\(> input[\s\S]*?width: 100%/)
+  })
+  it('keeps Run of the aggregation builder under the header while the stages scroll', () => {
+    expect(read('components/MongocampAggregationBuilder.vue')).toMatch(/sticky top-\[var\(--ui-header-height,0px\)\][^"]*"/)
+  })
+  it('repeats the pager under a long table of documents', () => {
+    expect(read('components/MongocampCollectionData.vue')).toContain('data-test="footer-pager"')
+  })
+  it('gives the icon buttons of the data table toolbar and the query bar a text label on a wide screen', () => {
+    for (const file of ['components/MongocampCollectionData.vue', 'components/MongocampQueryBar.vue']) {
+      expect(read(file)).toContain('useButtonLabels()')
+      expect(read(file)).toContain('buttonLabels ?')
+    }
+  })
+})
+
 describe('actionsColumn', () => {
   it('is the pinned actions column with an sr-only header; actionsHeader is the header alone', () => {
     const column = actionsColumn('Actions')

@@ -234,6 +234,15 @@ describe('MongocampCollections — clear and drop', () => {
     expect(files).toContain('Clear bucket')
   })
 
+  it('keeps the row actions in fixed slots: a bucket row has the same number of slots as an ordinary one', async () => {
+    const wrapper = await mountCollections()
+    const slots = (name: string) => row(wrapper, name).find('[data-mongocamp-part="row-actions"]').element.children.length
+    // info, data, copy / bucket files, rename / (empty), clear, drop — the empty slot of a bucket is an aria-hidden spacer
+    expect(slots('orders')).toBe(6)
+    expect(slots('photos.files')).toBe(slots('orders'))
+    expect(row(wrapper, 'photos.files').find('[data-mongocamp-part="row-actions"] [aria-hidden="true"]').exists()).toBe(true)
+  })
+
   it('clears only after the exact name is typed, then refreshes and emits changed', async () => {
     const wrapper = await mountCollections()
     await row(wrapper, 'orders').find('button[aria-label="Clear collection"]').trigger('click')

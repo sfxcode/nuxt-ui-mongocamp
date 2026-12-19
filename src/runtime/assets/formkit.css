@@ -13,6 +13,11 @@
   color: var(--ui-text-muted);
 }
 
+.formkit-inner > div:has(> input:not([type='checkbox'], [type='radio'])) {
+  /* UInput's wrapper is inline-flex and shrinks to its content: a form field fills its form */
+  display: flex;
+  width: 100%;
+}
 .formkit-help {
   font-size: 0.75rem;
   color: var(--ui-text-dimmed);

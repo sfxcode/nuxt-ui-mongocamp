@@ -9,6 +9,7 @@ import { useMongocampActAs } from '../composables/useMongocampActAs'
 import { useMongocampIndex } from '../composables/useMongocampIndex'
 import { unwrapExtendedJson, wrapExtendedJson } from '../composables/useMongocampExtendedJson'
 import { actionsHeader, STICKY_ACTIONS } from '../utils/actionsColumn'
+import { useButtonLabels } from '../utils/responsiveLabels'
 import { readJsonKeepingLongs } from '../utils/bigIntJson'
 import { getPath } from '../utils/documentPaths'
 import { diffDocument, hasChanges } from '../utils/documentDiff'
@@ -106,6 +107,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const ui = useMongocampUi()
+const buttonLabels = useButtonLabels()
 const paths = useMongocampPaths()
 const { documentApi } = useMongocampClientApi()
 const { pagination, total } = useMongocampCollectionPaging()
@@ -1933,6 +1935,7 @@ defineExpose({ refresh: init })
         <UDropdownMenu :items="columnMenuItems">
           <UButton
             icon="i-lucide-columns-3"
+            :label="buttonLabels ? t('nuxtUiMongocamp.collectionData.labelColumns') : undefined"
             v-bind="ui.iconButton"
             :disabled="dataColumnKeys.length === 0"
             :aria-label="t('nuxtUiMongocamp.collectionData.columnsTooltip')"
@@ -1941,6 +1944,7 @@ defineExpose({ refresh: init })
         <UButton
           v-if="aggregatePath && !isBucketCollection(collectionName)"
           icon="i-lucide-sigma"
+          :label="buttonLabels ? t('nuxtUiMongocamp.collectionData.labelAggregate') : undefined"
           v-bind="ui.iconButton"
           :disabled="aggregateLinkTooLong || listOnlyMode"
           :title="searchHint"
@@ -1960,6 +1964,7 @@ defineExpose({ refresh: init })
         <UButton
           v-if="!isBucketCollection(collectionName)"
           icon="i-lucide-chart-column"
+          :label="buttonLabels ? t('nuxtUiMongocamp.collectionData.labelChart') : undefined"
           v-bind="ui.iconButton"
           :disabled="chartFields.length === 0 || documents.length === 0 || listOnlyMode"
           :title="searchHint"
@@ -1969,6 +1974,7 @@ defineExpose({ refresh: init })
         <UDropdownMenu :items="exportMenuItems">
           <UButton
             icon="i-lucide-download"
+            :label="buttonLabels ? t('nuxtUiMongocamp.collectionData.labelExport') : undefined"
             v-bind="ui.iconButton"
             :disabled="documents.length === 0"
             :aria-label="t('nuxtUiMongocamp.collectionData.exportTooltip')"
@@ -2114,6 +2120,19 @@ defineExpose({ refresh: init })
         />
       </template>
     </UTable>
+    <!-- the pager above scrolls out of sight on a long page: a second one under the rows -->
+    <div
+      v-if="viewMode === 'table' && total > pagination.pageSize && documents.length > 10"
+      class="flex justify-center"
+      data-test="footer-pager"
+    >
+      <UPagination
+        v-model:page="pagination.pageIndex"
+        :total="total"
+        :items-per-page="pagination.pageSize"
+        @update:page="fetchDocuments"
+      />
+    </div>
 
     <MongocampExportAll
       v-model:open="exportAllOpen"

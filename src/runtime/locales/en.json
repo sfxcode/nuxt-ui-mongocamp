@@ -328,6 +328,10 @@
       }
     },
     "collectionData": {
+      "labelColumns": "Columns",
+      "labelAggregate": "Aggregate",
+      "labelChart": "Chart",
+      "labelExport": "Export",
       "serverOwnedHelp": "Written by the server",
       "serverOwnedNote": "Fields the server writes or keeps for itself: {fields}. Changes to them are not saved.",
       "filterPlaceholder": "Filter rows...",
@@ -549,7 +553,7 @@
     "account": {
       "heading": "Account",
       "user": "User",
-      "role": "Role",
+      "role": "Access level",
       "roles": "Roles",
       "changePasswordHeading": "Change Password",
       "newPassword": "New Password",
@@ -1046,6 +1050,8 @@
       "typeLabel": "Type: {type}"
     },
     "queryBar": {
+      "labelReferences": "References",
+      "labelHistory": "History",
       "sortButton": "Sort",
       "sortTitle": "Sort by",
       "sortNone": "Not sorted",

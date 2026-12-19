@@ -378,7 +378,8 @@ const exportMenuItems = computed(() => [
         @click="appliedFilter = undefined"
       />
     </div>
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <!-- stays under the header while the stages scroll, so Run is always at hand -->
+    <div class="sticky top-[var(--ui-header-height,0px)] z-20 flex flex-wrap items-center justify-between gap-2 bg-default py-2">
       <div class="flex items-center gap-1">
         <UButton
           color="neutral"
