@@ -71,13 +71,13 @@ const statusLabel = (status: CompareStatus) => t(`nuxtUiMongocamp.documentCompar
 
     <p
       v-if="identical"
-      class="text-sm text-dimmed"
+      class="text-sm text-muted"
       data-testid="compare-identical"
     >
       {{ t('nuxtUiMongocamp.documentCompare.identical') }}
     </p>
 
-    <div class="overflow-auto max-h-[65vh] rounded border border-default">
+    <div class="relative overflow-auto max-h-[65vh] rounded border border-default">
       <table class="w-full text-xs">
         <thead class="sticky top-0 bg-elevated text-left">
           <tr>
@@ -108,7 +108,7 @@ const statusLabel = (status: CompareStatus) => t(`nuxtUiMongocamp.documentCompar
             </td>
             <td class="p-2 font-mono align-top break-all">
               <template v-if="row.status === 'added'">
-                <span class="text-dimmed">—</span>
+                <span class="text-muted">—</span>
               </template>
               <template v-else>
                 {{ compareText(row.left) }}
@@ -123,7 +123,7 @@ const statusLabel = (status: CompareStatus) => t(`nuxtUiMongocamp.documentCompar
             </td>
             <td class="p-2 font-mono align-top break-all">
               <template v-if="row.status === 'removed'">
-                <span class="text-dimmed">—</span>
+                <span class="text-muted">—</span>
               </template>
               <template v-else>
                 {{ compareText(row.right) }}
@@ -147,7 +147,7 @@ const statusLabel = (status: CompareStatus) => t(`nuxtUiMongocamp.documentCompar
           <tr v-if="!visibleRows.length">
             <td
               colspan="4"
-              class="p-3 text-center text-dimmed"
+              class="p-3 text-center text-muted"
             >
               {{ t('nuxtUiMongocamp.documentCompare.nothing') }}
             </td>

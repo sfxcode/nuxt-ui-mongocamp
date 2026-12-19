@@ -96,7 +96,7 @@ if (!blocked.value) refresh()
         <h1 class="text-3xl font-bold">
           {{ t('nuxtUiMongocamp.dashboard.heading') }}
         </h1>
-        <p class="text-dimmed">
+        <p class="text-muted">
           {{ t('nuxtUiMongocamp.dashboard.subtitle') }}
           <span
             v-if="version"
@@ -162,7 +162,7 @@ if (!blocked.value) refresh()
               >
                 {{ stats?.[box.key] ?? '—' }}
               </div>
-              <div class="text-sm text-dimmed">
+              <div class="text-sm text-muted">
                 {{ box.label }}
               </div>
             </div>

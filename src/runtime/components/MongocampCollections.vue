@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { actionsColumn } from '../utils/actionsColumn'
 import { formatBytes } from '../utils/formatBytes'
 import { shortenLabel, topNWithOther } from '../utils/chartData'
 import { computed, h, ref, resolveComponent } from 'vue'
@@ -198,8 +199,7 @@ const columns = computed<TableColumn<CollectionRow>[]>(() => [
     header: ({ column }) => sortHeader(column, t('nuxtUiMongocamp.collections.columnIndexes')),
   },
   {
-    id: 'actions',
-    header: '',
+    ...actionsColumn(t('nuxtUiMongocamp.common.actions')),
     cell: ({ row }) => {
       const buttons = [
         withTooltip(t('nuxtUiMongocamp.collections.infoTooltip'), h(UButton, {
@@ -318,7 +318,7 @@ defineExpose({ refresh: fetchCollections })
       </h2>
       <div
         data-mongocamp-part="toolbar"
-        class="flex flex-1 items-center gap-2"
+        class="flex flex-1 flex-wrap items-center gap-2"
       >
         <UInput
           v-model="globalFilter"
@@ -354,7 +354,7 @@ defineExpose({ refresh: fetchCollections })
       class="text-sm"
       data-testid="collections-chart"
     >
-      <summary class="cursor-pointer text-dimmed">
+      <summary class="cursor-pointer text-muted">
         {{ t('nuxtUiMongocamp.collections.chartSummary') }}
       </summary>
       <div class="mt-2 flex flex-col gap-2">

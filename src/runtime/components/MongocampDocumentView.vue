@@ -127,7 +127,7 @@ const modeItems = computed(() => [
 
     <p
       v-if="!document"
-      class="text-sm text-dimmed"
+      class="text-sm text-muted"
     >
       {{ t('nuxtUiMongocamp.documentView.empty') }}
     </p>
@@ -141,7 +141,7 @@ const modeItems = computed(() => [
     <template v-else>
       <p
         v-if="isLarge"
-        class="text-xs text-dimmed"
+        class="text-xs text-muted"
       >
         {{ t('nuxtUiMongocamp.documentView.collapsedNote') }}
       </p>
@@ -185,7 +185,7 @@ const modeItems = computed(() => [
             :title="t('nuxtUiMongocamp.documentView.typeLabel', { type: node.type })"
           />
           <span
-            class="min-w-0 break-all text-dimmed"
+            class="min-w-0 break-all text-muted"
             :title="nodeDisplay(node).title"
           >{{ nodeDisplay(node).text }}</span>
           <span class="ml-auto flex shrink-0 gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">

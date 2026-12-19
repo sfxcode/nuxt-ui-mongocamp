@@ -112,7 +112,7 @@ const columns = computed<TableColumn<ConfigRow>[]>(() => [
     header: t('nuxtUiMongocamp.settings.columnKey'),
     cell: ({ row }) => h('div', { class: 'flex flex-col' }, [
       h('span', { class: 'font-mono text-xs' }, row.original.key),
-      row.original.comment ? h('span', { class: 'text-xs text-dimmed' }, row.original.comment) : null,
+      row.original.comment ? h('span', { class: 'text-xs text-muted' }, row.original.comment) : null,
     ]),
   },
   {
@@ -123,7 +123,7 @@ const columns = computed<TableColumn<ConfigRow>[]>(() => [
       : h('div', { class: 'flex flex-col' }, [
           h('span', { class: 'font-mono text-xs break-all' }, row.original.value),
           row.original.isDefault === false && row.original.defaultValue !== undefined
-            ? h('span', { 'class': 'text-xs text-dimmed break-all', 'data-test': 'config-default' }, t('nuxtUiMongocamp.settings.defaultValue', { value: row.original.defaultValue }))
+            ? h('span', { 'class': 'text-xs text-muted break-all', 'data-test': 'config-default' }, t('nuxtUiMongocamp.settings.defaultValue', { value: row.original.defaultValue }))
             : null,
         ]),
   },
@@ -132,7 +132,7 @@ const columns = computed<TableColumn<ConfigRow>[]>(() => [
     header: t('nuxtUiMongocamp.settings.columnSource'),
     cell: ({ row }) => row.original.source
       ? h(UBadge, { 'label': sourceLabel(row.original.source), 'color': sourceColor(row.original), 'variant': ui.value.badge.variant, 'title': t(`nuxtUiMongocamp.settings.sourceHint.${row.original.source}`), 'data-test': 'config-source' })
-      : h('span', { class: 'text-dimmed' }, '—'),
+      : h('span', { class: 'text-muted' }, '—'),
   },
   { accessorKey: 'configType', header: t('nuxtUiMongocamp.settings.columnType') },
   {
@@ -140,7 +140,7 @@ const columns = computed<TableColumn<ConfigRow>[]>(() => [
     header: t('nuxtUiMongocamp.settings.columnRestart'),
     cell: ({ row }) => row.original.needsRestart
       ? h(UBadge, { label: t('nuxtUiMongocamp.settings.restartNeeded'), color: 'warning', variant: ui.value.badge.variant })
-      : h('span', { class: 'text-dimmed' }, '—'),
+      : h('span', { class: 'text-muted' }, '—'),
   },
 ])
 
@@ -244,7 +244,7 @@ defineExpose({ refresh: fetchSettings })
         />
         <p
           v-if="!hideMaskedNote"
-          class="text-xs text-dimmed"
+          class="text-xs text-muted"
         >
           {{ t('nuxtUiMongocamp.settings.maskedNote') }}
         </p>

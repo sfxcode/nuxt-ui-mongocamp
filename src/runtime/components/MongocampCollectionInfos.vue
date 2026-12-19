@@ -301,7 +301,7 @@ const schemaTableColumns = computed<TableColumn<SchemaRow>[]>(() => [
     cell: ({ row }) =>
       row.original.required
         ? h(UIcon, { name: 'i-lucide-check', class: 'size-4 text-success' })
-        : h('span', { class: 'text-dimmed' }, '—'),
+        : h('span', { class: 'text-muted' }, '—'),
   },
 ])
 
@@ -430,7 +430,7 @@ const statsColumns = computed<TableColumn<FieldStatistic>[]>(() => [
     header: t('nuxtUiMongocamp.collectionInfos.statsColumnValues'),
     cell: ({ row }) => row.original.topValues
       ? h('span', { class: 'text-xs' }, row.original.topValues.map(v => `${v.value} (${v.count})`).join(', '))
-      : h('span', { class: 'text-dimmed' }, '—'),
+      : h('span', { class: 'text-muted' }, '—'),
   },
 ])
 
@@ -796,7 +796,7 @@ defineExpose({ refresh: fetchInfo })
 
       <p
         v-if="!statsAnalysis && !statsError && !statsLoading"
-        class="text-sm text-dimmed"
+        class="text-sm text-muted"
       >
         {{ t('nuxtUiMongocamp.collectionInfos.statsHint') }}
       </p>
@@ -826,7 +826,7 @@ defineExpose({ refresh: fetchInfo })
         </template>
       </UAlert>
       <template v-if="statsAnalysis">
-        <p class="mb-2 text-xs text-dimmed">
+        <p class="mb-2 text-xs text-muted">
           {{ statsMode === 'server' ? t('nuxtUiMongocamp.collectionInfos.statsNoteAll', { count: statsAnalysis.sampled }) : t('nuxtUiMongocamp.collectionInfos.statsNote') }}
           <template v-if="statsAnalysis.truncated">
             {{ t('nuxtUiMongocamp.collectionInfos.statsTruncated', { count: statsAnalysis.fields.length }) }}
@@ -846,7 +846,7 @@ defineExpose({ refresh: fetchInfo })
           class="mt-3 text-sm"
           data-testid="presence-chart"
         >
-          <summary class="cursor-pointer text-dimmed">
+          <summary class="cursor-pointer text-muted">
             {{ t('nuxtUiMongocamp.collectionInfos.presenceSummary') }}
           </summary>
           <MongocampChart
@@ -897,7 +897,7 @@ defineExpose({ refresh: fetchInfo })
         >
           <UIcon
             name="i-lucide-loader-circle"
-            class="size-6 animate-spin text-dimmed"
+            class="size-6 animate-spin text-muted"
           />
         </div>
         <pre

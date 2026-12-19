@@ -174,7 +174,7 @@ defineExpose({ refresh })
       </h2>
       <div
         data-mongocamp-part="toolbar"
-        class="ml-auto flex items-center gap-2"
+        class="ml-auto flex flex-wrap items-center justify-end gap-2"
       >
         <UTooltip
           v-if="!props.hideRefresh"

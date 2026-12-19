@@ -140,7 +140,7 @@ watch(() => props.deleting, (now, before) => {
       </ul>
       <p
         v-if="hiddenCount > 0"
-        class="mt-1 pl-5 text-sm text-dimmed"
+        class="mt-1 pl-5 text-sm text-muted"
       >
         {{ t('nuxtUiMongocamp.bulk.moreItems', { count: hiddenCount }) }}
       </p>

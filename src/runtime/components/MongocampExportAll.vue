@@ -128,7 +128,7 @@ function cancel() {
         v-if="step === 'form'"
         class="flex flex-col gap-4"
       >
-        <p class="text-sm text-dimmed">
+        <p class="text-sm text-muted">
           {{ t('nuxtUiMongocamp.exportAll.intro') }}
         </p>
         <p
@@ -178,7 +178,7 @@ function cancel() {
             {{ t('nuxtUiMongocamp.exportAll.expandCsv') }}
           </p>
         </template>
-        <p class="text-xs text-dimmed">
+        <p class="text-xs text-muted">
           {{ t('nuxtUiMongocamp.exportAll.streamNote') }}
         </p>
       </div>
@@ -190,7 +190,7 @@ function cancel() {
         data-test="export-progress"
       >
         <UProgress />
-        <span class="text-sm text-dimmed">{{ t('nuxtUiMongocamp.exportAll.receiving', { size: received }) }}</span>
+        <span class="text-sm text-muted">{{ t('nuxtUiMongocamp.exportAll.receiving', { size: received }) }}</span>
       </div>
 
       <div

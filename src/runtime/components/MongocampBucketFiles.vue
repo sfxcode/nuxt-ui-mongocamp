@@ -11,6 +11,7 @@ import { useMongocampPermissions } from '../composables/useMongocampPermissions'
 import { useMongocampLimits } from '../composables/useMongocampLimits'
 import MongocampCollectionCharts from './MongocampCollectionCharts.vue'
 import { useMongocampQuery } from '../composables/useMongocampQuery'
+import { actionsColumn, actionsHeader } from '../utils/actionsColumn'
 import { parseMetadataJson, previewKind } from '../utils/filePreview'
 import { useMongocampUi } from '../composables/useMongocampUi'
 import { useMongocampPaths } from '../composables/useMongocampPaths'
@@ -349,7 +350,7 @@ function makeMetadataCell() {
   return ({ row }: { row: { original: FileInformation } }) => {
     const metadata = row.original.metadata ?? {}
     const keys = Object.keys(metadata)
-    if (keys.length === 0) return h('span', { class: 'text-dimmed' }, '—')
+    if (keys.length === 0) return h('span', { class: 'text-muted' }, '—')
     const label = keys.length === 1 ? t('nuxtUiMongocamp.bucketFiles.keyCount') : t('nuxtUiMongocamp.bucketFiles.keysCount', { count: keys.length })
     return withTooltip(t('nuxtUiMongocamp.bucketFiles.viewMetadataTooltip'), h(UButton, {
       'icon': 'i-lucide-braces',
@@ -425,8 +426,7 @@ async function handleDeleteFile() {
 
 function makeActionsColumn(): TableColumn<FileInformation> {
   return {
-    id: 'actions',
-    header: '',
+    ...actionsColumn(t('nuxtUiMongocamp.common.actions')),
     cell: ({ row }: { row: { original: FileInformation } }) => {
       const file = row.original
       return h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, [
@@ -472,7 +472,7 @@ function makeActionsColumn(): TableColumn<FileInformation> {
 
 const thumbnailColumn = (): TableColumn<FileInformation> => ({
   id: 'thumbnail',
-  header: '',
+  header: actionsHeader(t('nuxtUiMongocamp.bucketFiles.columnPreview')),
   cell: ({ row }) => {
     const url = thumbnails.value.get(row.original.id)
     if (url) return h('img', { 'src': url, 'alt': '', 'class': 'size-10 rounded object-cover', 'data-test': 'file-thumbnail' })
@@ -610,7 +610,7 @@ defineExpose({ refresh: init })
       />
       <div
         data-mongocamp-part="toolbar"
-        class="flex items-center gap-2"
+        class="flex flex-wrap items-center gap-2"
       >
         <span class="text-sm text-muted shrink-0">
           {{ t('nuxtUiMongocamp.bucketFiles.filesCount', { count: total }) }}
@@ -804,7 +804,7 @@ defineExpose({ refresh: init })
       data-test="bucket-distribution"
       @toggle="onDistributionToggle"
     >
-      <summary class="cursor-pointer text-dimmed">
+      <summary class="cursor-pointer text-muted">
         {{ t('nuxtUiMongocamp.bucketFiles.distribution') }}
       </summary>
       <div class="mt-3 flex flex-col gap-3">
@@ -821,7 +821,7 @@ defineExpose({ refresh: init })
         </UFormField>
         <p
           v-else-if="fieldTypes.status() === 'ready' || fieldTypes.status() === 'failed'"
-          class="text-dimmed"
+          class="text-muted"
           data-test="distribution-empty"
         >
           {{ t('nuxtUiMongocamp.bucketFiles.distributionNone') }}

@@ -98,19 +98,19 @@ const columns = computed(() => resultColumns(rows.value))
     class="mongocamp-aggregation-stage-preview flex flex-col gap-1 rounded-md bg-elevated/50 p-2"
     data-test="stage-preview"
   >
-    <p class="text-xs text-dimmed">
+    <p class="text-xs text-muted">
       {{ t('nuxtUiMongocamp.aggregation.previewTitle', { count: PREVIEW_LIMIT, n: stageNumber }) }}
     </p>
     <p
       v-if="!pipeline"
-      class="text-sm text-dimmed"
+      class="text-sm text-muted"
       data-test="preview-blocked"
     >
       {{ t('nuxtUiMongocamp.aggregation.previewBlocked') }}
     </p>
     <p
       v-else-if="loading"
-      class="text-sm text-dimmed"
+      class="text-sm text-muted"
       role="status"
       data-test="preview-loading"
     >
@@ -126,7 +126,7 @@ const columns = computed(() => resultColumns(rows.value))
     </p>
     <p
       v-else-if="rows.length === 0"
-      class="text-sm text-dimmed"
+      class="text-sm text-muted"
       data-test="preview-empty"
     >
       {{ t('nuxtUiMongocamp.aggregation.previewEmpty') }}

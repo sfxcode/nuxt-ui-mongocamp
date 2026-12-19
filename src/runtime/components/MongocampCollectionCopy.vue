@@ -114,7 +114,7 @@ async function start(quick = false) {
         v-if="step === 'form'"
         class="flex flex-col gap-4"
       >
-        <p class="text-sm text-dimmed">
+        <p class="text-sm text-muted">
           {{ t('nuxtUiMongocamp.collectionCopy.intro') }}
         </p>
         <UFormField
@@ -140,7 +140,7 @@ async function start(quick = false) {
         </p>
         <p
           v-else-if="!countFailed"
-          class="text-sm text-dimmed"
+          class="text-sm text-muted"
         >
           {{ t('nuxtUiMongocamp.collectionCopy.countLoading') }}
         </p>
@@ -172,7 +172,7 @@ async function start(quick = false) {
         data-test="copy-progress"
       >
         <UProgress />
-        <span class="text-sm text-dimmed">{{ t('nuxtUiMongocamp.collectionCopy.running', { source, count: sourceCount ?? 0 }, sourceCount ?? 0) }}</span>
+        <span class="text-sm text-muted">{{ t('nuxtUiMongocamp.collectionCopy.running', { source, count: sourceCount ?? 0 }, sourceCount ?? 0) }}</span>
       </div>
 
       <div

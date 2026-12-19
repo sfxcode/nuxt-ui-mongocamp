@@ -5,6 +5,7 @@ import type { Column } from '@tanstack/vue-table'
 import type { Grant, Role } from '@sfxcode/nuxt-mongocamp-server'
 import { useI18n, useMongocampError, useMongocampPaths, useMongocampProxyMode, useMongocampSelf } from '#imports'
 import useMongocampAdmin from '../composables/useMongocampAdmin'
+import { actionsColumn } from '../utils/actionsColumn'
 import { runBulkDelete } from '../utils/bulkDelete'
 import { createSelectColumn } from '../utils/createSelectColumn'
 import { createListPagination } from '../utils/listPagination'
@@ -325,12 +326,11 @@ const columns = computed<TableColumn<Role>[]>(() => [
       const count = row.original.collectionGrants?.length ?? 0
       return count
         ? h(UBadge, { label: String(count), color: 'primary', variant: ui.value.badge.variant })
-        : h('span', { class: 'text-dimmed' }, '—')
+        : h('span', { class: 'text-muted' }, '—')
     },
   },
   {
-    id: 'actions',
-    header: '',
+    ...actionsColumn(t('nuxtUiMongocamp.common.actions')),
     cell: ({ row }) =>
       h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, [
         withTooltip(t('nuxtUiMongocamp.roles.detailsTooltip'), h(UButton, {
@@ -392,7 +392,7 @@ defineExpose({ refresh: fetchRoles })
       </h2>
       <div
         data-mongocamp-part="toolbar"
-        class="flex flex-1 items-center gap-2"
+        class="flex flex-1 flex-wrap items-center gap-2"
       >
         <UInput
           v-model="filterText"
@@ -517,7 +517,7 @@ defineExpose({ refresh: fetchRoles })
       :title="t('nuxtUiMongocamp.roles.cloneRoleTitle', { roleName: cloneSource })"
     >
       <template #body>
-        <p class="mb-3 text-sm text-dimmed">
+        <p class="mb-3 text-sm text-muted">
           {{ t('nuxtUiMongocamp.roles.cloneRoleHint', { count: cloneGrants.length }) }}
         </p>
         <FUDataEdit

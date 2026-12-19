@@ -7,6 +7,7 @@ import { useMongocampCollectionNames } from '../composables/useMongocampCollecti
 import { useMongocampError } from '../composables/useMongocampError'
 import { useMongocampUi } from '../composables/useMongocampUi'
 import { useMongocampWebhooks } from '../composables/useMongocampWebhooks'
+import { actionsColumn } from '../utils/actionsColumn'
 import { formatCount } from '../utils/serverInfo'
 import {
   ALL_EVENTS, emptyWebhookForm, WEBHOOK_EVENTS, WEBHOOK_TIMEOUT_MAX_MS, WEBHOOK_TIMEOUT_MIN_MS, webhookForm, webhookFormProblems, webhookRequest,
@@ -257,8 +258,7 @@ const columns = computed<TableColumn<WebhookRow>[]>(() => [
     },
   },
   {
-    id: 'actions',
-    header: '',
+    ...actionsColumn(t('nuxtUiMongocamp.common.actions')),
     cell: ({ row }) => h('div', { 'class': 'flex justify-end gap-1', 'data-mongocamp-part': 'row-actions' }, [
       iconButton('i-lucide-history', t('nuxtUiMongocamp.webhooks.deliveries'), () => openDeliveries(row.original), 'webhook-deliveries'),
       row.original.declared ? null : iconButton('i-lucide-pencil', t('nuxtUiMongocamp.webhooks.edit'), () => openForm(row.original), 'webhook-edit'),
@@ -315,7 +315,7 @@ defineExpose({ refresh })
       </h2>
       <div
         data-mongocamp-part="toolbar"
-        class="ml-auto flex items-center gap-2"
+        class="ml-auto flex flex-wrap items-center justify-end gap-2"
       >
         <UTooltip
           v-if="!props.hideRefresh"

@@ -6,6 +6,7 @@ import { useI18n, useMongocampError, useToast } from '#imports'
 import useMongocampAdmin from '../composables/useMongocampAdmin'
 import { useMongocampAdminGate } from '../composables/useMongocampAdminGate'
 import { useMongocampUi } from '../composables/useMongocampUi'
+import { actionsColumn } from '../utils/actionsColumn'
 import { groupCollectionNames } from '../utils/collectionNames'
 import { isBucketMemberCollection } from '../utils/collectionProtection'
 import { grantKind } from '../utils/grantMatching'
@@ -314,8 +315,7 @@ function grantColumns(section: 'collections' | 'buckets'): TableColumn<GrantRow>
     { accessorKey: 'write', header: t('nuxtUiMongocamp.roleGrants.columnWrite'), cell: ({ row }) => yesNo(row.original.write, 'success') },
     { accessorKey: 'administrate', header: t('nuxtUiMongocamp.roleGrants.columnAdmin'), cell: ({ row }) => yesNo(row.original.administrate, 'primary') },
     {
-      id: 'actions',
-      header: '',
+      ...actionsColumn(t('nuxtUiMongocamp.common.actions')),
       cell: ({ row }) =>
         h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, [
           withTooltip(t('nuxtUiMongocamp.roleGrants.editGrantTooltip'), h(UButton, {
@@ -370,7 +370,7 @@ defineExpose({ refresh: fetchRole })
       </h2>
       <div
         data-mongocamp-part="toolbar"
-        class="ml-auto flex gap-2"
+        class="ml-auto flex flex-wrap justify-end gap-2"
       >
         <UTooltip
           v-if="!hideRefresh"

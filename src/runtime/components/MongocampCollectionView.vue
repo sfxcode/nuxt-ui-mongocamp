@@ -223,7 +223,7 @@ const exportMenuItems = computed(() => [
       <template v-if="result">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span
-            class="text-sm text-dimmed tabular-nums"
+            class="text-sm text-muted tabular-nums"
             data-test="view-count"
           >
             {{ t('nuxtUiMongocamp.aggregation.resultsCount', { count: result.total }, result.total) }}

@@ -146,13 +146,13 @@ defineExpose({ refresh: () => load() })
         <h2 class="text-xl font-semibold">
           {{ t('nuxtUiMongocamp.serverOverview.heading') }}
         </h2>
-        <p class="text-sm text-dimmed">
+        <p class="text-sm text-muted">
           {{ t('nuxtUiMongocamp.serverOverview.subtitle') }}
         </p>
       </div>
       <div
         data-mongocamp-part="toolbar"
-        class="ml-auto flex items-center gap-1"
+        class="ml-auto flex flex-wrap items-center justify-end gap-1"
       >
         <UButton
           v-if="!hideRefresh"
@@ -189,7 +189,7 @@ defineExpose({ refresh: () => load() })
     <template v-if="overview">
       <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <UCard>
-          <div class="text-sm text-dimmed">
+          <div class="text-sm text-muted">
             {{ t('nuxtUiMongocamp.serverOverview.statDatabases') }}
           </div>
           <div
@@ -200,13 +200,13 @@ defineExpose({ refresh: () => load() })
           </div>
           <div
             v-if="overview.databases"
-            class="text-xs text-dimmed"
+            class="text-xs text-muted"
           >
             {{ t('nuxtUiMongocamp.serverOverview.statDisk', { size: formatBytes(totals.diskBytes) }) }}
           </div>
         </UCard>
         <UCard>
-          <div class="text-sm text-dimmed">
+          <div class="text-sm text-muted">
             {{ t('nuxtUiMongocamp.serverOverview.statCollections') }}
           </div>
           <div
@@ -217,7 +217,7 @@ defineExpose({ refresh: () => load() })
           </div>
         </UCard>
         <UCard>
-          <div class="text-sm text-dimmed">
+          <div class="text-sm text-muted">
             {{ t('nuxtUiMongocamp.serverOverview.statDocuments') }}
           </div>
           <div
@@ -228,7 +228,7 @@ defineExpose({ refresh: () => load() })
           </div>
         </UCard>
         <UCard>
-          <div class="text-sm text-dimmed">
+          <div class="text-sm text-muted">
             {{ t('nuxtUiMongocamp.serverOverview.statStorage') }}
           </div>
           <div
@@ -239,7 +239,7 @@ defineExpose({ refresh: () => load() })
           </div>
         </UCard>
         <UCard>
-          <div class="text-sm text-dimmed">
+          <div class="text-sm text-muted">
             {{ t('nuxtUiMongocamp.serverOverview.statIndexes') }}
           </div>
           <div
@@ -248,7 +248,7 @@ defineExpose({ refresh: () => load() })
           >
             {{ formatBytes(totals.indexBytes) }}
           </div>
-          <div class="text-xs text-dimmed">
+          <div class="text-xs text-muted">
             {{ t('nuxtUiMongocamp.serverOverview.statIndexesHint', { share: indexShare }) }}
           </div>
         </UCard>
@@ -274,7 +274,7 @@ defineExpose({ refresh: () => load() })
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="font-semibold">{{ t('nuxtUiMongocamp.serverOverview.biggestTitle') }}</span>
             <div class="flex items-center gap-2">
-              <span class="text-xs text-dimmed">{{ t('nuxtUiMongocamp.serverOverview.rankBy') }}</span>
+              <span class="text-xs text-muted">{{ t('nuxtUiMongocamp.serverOverview.rankBy') }}</span>
               <USelect
                 v-model="rankBy"
                 :items="metricItems"
@@ -287,7 +287,7 @@ defineExpose({ refresh: () => load() })
         </template>
         <p
           v-if="ranked.length === 0"
-          class="text-sm text-dimmed"
+          class="text-sm text-muted"
           data-test="overview-no-collections"
         >
           {{ t('nuxtUiMongocamp.serverOverview.noCollections') }}
@@ -318,7 +318,7 @@ defineExpose({ refresh: () => load() })
               :key="collection.name"
               class="flex items-center gap-2 py-1.5"
             >
-              <span class="w-6 text-right text-dimmed">{{ index + 1 }}</span>
+              <span class="w-6 text-right text-muted">{{ index + 1 }}</span>
               <NuxtLink
                 :to="`${infoPath ?? paths.collections}/${collection.name}`"
                 class="min-w-0 flex-1 truncate font-medium hover:underline"
@@ -326,7 +326,7 @@ defineExpose({ refresh: () => load() })
               >
                 {{ collection.name }}
               </NuxtLink>
-              <span class="tabular-nums text-dimmed">{{ formatMetric(collection[rankBy]) }}</span>
+              <span class="tabular-nums text-muted">{{ formatMetric(collection[rankBy]) }}</span>
               <UButton
                 icon="i-lucide-table"
                 v-bind="ui.compactButton"
@@ -392,7 +392,7 @@ defineExpose({ refresh: () => load() })
                   :variant="ui.badge.variant"
                   size="sm"
                 />
-                <span class="tabular-nums text-dimmed">{{ formatBytes(database.sizeOnDisk) }}</span>
+                <span class="tabular-nums text-muted">{{ formatBytes(database.sizeOnDisk) }}</span>
               </li>
             </ul>
           </div>
@@ -445,7 +445,7 @@ defineExpose({ refresh: () => load() })
           </template>
           <p
             v-if="jobs.length === 0"
-            class="text-sm text-dimmed"
+            class="text-sm text-muted"
             data-test="jobs-none"
           >
             {{ t('nuxtUiMongocamp.serverOverview.jobsNone') }}
@@ -462,7 +462,7 @@ defineExpose({ refresh: () => load() })
             >
               <span class="min-w-0 flex-1 truncate font-medium">{{ job.group }} / {{ job.name }}</span>
               <time
-                class="tabular-nums text-dimmed"
+                class="tabular-nums text-muted"
                 :datetime="job.next.toISOString()"
               >{{ job.next.toLocaleString() }}</time>
             </li>

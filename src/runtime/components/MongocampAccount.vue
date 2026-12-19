@@ -329,7 +329,7 @@ if (!isProxyMode && !props.hideSessions) void loadSessions()
           </div>
           <span
             v-else
-            class="text-dimmed"
+            class="text-muted"
           >—</span>
         </div>
       </div>

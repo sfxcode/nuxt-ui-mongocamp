@@ -178,7 +178,7 @@ watch(() => props.saving, (now, before) => {
         </p>
         <p
           v-if="field"
-          class="text-sm text-dimmed"
+          class="text-sm text-muted"
         >
           {{ t('nuxtUiMongocamp.bulk.editSummary', { field, count: selected }, selected) }}
         </p>

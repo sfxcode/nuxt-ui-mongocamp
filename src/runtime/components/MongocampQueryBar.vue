@@ -276,7 +276,7 @@ function saveCurrent() {
             </p>
             <p
               v-if="model.sort.length === 0"
-              class="text-sm text-dimmed"
+              class="text-sm text-muted"
             >
               {{ t('nuxtUiMongocamp.queryBar.sortNone') }}
             </p>
@@ -372,7 +372,7 @@ function saveCurrent() {
               </h3>
               <p
                 v-if="saved.length === 0"
-                class="text-sm text-dimmed"
+                class="text-sm text-muted"
               >
                 {{ t('nuxtUiMongocamp.queryBar.noSaved') }}
               </p>
@@ -388,7 +388,7 @@ function saveCurrent() {
                   @click="restore(entry.query)"
                 >
                   <span class="truncate font-medium">{{ entry.name }}</span>
-                  <span class="truncate text-xs text-dimmed">{{ describe(entry.query) }}</span>
+                  <span class="truncate text-xs text-muted">{{ describe(entry.query) }}</span>
                 </UButton>
                 <UButton
                   icon="i-lucide-trash-2"
@@ -442,7 +442,7 @@ function saveCurrent() {
               </div>
               <p
                 v-if="recent.length === 0"
-                class="text-sm text-dimmed"
+                class="text-sm text-muted"
               >
                 {{ t('nuxtUiMongocamp.queryBar.noRecent') }}
               </p>
@@ -507,7 +507,7 @@ function saveCurrent() {
     </div>
     <p
       v-if="projection.length > 0"
-      class="text-xs text-dimmed"
+      class="text-xs text-muted"
     >
       {{ t('nuxtUiMongocamp.queryBar.fieldsSome', { count: projection.length, total: projectable.length }) }}.
       <UButton

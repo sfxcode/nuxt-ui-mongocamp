@@ -4,6 +4,7 @@
       "prompt": "Type \"{name}\" to confirm"
     },
     "common": {
+      "actions": "Actions",
       "cancel": "Cancel",
       "delete": "Delete",
       "save": "Save",
@@ -469,6 +470,7 @@
       "keysCount": "{count} keys",
       "viewMetadataTooltip": "View metadata",
       "columnFilename": "Filename",
+      "columnPreview": "Preview",
       "columnSize": "Size",
       "columnUploaded": "Uploaded",
       "columnMetadata": "Metadata",

@@ -8,6 +8,7 @@ import { useMongocampFiles } from '../composables/useMongocampFiles'
 import { useMongocampActAs } from '../composables/useMongocampActAs'
 import { useMongocampIndex } from '../composables/useMongocampIndex'
 import { unwrapExtendedJson, wrapExtendedJson } from '../composables/useMongocampExtendedJson'
+import { actionsHeader, STICKY_ACTIONS } from '../utils/actionsColumn'
 import { readJsonKeepingLongs } from '../utils/bigIntJson'
 import { getPath } from '../utils/documentPaths'
 import { diffDocument, hasChanges } from '../utils/documentDiff'
@@ -530,7 +531,7 @@ async function handleDelete() {
 function makeActionsColumn(): TableColumn<Row> {
   return {
     id: 'actions',
-    header: '',
+    header: actionsHeader(t('nuxtUiMongocamp.common.actions')),
     cell: ({ row }: { row: { original: Row } }) => {
       const buttons: ReturnType<typeof h>[] = []
       if (isBucketCollection(props.collectionName)) {
@@ -673,7 +674,6 @@ function columnHeader(column: Column<Row>, key: string) {
 
 const columns = ref<TableColumn<Row>[]>([])
 // columns are pinned here, not where they are built, so the props stay reactive
-const STICKY_ACTIONS = 'sticky right-0 z-10 bg-default'
 const STICKY_ID = 'sticky left-0 z-10 bg-default'
 const tableColumns = computed<TableColumn<Row>[]>(() => {
   if (!props.stickyActions && !props.stickyId) return columns.value
@@ -927,7 +927,7 @@ function referenceCell(field: string, value: unknown): ReturnType<typeof h> | un
     return h('span', { class: 'inline-flex items-center' }, [open, only])
   }
   if (refState(value) === 'unreadable') {
-    return h('span', { 'class': 'text-xs text-dimmed', 'title': t('nuxtUiMongocamp.collectionData.refUnreadableHint'), 'data-test': 'ref-unreadable' }, t('nuxtUiMongocamp.collectionData.refUnreadable'))
+    return h('span', { 'class': 'text-xs text-muted', 'title': t('nuxtUiMongocamp.collectionData.refUnreadableHint'), 'data-test': 'ref-unreadable' }, t('nuxtUiMongocamp.collectionData.refUnreadable'))
   }
   if (refState(value) === 'expanded') return button(value as Record<string, unknown>)
   if (Array.isArray(value) && value.some(item => refState(item) === 'expanded')) {
@@ -979,7 +979,7 @@ function fileReferenceCell(field: string, value: unknown): ReturnType<typeof h> 
     })
   }
   if (value === null) {
-    return h('span', { 'class': 'text-xs text-dimmed', 'title': t('nuxtUiMongocamp.collectionData.refUnreadableHint'), 'data-test': 'ref-unreadable' }, t('nuxtUiMongocamp.collectionData.refUnreadable'))
+    return h('span', { 'class': 'text-xs text-muted', 'title': t('nuxtUiMongocamp.collectionData.refUnreadableHint'), 'data-test': 'ref-unreadable' }, t('nuxtUiMongocamp.collectionData.refUnreadable'))
   }
   if (Array.isArray(value)) {
     const buttons = value.slice(0, REF_CELL_ITEMS).map(button).filter((b): b is ReturnType<typeof h> => b !== undefined)
@@ -1326,19 +1326,19 @@ function makeCell(key: string, type: string) {
           const rows: ReturnType<typeof h>[] = []
           if (obj.created) {
             rows.push(h('div', [
-              h('span', { class: 'text-dimmed' }, t('nuxtUiMongocamp.collectionData.createdByPrefix')),
+              h('span', { class: 'text-muted' }, t('nuxtUiMongocamp.collectionData.createdByPrefix')),
               h('span', toDateDisplay(obj.created)),
             ]))
           }
           if (obj.updated && obj.updated !== obj.created) {
             rows.push(h('div', [
-              h('span', { class: 'text-dimmed' }, t('nuxtUiMongocamp.collectionData.updatedByPrefix')),
+              h('span', { class: 'text-muted' }, t('nuxtUiMongocamp.collectionData.updatedByPrefix')),
               h('span', toDateDisplay(obj.updated)),
             ]))
           }
           if (obj.createdBy) {
             rows.push(h('div', [
-              h('span', { class: 'text-dimmed' }, t('nuxtUiMongocamp.collectionData.byPrefix')),
+              h('span', { class: 'text-muted' }, t('nuxtUiMongocamp.collectionData.byPrefix')),
               h('span', String(obj.createdBy)),
             ]))
           }
@@ -2148,7 +2148,7 @@ defineExpose({ refresh: init })
           class="flex flex-col gap-3"
           data-test="chart-dialog"
         >
-          <p class="text-sm text-dimmed">
+          <p class="text-sm text-muted">
             {{ chartFilter ? t('nuxtUiMongocamp.collectionData.chartScopeFiltered', { count: total }, total) : t('nuxtUiMongocamp.collectionData.chartScopeAll', { count: total }, total) }}
           </p>
           <UFormField :label="t('nuxtUiMongocamp.collectionData.chartField')">
@@ -2178,7 +2178,7 @@ defineExpose({ refresh: init })
       <template #body>
         <p
           v-if="compareState === 'loading'"
-          class="text-sm text-dimmed"
+          class="text-sm text-muted"
           role="status"
           data-test="compare-loading"
         >

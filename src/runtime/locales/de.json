@@ -4,6 +4,7 @@
       "prompt": "Zur Bestätigung \"{name}\" eingeben"
     },
     "common": {
+      "actions": "Aktionen",
       "cancel": "Abbrechen",
       "delete": "Löschen",
       "save": "Speichern",
@@ -469,6 +470,7 @@
       "keysCount": "{count} Schlüssel",
       "viewMetadataTooltip": "Metadaten anzeigen",
       "columnFilename": "Dateiname",
+      "columnPreview": "Vorschau",
       "columnSize": "Größe",
       "columnUploaded": "Hochgeladen",
       "columnMetadata": "Metadaten",

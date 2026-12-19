@@ -175,7 +175,7 @@ defineExpose({ refresh })
       </template>
       <dl class="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         <div class="flex justify-between gap-4">
-          <dt class="text-dimmed">
+          <dt class="text-muted">
             {{ t('nuxtUiMongocamp.serverInfo.mongocampVersion') }}
           </dt>
           <dd data-testid="mongocamp-version">
@@ -186,7 +186,7 @@ defineExpose({ refresh })
           v-if="core"
           class="flex justify-between gap-4"
         >
-          <dt class="text-dimmed">
+          <dt class="text-muted">
             {{ t('nuxtUiMongocamp.serverInfo.coreVersion') }}
           </dt>
           <dd data-testid="core-version">
@@ -194,7 +194,7 @@ defineExpose({ refresh })
           </dd>
         </div>
         <div class="flex justify-between gap-4">
-          <dt class="text-dimmed">
+          <dt class="text-muted">
             {{ t('nuxtUiMongocamp.serverInfo.mongoDbVersion') }}
           </dt>
           <dd data-testid="mongodb-version">
@@ -205,7 +205,7 @@ defineExpose({ refresh })
           v-if="capabilities?.mongoDbMajor != null"
           class="flex justify-between gap-4"
         >
-          <dt class="text-dimmed">
+          <dt class="text-muted">
             {{ t('nuxtUiMongocamp.serverInfo.mongoDbMajor') }}
           </dt>
           <dd>{{ capabilities.mongoDbMajor }}</dd>
@@ -214,7 +214,7 @@ defineExpose({ refresh })
           v-if="hasLoad && stats?.uptimeSeconds != null"
           class="flex justify-between gap-4"
         >
-          <dt class="text-dimmed">
+          <dt class="text-muted">
             {{ t('nuxtUiMongocamp.serverInfo.uptime') }}
           </dt>
           <dd data-testid="uptime">
@@ -225,7 +225,7 @@ defineExpose({ refresh })
           v-if="stats?.replicaSet"
           class="flex justify-between gap-4"
         >
-          <dt class="text-dimmed">
+          <dt class="text-muted">
             {{ t('nuxtUiMongocamp.serverInfo.replicaSet') }}
           </dt>
           <dd class="flex flex-wrap items-center justify-end gap-2">
@@ -235,7 +235,7 @@ defineExpose({ refresh })
               color="neutral"
               :variant="ui.badge.variant"
             />
-            <span class="text-dimmed">{{ t('nuxtUiMongocamp.serverInfo.replicaMembers', { healthy: stats.replicaSet.healthyMembers, count: stats.replicaSet.memberCount }) }}</span>
+            <span class="text-muted">{{ t('nuxtUiMongocamp.serverInfo.replicaMembers', { healthy: stats.replicaSet.healthyMembers, count: stats.replicaSet.memberCount }) }}</span>
           </dd>
         </div>
       </dl>
@@ -270,7 +270,7 @@ defineExpose({ refresh })
           />
           <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
             <div class="flex justify-between gap-4">
-              <dt class="text-dimmed">
+              <dt class="text-muted">
                 {{ t('nuxtUiMongocamp.serverInfo.connectionsCurrent') }}
               </dt>
               <dd
@@ -281,7 +281,7 @@ defineExpose({ refresh })
               </dd>
             </div>
             <div class="flex justify-between gap-4">
-              <dt class="text-dimmed">
+              <dt class="text-muted">
                 {{ t('nuxtUiMongocamp.serverInfo.connectionsAvailable') }}
               </dt>
               <dd class="tabular-nums">
@@ -289,7 +289,7 @@ defineExpose({ refresh })
               </dd>
             </div>
             <div class="flex justify-between gap-4">
-              <dt class="text-dimmed">
+              <dt class="text-muted">
                 {{ t('nuxtUiMongocamp.serverInfo.connectionsTotal') }}
               </dt>
               <dd class="tabular-nums">
@@ -308,7 +308,7 @@ defineExpose({ refresh })
               :key="counter.key"
               class="flex justify-between gap-4"
             >
-              <dt class="text-dimmed">
+              <dt class="text-muted">
                 {{ counter.label }}
               </dt>
               <dd
@@ -351,7 +351,7 @@ defineExpose({ refresh })
           </div>
           <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <div class="flex justify-between gap-4">
-              <dt class="text-dimmed">
+              <dt class="text-muted">
                 {{ t('nuxtUiMongocamp.serverInfo.importMaxBytes') }}
               </dt>
               <dd data-testid="import-max">
@@ -363,7 +363,7 @@ defineExpose({ refresh })
               :key="limit.key"
               class="flex justify-between gap-4"
             >
-              <dt class="text-dimmed">
+              <dt class="text-muted">
                 {{ t(`nuxtUiMongocamp.serverInfo.${limit.key}`) }}
               </dt>
               <dd
@@ -374,7 +374,7 @@ defineExpose({ refresh })
               </dd>
             </div>
             <div class="flex justify-between gap-4">
-              <dt class="text-dimmed">
+              <dt class="text-muted">
                 {{ t('nuxtUiMongocamp.serverInfo.grantDeniedStatus') }}
               </dt>
               <dd data-testid="grant-denied">

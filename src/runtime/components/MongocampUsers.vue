@@ -5,6 +5,7 @@ import type { Column } from '@tanstack/vue-table'
 import type { Grant, UserProfile } from '@sfxcode/nuxt-mongocamp-server'
 import { useI18n, useMongocampError, useMongocampProxyMode, useMongocampSelf, useToast } from '#imports'
 import useMongocampAdmin from '../composables/useMongocampAdmin'
+import { actionsColumn } from '../utils/actionsColumn'
 import { runBulkDelete } from '../utils/bulkDelete'
 import { createSelectColumn } from '../utils/createSelectColumn'
 import { createListPagination } from '../utils/listPagination'
@@ -579,7 +580,7 @@ const columns = computed<TableColumn<UserProfile>[]>(() => [
     header: t('nuxtUiMongocamp.users.columnState'),
     cell: ({ row }) => {
       const badges = stateBadges(row.original)
-      return badges.length ? h('div', { class: 'flex flex-wrap gap-1' }, badges) : h('span', { class: 'text-dimmed' }, '—')
+      return badges.length ? h('div', { class: 'flex flex-wrap gap-1' }, badges) : h('span', { class: 'text-muted' }, '—')
     },
   },
   {
@@ -588,7 +589,7 @@ const columns = computed<TableColumn<UserProfile>[]>(() => [
     header: ({ column }) => sortHeader(column, t('nuxtUiMongocamp.users.columnLastLogin')),
     cell: ({ row }) => {
       const time = lastLoginTime(row.original.lastLoginAt)
-      return h('span', { class: time === 0 ? 'text-dimmed' : 'tabular-nums' }, formatLastLogin(time))
+      return h('span', { class: time === 0 ? 'text-muted' : 'tabular-nums' }, formatLastLogin(time))
     },
   },
   {
@@ -607,7 +608,7 @@ const columns = computed<TableColumn<UserProfile>[]>(() => [
     cell: ({ row }) => {
       const roles = row.original.roles ?? []
       if (!roles.length)
-        return h('span', { class: 'text-dimmed' }, '—')
+        return h('span', { class: 'text-muted' }, '—')
       return h(
         'div',
         { class: 'flex flex-wrap gap-1' },
@@ -616,8 +617,7 @@ const columns = computed<TableColumn<UserProfile>[]>(() => [
     },
   },
   {
-    id: 'actions',
-    header: '',
+    ...actionsColumn(t('nuxtUiMongocamp.common.actions')),
     cell: ({ row }) =>
       h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, [
         withTooltip(t('nuxtUiMongocamp.users.detailsTooltip'), h(UButton, {
@@ -675,7 +675,7 @@ defineExpose({ refresh: fetchUsers })
       </h2>
       <div
         data-mongocamp-part="toolbar"
-        class="flex flex-1 items-center gap-2"
+        class="flex flex-1 flex-wrap items-center gap-2"
       >
         <UInput
           v-model="filterText"
@@ -1027,7 +1027,7 @@ defineExpose({ refresh: fetchUsers })
             </div>
             <p
               v-else
-              class="text-sm text-dimmed"
+              class="text-sm text-muted"
             >
               {{ t('nuxtUiMongocamp.users.detailsNoRoles') }}
             </p>

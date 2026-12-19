@@ -83,7 +83,7 @@ const show = (value: unknown): string => (typeof value === 'number' && props.for
   >
     <p
       v-if="data.length === 0 && emptyText"
-      class="text-sm text-dimmed"
+      class="text-sm text-muted"
       data-test="chart-empty-text"
     >
       {{ emptyText }}
@@ -112,7 +112,7 @@ const show = (value: unknown): string => (typeof value === 'number' && props.for
         v-if="showTable"
         class="text-sm"
       >
-        <summary class="cursor-pointer text-dimmed">
+        <summary class="cursor-pointer text-muted">
           {{ t('nuxtUiMongocamp.charts.showData') }}
         </summary>
         <table

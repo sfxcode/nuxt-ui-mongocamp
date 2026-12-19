@@ -88,7 +88,7 @@ const categories = computed(() => (chart.value?.valueKeys ?? []).map(key => ({ k
       />
       <p
         v-if="chart.cut || chart.skipped"
-        class="text-xs text-dimmed"
+        class="text-xs text-muted"
         data-testid="chart-note"
       >
         <template v-if="chart.cut">

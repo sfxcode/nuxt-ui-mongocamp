@@ -17,14 +17,14 @@ const { t } = useI18n()
   >
     <UIcon
       :name="icon ?? 'i-lucide-inbox'"
-      class="size-8 text-dimmed"
+      class="size-8 text-muted"
     />
     <p class="font-medium">
       {{ title ?? t('nuxtUiMongocamp.empty.title') }}
     </p>
     <p
       v-if="description"
-      class="text-sm text-dimmed"
+      class="text-sm text-muted"
     >
       {{ description }}
     </p>

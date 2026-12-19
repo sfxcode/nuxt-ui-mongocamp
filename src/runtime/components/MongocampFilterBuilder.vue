@@ -131,7 +131,7 @@ function clearAll() {
   <div class="mongocamp-filter-builder flex flex-col gap-3 rounded-md border border-default p-3">
     <p
       v-if="fields.length === 0"
-      class="text-sm text-dimmed"
+      class="text-sm text-muted"
     >
       {{ t('nuxtUiMongocamp.filterBuilder.noFields') }}
     </p>
@@ -162,7 +162,7 @@ function clearAll() {
 
       <p
         v-if="model.conditions.length === 0"
-        class="text-sm text-dimmed"
+        class="text-sm text-muted"
       >
         {{ t('nuxtUiMongocamp.filterBuilder.noConditions') }}
       </p>
@@ -213,7 +213,7 @@ function clearAll() {
             />
           </datalist>
           <template v-if="valueCountFor(condition.operator) === 2">
-            <span class="text-sm text-dimmed">{{ t('nuxtUiMongocamp.filterBuilder.and') }}</span>
+            <span class="text-sm text-muted">{{ t('nuxtUiMongocamp.filterBuilder.and') }}</span>
             <UInput
               :model-value="condition.value2 ?? ''"
               :type="typeOf(condition.field) === 'date-time' ? 'date' : 'text'"
@@ -244,7 +244,7 @@ function clearAll() {
         v-if="query"
         class="flex items-baseline gap-2 text-xs"
       >
-        <span class="shrink-0 text-dimmed">{{ t('nuxtUiMongocamp.filterBuilder.query') }}</span>
+        <span class="shrink-0 text-muted">{{ t('nuxtUiMongocamp.filterBuilder.query') }}</span>
         <code class="break-all font-mono">{{ query }}</code>
       </div>
 

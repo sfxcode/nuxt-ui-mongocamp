@@ -112,7 +112,7 @@ onBeforeUnmount(() => {
       >
         <div
           v-if="loading"
-          class="flex items-center gap-2 text-sm text-dimmed"
+          class="flex items-center gap-2 text-sm text-muted"
         >
           <UIcon
             name="i-lucide-loader-circle"
@@ -165,7 +165,7 @@ onBeforeUnmount(() => {
           <pre class="text-xs overflow-auto max-h-[70vh] whitespace-pre-wrap break-all rounded bg-elevated p-3">{{ text }}</pre>
           <p
             v-if="clipped"
-            class="text-xs text-dimmed"
+            class="text-xs text-muted"
           >
             {{ t('nuxtUiMongocamp.filePreview.clipped') }}
           </p>

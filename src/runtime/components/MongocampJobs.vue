@@ -6,6 +6,7 @@ import type { JobConfig, JobInformation } from '@sfxcode/nuxt-mongocamp-server'
 import { useI18n, useMongocampError, useMongocampJobs, useToast } from '#imports'
 import { useMongocampAutoRefresh } from '../composables/useMongocampAutoRefresh'
 import { useMongocampAdminGate } from '../composables/useMongocampAdminGate'
+import { actionsColumn } from '../utils/actionsColumn'
 import { createListPagination } from '../utils/listPagination'
 import { useMongocampUi } from '../composables/useMongocampUi'
 import MongocampJobQueue from './MongocampJobQueue.vue'
@@ -318,8 +319,7 @@ const columns = computed<TableColumn<JobInformation>[]>(() => [
     header: ({ column }) => sortHeader(column, t('nuxtUiMongocamp.jobs.columnPriority')),
   },
   {
-    id: 'actions',
-    header: '',
+    ...actionsColumn(t('nuxtUiMongocamp.common.actions')),
     cell: ({ row }) => {
       const key = jobKey(row.original.group, row.original.name)
       return h('div', { 'class': 'flex gap-1 justify-end', 'data-mongocamp-part': 'row-actions' }, [
@@ -381,7 +381,7 @@ defineExpose({ refresh })
       </h2>
       <div
         data-mongocamp-part="toolbar"
-        class="ml-auto flex items-center gap-2"
+        class="ml-auto flex flex-wrap items-center justify-end gap-2"
       >
         <UTooltip
           v-if="!hideRefresh"

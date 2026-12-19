@@ -6,6 +6,7 @@ import { useI18n, useMongocampError, useToast } from '#imports'
 import { useMongocampIndex } from '../composables/useMongocampIndex'
 import { useMongocampCollectionStats } from '../composables/useMongocampCollectionStats'
 import type { CollectionStorage, IndexUsage } from '../composables/useMongocampCollectionStats'
+import { actionsColumn } from '../utils/actionsColumn'
 import { readServerError } from '../utils/serverError'
 import {
   buildIndexRequest, canDropIndex, classifyIndexError, collationLocale, describeKey, formatBytes, indexKeys, isExpiringIndex, isTextIndex,
@@ -209,7 +210,7 @@ const columns = computed<TableColumn<Row>[]>(() => [
     header: t('nuxtUiMongocamp.indexes.columnUsage'),
     cell: ({ row }) => {
       const { name, ops, since } = row.original
-      if (ops === undefined) return h('span', { class: 'text-dimmed', title: usageFailed.value ? t('nuxtUiMongocamp.indexes.usageUnavailable') : undefined }, '—')
+      if (ops === undefined) return h('span', { class: 'text-muted', title: usageFailed.value ? t('nuxtUiMongocamp.indexes.usageUnavailable') : undefined }, '—')
       if (isUnusedIndex(name, ops)) {
         return withTooltip(t('nuxtUiMongocamp.indexes.neverUsedHint'), h(UBadge, {
           label: t('nuxtUiMongocamp.indexes.neverUsed', { date: dateText(since) }),
@@ -220,17 +221,16 @@ const columns = computed<TableColumn<Row>[]>(() => [
       }
       return h('span', { class: 'text-sm' }, [
         t('nuxtUiMongocamp.indexes.usageOps', { count: ops }),
-        h('span', { class: 'text-dimmed' }, ` ${t('nuxtUiMongocamp.indexes.usageSince', { date: dateText(since) })}`),
+        h('span', { class: 'text-muted' }, ` ${t('nuxtUiMongocamp.indexes.usageSince', { date: dateText(since) })}`),
       ])
     },
   },
   {
-    id: 'actions',
-    header: '',
+    ...actionsColumn(t('nuxtUiMongocamp.common.actions')),
     cell: ({ row }) => {
       if (!props.canManage) return null
       if (!canDropIndex(row.original.name)) {
-        return h('div', { 'class': 'flex justify-end', 'data-mongocamp-part': 'row-actions' }, withTooltip(t('nuxtUiMongocamp.indexes.protectedHint'), h('span', { class: 'text-dimmed text-xs' }, '—')))
+        return h('div', { 'class': 'flex justify-end', 'data-mongocamp-part': 'row-actions' }, withTooltip(t('nuxtUiMongocamp.indexes.protectedHint'), h('span', { class: 'text-muted text-xs' }, '—')))
       }
       return h('div', { 'class': 'flex justify-end', 'data-mongocamp-part': 'row-actions' }, withTooltip(t('nuxtUiMongocamp.collectionInfos.deleteIndexTooltip'), h(UButton, {
         'icon': 'i-lucide-trash-2',
@@ -374,7 +374,7 @@ async function runDrop() {
     />
     <p
       v-if="usageFailed && !loadError"
-      class="mb-2 text-xs text-dimmed"
+      class="mb-2 text-xs text-muted"
     >
       {{ t('nuxtUiMongocamp.indexes.usageUnavailable') }}
     </p>
@@ -391,7 +391,7 @@ async function runDrop() {
       class="mt-3 text-sm"
       data-testid="index-charts"
     >
-      <summary class="cursor-pointer text-dimmed">
+      <summary class="cursor-pointer text-muted">
         {{ t('nuxtUiMongocamp.indexes.chartsSummary') }}
       </summary>
       <div class="mt-2 grid gap-4 md:grid-cols-2">
@@ -499,13 +499,13 @@ async function runDrop() {
             />
             <p
               v-if="!singleField && !textKind && form.fields.length > 1"
-              class="text-xs text-dimmed"
+              class="text-xs text-muted"
             >
               {{ t('nuxtUiMongocamp.indexes.compoundNote') }}
             </p>
             <p
               v-if="form.kind === 'text'"
-              class="text-xs text-dimmed"
+              class="text-xs text-muted"
             >
               {{ t('nuxtUiMongocamp.indexes.textNote') }}
             </p>

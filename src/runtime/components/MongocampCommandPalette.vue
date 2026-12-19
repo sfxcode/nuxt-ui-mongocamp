@@ -152,7 +152,7 @@ defineShortcuts(computed(() => props.shortcut
           #footer
         >
           <p
-            class="px-3 py-2 text-xs text-dimmed"
+            class="px-3 py-2 text-xs text-muted"
             data-testid="palette-failed"
           >
             {{ t('nuxtUiMongocamp.commandPalette.failed', { parts: failed.join(', ') }) }}

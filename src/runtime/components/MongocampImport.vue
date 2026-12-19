@@ -380,7 +380,7 @@ const limitsText = computed(() => ({ maxRows: DEFAULT_IMPORT_LIMITS.maxRows, max
         <p class="font-medium">
           {{ t('nuxtUiMongocamp.import.chooseFile') }}
         </p>
-        <p class="text-sm text-dimmed">
+        <p class="text-sm text-muted">
           {{ t('nuxtUiMongocamp.import.hint', limitsText) }}
         </p>
         <input

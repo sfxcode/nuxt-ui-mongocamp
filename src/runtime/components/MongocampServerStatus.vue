@@ -179,7 +179,7 @@ defineExpose({ refresh: quietRefresh })
 
     <div
       v-if="uptimeSeconds !== undefined"
-      class="text-dimmed"
+      class="text-muted"
     >
       {{ t('nuxtUiMongocamp.serverStatus.uptime', { time: formatUptime(uptimeSeconds) }) }}
     </div>

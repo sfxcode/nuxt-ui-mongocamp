@@ -7,6 +7,7 @@ import { useMongocampAutoRefresh } from '../composables/useMongocampAutoRefresh'
 import { useMongocampError } from '../composables/useMongocampError'
 import { useMongocampQueue } from '../composables/useMongocampQueue'
 import { useMongocampUi } from '../composables/useMongocampUi'
+import { actionsColumn } from '../utils/actionsColumn'
 import { QUEUE_STATES, queueActions, queueStateColor, type QueueRow, type QueueState } from '../utils/queue'
 import { formatCount } from '../utils/serverInfo'
 import MongocampEmptyState from './MongocampEmptyState.vue'
@@ -210,11 +211,10 @@ const columns = computed<TableColumn<QueueRow>[]>(() => [
     cell: ({ row }) => row.original.lastError
       // a done job keeps the error of an earlier attempt: red only while it is the reason the job failed
       ? h('span', { 'class': ['block max-w-xs truncate', row.original.state === 'failed' ? 'text-error' : 'text-muted'], 'title': row.original.lastError, 'data-test': 'queue-last-error' }, row.original.lastError)
-      : h('span', { class: 'text-dimmed' }, '—'),
+      : h('span', { class: 'text-muted' }, '—'),
   },
   {
-    id: 'actions',
-    header: '',
+    ...actionsColumn(t('nuxtUiMongocamp.common.actions')),
     cell: ({ row }) => {
       const actions = queueActions(row.original)
       return h('div', { 'class': 'flex justify-end gap-1', 'data-mongocamp-part': 'row-actions' }, [
@@ -412,7 +412,7 @@ defineExpose({ refresh })
             >{{ detail.payload }}</pre>
             <p
               v-else
-              class="text-dimmed"
+              class="text-muted"
             >
               —
             </p>

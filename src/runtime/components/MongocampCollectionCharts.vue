@@ -136,13 +136,13 @@ const unsupportedType = computed(() => t(`nuxtUiMongocamp.charts.type${(detected
   >
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h3 class="text-sm font-semibold">
-        {{ title }} <span class="font-mono font-normal text-dimmed">{{ field }}</span>
+        {{ title }} <span class="font-mono font-normal text-muted">{{ field }}</span>
       </h3>
       <div
         v-if="current === 'dates'"
         class="flex items-center gap-2"
       >
-        <span class="text-xs text-dimmed">{{ t('nuxtUiMongocamp.charts.unitLabel') }}</span>
+        <span class="text-xs text-muted">{{ t('nuxtUiMongocamp.charts.unitLabel') }}</span>
         <USelect
           v-model="unit"
           :items="unitItems"
@@ -155,7 +155,7 @@ const unsupportedType = computed(() => t(`nuxtUiMongocamp.charts.type${(detected
 
     <p
       v-if="status === 'loading'"
-      class="text-sm text-dimmed"
+      class="text-sm text-muted"
       role="status"
       data-test="chart-loading"
     >
@@ -183,14 +183,14 @@ const unsupportedType = computed(() => t(`nuxtUiMongocamp.charts.type${(detected
 
     <p
       v-else-if="status === 'unsupported'"
-      class="text-sm text-dimmed"
+      class="text-sm text-muted"
       data-test="chart-unsupported"
     >
       {{ t('nuxtUiMongocamp.charts.unsupported', { type: unsupportedType }) }}
     </p>
     <p
       v-else-if="status === 'unknown'"
-      class="text-sm text-dimmed"
+      class="text-sm text-muted"
       data-test="chart-unknown"
     >
       {{ t('nuxtUiMongocamp.charts.unknownField', { field }) }}
@@ -204,7 +204,7 @@ const unsupportedType = computed(() => t(`nuxtUiMongocamp.charts.type${(detected
     </p>
     <p
       v-else-if="status === 'empty'"
-      class="text-sm text-dimmed"
+      class="text-sm text-muted"
       data-test="chart-empty"
     >
       {{ t('nuxtUiMongocamp.charts.empty', { field }) }}
@@ -223,7 +223,7 @@ const unsupportedType = computed(() => t(`nuxtUiMongocamp.charts.type${(detected
       />
       <p
         v-if="note"
-        class="text-xs text-dimmed"
+        class="text-xs text-muted"
         data-test="chart-note"
       >
         {{ note }}

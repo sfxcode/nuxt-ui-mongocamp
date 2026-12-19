@@ -17,6 +17,7 @@ export function createSelectColumn<T>(
       'modelValue': table.getIsSomePageRowsSelected() ? 'indeterminate' : table.getIsAllPageRowsSelected(),
       'onUpdate:modelValue': (value: boolean | 'indeterminate') => table.toggleAllPageRowsSelected(!!value),
       'aria-label': labels.selectAll,
+      'size': 'lg',
     }),
     cell: ({ row }) => h(checkbox, {
       'modelValue': row.getIsSelected(),
@@ -25,6 +26,7 @@ export function createSelectColumn<T>(
       'title': row.getCanSelect() ? undefined : labels.unselectable,
       'onUpdate:modelValue': (value: boolean | 'indeterminate') => row.toggleSelected(!!value),
       'aria-label': labels.selectRow,
+      'size': 'lg',
     }),
   }
 }

@@ -98,7 +98,7 @@ const columns = computed<TableColumn<DatabaseRow>[]>(() => [
     cell: ({ row }) =>
       row.original.empty
         ? h(UBadge, { label: t('nuxtUiMongocamp.databases.emptyBadge'), color: 'neutral', variant: ui.value.badge.variant })
-        : h('span', { class: 'text-dimmed' }, '—'),
+        : h('span', { class: 'text-muted' }, '—'),
   },
 ])
 
@@ -157,7 +157,7 @@ defineExpose({ refresh: fetchDatabases })
       class="text-sm"
       data-testid="databases-chart"
     >
-      <summary class="cursor-pointer text-dimmed">
+      <summary class="cursor-pointer text-muted">
         {{ t('nuxtUiMongocamp.databases.chartSummary') }}
       </summary>
       <MongocampChart

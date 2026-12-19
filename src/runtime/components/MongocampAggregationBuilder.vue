@@ -364,7 +364,7 @@ const exportMenuItems = computed(() => [
       class="flex flex-wrap items-center gap-2 text-sm"
       data-test="applied-filter"
     >
-      <span class="text-dimmed">{{ t('nuxtUiMongocamp.aggregation.appliesTo') }}</span>
+      <span class="text-muted">{{ t('nuxtUiMongocamp.aggregation.appliesTo') }}</span>
       <UBadge
         :label="appliedFilter"
         color="neutral"
@@ -486,7 +486,7 @@ const exportMenuItems = computed(() => [
             >
               {{ templateProblem }}
             </p>
-            <p class="text-xs text-dimmed">
+            <p class="text-xs text-muted">
               {{ t('nuxtUiMongocamp.aggregation.templatesHelp') }}
             </p>
             <UButton
@@ -516,7 +516,7 @@ const exportMenuItems = computed(() => [
             </h3>
             <p
               v-if="savedPipelines.length === 0"
-              class="text-sm text-dimmed"
+              class="text-sm text-muted"
             >
               {{ t('nuxtUiMongocamp.aggregation.savedEmpty') }}
             </p>
@@ -565,7 +565,7 @@ const exportMenuItems = computed(() => [
             >
               {{ saveError }}
             </p>
-            <p class="text-xs text-dimmed">
+            <p class="text-xs text-muted">
               {{ t('nuxtUiMongocamp.aggregation.savedNote') }}
             </p>
           </div>
@@ -716,7 +716,7 @@ const exportMenuItems = computed(() => [
 
     <template v-if="result">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-sm text-dimmed">
+        <span class="text-sm text-muted">
           {{ t('nuxtUiMongocamp.aggregation.resultsCount', { count: result.total }, result.total) }}
         </span>
         <div class="flex flex-wrap items-center gap-2">
@@ -779,7 +779,7 @@ const exportMenuItems = computed(() => [
           <MongocampEmptyState :title="t('nuxtUiMongocamp.aggregation.noResults')" />
         </template>
       </UTable>
-      <p class="text-xs text-dimmed">
+      <p class="text-xs text-muted">
         {{ t('nuxtUiMongocamp.aggregation.precisionNote') }}
       </p>
     </template>

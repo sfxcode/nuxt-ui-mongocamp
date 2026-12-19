@@ -129,7 +129,7 @@ describe('MongocampSettings', () => {
 
     it('hideMaskedNote removes only the note', async () => {
       const withNote = await mountSettings()
-      const note = withNote.find('p.text-xs.text-dimmed').text()
+      const note = withNote.find('p.text-xs.text-muted').text()
       expect(note).not.toBe('')
 
       const component = await mountSettings({ hideMaskedNote: true })

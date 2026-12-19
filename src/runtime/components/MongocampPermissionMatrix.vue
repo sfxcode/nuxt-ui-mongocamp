@@ -104,7 +104,7 @@ function cellTitle(cell: Cell): string {
 function cellClass(cell: Cell): string {
   if (cell.admin) return 'font-semibold text-highlighted'
   const any = cell.read === true || cell.write === true || cell.administrate === true
-  return any ? 'text-default' : 'text-dimmed'
+  return any ? 'text-default' : 'text-muted'
 }
 
 // rows and columns: users × collections, or swapped
@@ -142,13 +142,13 @@ defineExpose({ refresh: load })
         <h2 class="text-xl font-semibold">
           {{ t('nuxtUiMongocamp.permissionMatrix.heading') }}
         </h2>
-        <p class="text-sm text-dimmed">
+        <p class="text-sm text-muted">
           {{ t('nuxtUiMongocamp.permissionMatrix.subtitle') }}
         </p>
       </div>
       <div
         data-mongocamp-part="toolbar"
-        class="ml-auto flex items-center gap-1"
+        class="ml-auto flex flex-wrap items-center justify-end gap-1"
       >
         <UButton
           icon="i-lucide-arrow-left-right"
@@ -218,13 +218,13 @@ defineExpose({ refresh: load })
         </div>
       </div>
 
-      <p class="text-xs text-dimmed">
+      <p class="text-xs text-muted">
         <span data-test="matrix-summary">{{ t('nuxtUiMongocamp.permissionMatrix.summary', { users: users.length, collections: collections.length }) }}</span>
         · {{ t('nuxtUiMongocamp.permissionMatrix.legend') }}
       </p>
       <p
         v-if="view === 'collections-nobody-writes' || view === 'collections-nobody-reads'"
-        class="text-xs text-dimmed"
+        class="text-xs text-muted"
       >
         {{ t('nuxtUiMongocamp.permissionMatrix.nobodyNote') }}
       </p>
@@ -245,20 +245,20 @@ defineExpose({ refresh: load })
 
       <p
         v-if="matrix.users.length === 0 && matrix.collections.length === 0"
-        class="text-sm text-dimmed"
+        class="text-sm text-muted"
       >
         {{ t('nuxtUiMongocamp.permissionMatrix.nothingLoaded') }}
       </p>
       <p
         v-else-if="rowLabels.length === 0 || columnLabels.length === 0"
-        class="text-sm text-dimmed"
+        class="text-sm text-muted"
         data-test="matrix-empty"
       >
         {{ users.length === 0 ? t('nuxtUiMongocamp.permissionMatrix.noUsers') : t('nuxtUiMongocamp.permissionMatrix.noCollections') }}
       </p>
       <div
         v-else
-        class="overflow-auto rounded-md border border-default"
+        class="relative overflow-auto rounded-md border border-default"
       >
         <table
           class="w-max min-w-full border-collapse text-sm"
@@ -321,7 +321,7 @@ defineExpose({ refresh: load })
                       :key="roleName"
                       :to="`${grantsPath ?? paths.roles}/${roleName}`"
                       class="rounded bg-elevated px-1.5 py-0.5 text-xs hover:underline"
-                      :class="userByName.get(row)!.unknownRoles.includes(roleName) ? 'text-warning' : 'text-dimmed'"
+                      :class="userByName.get(row)!.unknownRoles.includes(roleName) ? 'text-warning' : 'text-muted'"
                       :title="userByName.get(row)!.unknownRoles.includes(roleName) ? t('nuxtUiMongocamp.permissionMatrix.unknownRoleNote') : t('nuxtUiMongocamp.permissionMatrix.openRole', { role: roleName })"
                     >
                       {{ roleName }}
@@ -350,7 +350,7 @@ defineExpose({ refresh: load })
       </div>
       <p
         v-if="hasBuckets"
-        class="text-xs text-dimmed"
+        class="text-xs text-muted"
       >
         {{ t('nuxtUiMongocamp.permissionMatrix.bucketNote') }}
       </p>
