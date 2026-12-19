@@ -58,6 +58,17 @@ describe('layout rules of the UI review (P2)', () => {
   })
 })
 
+describe('badge size (P3)', () => {
+  it('never uses UBadge size sm/xs (10 px / 8 px text)', () => {
+    const dir = join(__dirname, '../src/runtime/components')
+    const offenders = readdirSync(dir).filter(f => f.endsWith('.vue')).filter((f) => {
+      const text = readFileSync(join(dir, f), 'utf8')
+      return /<UBadge\b[^>]*?\bsize="(?:sm|xs)"/.test(text) || /h\(UBadge,\s*\{[^}]*size: '(?:sm|xs)'/.test(text)
+    })
+    expect(offenders).toEqual([])
+  })
+})
+
 describe('actionsColumn', () => {
   it('is the pinned actions column with an sr-only header; actionsHeader is the header alone', () => {
     const column = actionsColumn('Actions')

@@ -117,7 +117,6 @@ const statusLabel = (status: CompareStatus) => t(`nuxtUiMongocamp.documentCompar
                   :label="row.leftType"
                   color="neutral"
                   variant="outline"
-                  size="sm"
                 />
               </template>
             </td>
@@ -132,7 +131,6 @@ const statusLabel = (status: CompareStatus) => t(`nuxtUiMongocamp.documentCompar
                   :label="row.rightType"
                   color="neutral"
                   variant="outline"
-                  size="sm"
                 />
               </template>
             </td>

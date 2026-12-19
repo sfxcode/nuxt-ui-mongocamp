@@ -461,6 +461,8 @@
       }
     },
     "bucketFiles": {
+      "labelRevokeLinks": "Links widerrufen",
+      "labelUpload": "Hochladen",
       "filterPlaceholder": "Nach Dateiname filtern...",
       "filesCount": "{count} Dateien",
       "uploadFileTooltip": "Datei hochladen",

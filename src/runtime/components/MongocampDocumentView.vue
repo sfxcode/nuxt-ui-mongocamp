@@ -180,7 +180,6 @@ const modeItems = computed(() => [
             :label="node.type"
             :color="BADGE_COLORS[node.type]"
             :variant="ui.badge.variant"
-            size="sm"
             class="shrink-0"
             :title="t('nuxtUiMongocamp.documentView.typeLabel', { type: node.type })"
           />

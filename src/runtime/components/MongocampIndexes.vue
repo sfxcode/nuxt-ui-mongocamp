@@ -194,9 +194,9 @@ const columns = computed<TableColumn<Row>[]>(() => [
       if (row.original.hidden) flags.push({ label: 'hidden', color: 'warning' })
       if (row.original.collation) flags.push({ label: row.original.collationLocale ? `collation ${row.original.collationLocale}` : 'collation', color: 'secondary' })
       if (row.original.text && row.original.language) flags.push({ label: row.original.language, color: 'info' })
-      const badges = flags.map(flag => h(UBadge, { label: flag.label, color: flag.color, variant: ui.value.badge.variant, size: 'sm', title: flag.title, ...(flag.title ? { 'data-partial-filter': flag.title } : {}) }))
+      const badges = flags.map(flag => h(UBadge, { label: flag.label, color: flag.color, variant: ui.value.badge.variant, title: flag.title, ...(flag.title ? { 'data-partial-filter': flag.title } : {}) }))
       // a plain index has none of the special flags — say so instead of leaving the cell blank
-      if (badges.length === 0) badges.push(h(UBadge, { label: t('nuxtUiMongocamp.collectionInfos.typeStandard'), color: 'neutral', variant: ui.value.badge.variant, size: 'sm' }))
+      if (badges.length === 0) badges.push(h(UBadge, { label: t('nuxtUiMongocamp.collectionInfos.typeStandard'), color: 'neutral', variant: ui.value.badge.variant }))
       return h('div', { class: 'flex flex-wrap gap-1' }, badges)
     },
   },
@@ -216,7 +216,6 @@ const columns = computed<TableColumn<Row>[]>(() => [
           label: t('nuxtUiMongocamp.indexes.neverUsed', { date: dateText(since) }),
           color: 'warning',
           variant: ui.value.badge.variant,
-          size: 'sm',
         }))
       }
       return h('span', { class: 'text-sm' }, [
@@ -355,7 +354,6 @@ async function runDrop() {
             :label="t('nuxtUiMongocamp.collectionInfos.indexesCount', { count: rows.length })"
             :variant="ui.badge.variant"
             color="neutral"
-            size="sm"
           />
         </div>
         <UButton

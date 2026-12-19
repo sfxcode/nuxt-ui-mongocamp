@@ -211,14 +211,12 @@ defineExpose({ refresh: fetchSettings })
               :label="t('nuxtUiMongocamp.settings.clusterCoordinator')"
               color="primary"
               :variant="ui.badge.variant"
-              size="sm"
             />
             <UBadge
               v-if="member.siteMaster"
               :label="t('nuxtUiMongocamp.settings.clusterSiteMaster')"
               color="neutral"
               :variant="ui.badge.variant"
-              size="sm"
             />
           </li>
         </ul>

@@ -390,7 +390,6 @@ defineExpose({ refresh: () => load() })
                   :label="t('nuxtUiMongocamp.serverOverview.databaseEmpty')"
                   color="neutral"
                   :variant="ui.badge.variant"
-                  size="sm"
                 />
                 <span class="tabular-nums text-muted">{{ formatBytes(database.sizeOnDisk) }}</span>
               </li>
@@ -417,14 +416,12 @@ defineExpose({ refresh: () => load() })
                 :label="t('nuxtUiMongocamp.serverOverview.coordinator')"
                 color="primary"
                 :variant="ui.badge.variant"
-                size="sm"
               />
               <UBadge
                 v-if="member.siteMaster"
                 :label="t('nuxtUiMongocamp.serverOverview.siteMaster')"
                 color="info"
                 :variant="ui.badge.variant"
-                size="sm"
               />
             </li>
           </ul>

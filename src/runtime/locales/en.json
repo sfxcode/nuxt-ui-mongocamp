@@ -461,6 +461,8 @@
       }
     },
     "bucketFiles": {
+      "labelRevokeLinks": "Revoke links",
+      "labelUpload": "Upload",
       "filterPlaceholder": "Filter by filename...",
       "filesCount": "{count} files",
       "uploadFileTooltip": "Upload file",

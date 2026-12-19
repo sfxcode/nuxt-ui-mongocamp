@@ -564,7 +564,7 @@ function makeActionsColumn(): TableColumn<Row> {
       }
       if (isDeletedRow(row.original)) {
         // a soft-deleted document: nothing to edit or delete; it is marked so it is not mistaken for a live one
-        buttons.unshift(h(UBadge, { 'label': t('nuxtUiMongocamp.collectionData.deletedBadge'), 'color': 'warning', ...ui.value.badge, 'size': 'sm', 'data-test': 'deleted-badge' }))
+        buttons.unshift(h(UBadge, { 'label': t('nuxtUiMongocamp.collectionData.deletedBadge'), 'color': 'warning', ...ui.value.badge, 'data-test': 'deleted-badge' }))
         // restoring needs the write grant (the server checks it too)
         if (writable.value) {
           const id = getDocId(row.original)
@@ -1295,7 +1295,6 @@ function makeCell(key: string, type: string) {
           'label': t(`nuxtUiMongocamp.collectionData.draftState.${state}`),
           'color': state === 'published' ? 'success' : state === 'changed' ? 'info' : 'warning',
           ...ui.value.badge,
-          'size': 'sm',
           'data-test': 'draft-state',
         })
       }

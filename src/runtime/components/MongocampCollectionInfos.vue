@@ -416,7 +416,6 @@ const statsColumns = computed<TableColumn<FieldStatistic>[]>(() => [
         label: row.original.types.length > 1 ? `${type} ${percent(count / row.original.present)}` : type,
         color: KIND_COLORS[type] ?? 'neutral',
         variant: ui.value.badge.variant,
-        size: 'sm',
       }),
     )),
   },
@@ -529,7 +528,6 @@ defineExpose({ refresh: fetchInfo })
             :label="t('nuxtUiMongocamp.collectionInfos.declaration.validation', { mode: t(`nuxtUiMongocamp.collectionInfos.declaration.validationModes.${declaration.validation}`) })"
             :variant="ui.badge.variant"
             :color="VALIDATION_COLORS[declaration.validation]"
-            size="sm"
             data-test="declaration-validation"
           />
         </div>
@@ -572,7 +570,6 @@ defineExpose({ refresh: fetchInfo })
           :title="index.name"
           :variant="ui.badge.variant"
           color="neutral"
-          size="sm"
           class="font-mono"
         />
       </div>
@@ -658,7 +655,6 @@ defineExpose({ refresh: fetchInfo })
           :label="field"
           :variant="ui.badge.variant"
           color="neutral"
-          size="sm"
           class="font-mono"
         />
       </div>
@@ -687,7 +683,6 @@ defineExpose({ refresh: fetchInfo })
               :label="t('nuxtUiMongocamp.collectionInfos.fieldsCount', { count: schemaRows.length })"
               :variant="ui.badge.variant"
               color="neutral"
-              size="sm"
             />
           </div>
           <div class="flex items-center gap-1">
@@ -760,7 +755,6 @@ defineExpose({ refresh: fetchInfo })
               :label="statsMode === 'server' ? t('nuxtUiMongocamp.collectionInfos.statsAnalysed', { count: statsAnalysis.sampled }) : t('nuxtUiMongocamp.collectionInfos.statsSampled', { sampled: statsAnalysis.sampled, total: info.count })"
               :variant="ui.badge.variant"
               color="neutral"
-              size="sm"
             />
           </div>
           <div class="flex items-center gap-2">

@@ -182,7 +182,7 @@ const columns = computed<TableColumn<CollectionRow>[]>(() => [
       h('div', { class: 'flex items-center gap-2' }, [
         h('span', row.original.name),
         isBucketCollection(row.original.name)
-          ? h(UBadge, { label: t('nuxtUiMongocamp.collections.bucketBadge'), color: 'neutral', variant: ui.value.badge.variant, size: 'sm' })
+          ? h(UBadge, { label: t('nuxtUiMongocamp.collections.bucketBadge'), color: 'neutral', variant: ui.value.badge.variant })
           : null,
       ]),
   },

@@ -133,7 +133,6 @@ const migrationColumns = computed<TableColumn<MigrationRow>[]>(() => [
       'label': t(`nuxtUiMongocamp.maintenance.state.${row.original.state}`),
       'color': STATE_COLORS[row.original.state],
       ...ui.value.badge,
-      'size': 'sm',
       'title': row.original.error,
       'data-test': 'migration-state',
     }),

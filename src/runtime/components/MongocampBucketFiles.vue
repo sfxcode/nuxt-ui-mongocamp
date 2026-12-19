@@ -12,6 +12,7 @@ import { useMongocampLimits } from '../composables/useMongocampLimits'
 import MongocampCollectionCharts from './MongocampCollectionCharts.vue'
 import { useMongocampQuery } from '../composables/useMongocampQuery'
 import { actionsColumn, actionsHeader } from '../utils/actionsColumn'
+import { useButtonLabels } from '../utils/responsiveLabels'
 import { parseMetadataJson, previewKind } from '../utils/filePreview'
 import { useMongocampUi } from '../composables/useMongocampUi'
 import { useMongocampPaths } from '../composables/useMongocampPaths'
@@ -44,6 +45,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const ui = useMongocampUi()
+const buttonLabels = useButtonLabels()
 const { pagination, total } = useMongocampCollectionPaging()
 const {
   listFiles,
@@ -618,6 +620,7 @@ defineExpose({ refresh: init })
         <UTooltip :text="t('nuxtUiMongocamp.bucketFiles.uploadFileTooltip')">
           <UButton
             icon="i-lucide-upload"
+            :label="buttonLabels ? t('nuxtUiMongocamp.bucketFiles.labelUpload') : undefined"
             v-bind="{ ...ui.iconButton, color: 'primary' }"
             :loading="uploading"
             :aria-label="t('nuxtUiMongocamp.bucketFiles.uploadFileTooltip')"
@@ -634,6 +637,7 @@ defineExpose({ refresh: init })
         <UTooltip :text="t('nuxtUiMongocamp.bucketFiles.revokeLinksTooltip')">
           <UButton
             icon="i-lucide-link-2-off"
+            :label="buttonLabels ? t('nuxtUiMongocamp.bucketFiles.labelRevokeLinks') : undefined"
             v-bind="ui.iconButton"
             :aria-label="t('nuxtUiMongocamp.bucketFiles.revokeLinksTooltip')"
             data-test="revoke-links"
@@ -678,7 +682,6 @@ defineExpose({ refresh: init })
         :label="t('nuxtUiMongocamp.bucketFiles.declared')"
         :title="t('nuxtUiMongocamp.bucketFiles.declaredHint')"
         v-bind="{ ...ui.badge, color: 'primary' }"
-        size="sm"
         data-test="bucket-declared"
       />
       <template v-if="referencingLinks.length > 0">

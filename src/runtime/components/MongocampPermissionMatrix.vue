@@ -282,7 +282,6 @@ defineExpose({ refresh: load })
                   :label="t('nuxtUiMongocamp.permissionMatrix.bucketBadge')"
                   color="neutral"
                   :variant="ui.badge.variant"
-                  size="sm"
                   class="ms-1"
                 />
               </th>
@@ -306,7 +305,6 @@ defineExpose({ refresh: load })
                     :label="t('nuxtUiMongocamp.permissionMatrix.bucketBadge')"
                     color="neutral"
                     :variant="ui.badge.variant"
-                    size="sm"
                   />
                   <template v-if="!swapped && userByName.get(row)">
                     <UBadge
@@ -314,7 +312,6 @@ defineExpose({ refresh: load })
                       :label="t('nuxtUiMongocamp.permissionMatrix.adminBadge')"
                       color="primary"
                       :variant="ui.badge.variant"
-                      size="sm"
                     />
                     <NuxtLink
                       v-for="roleName in userByName.get(row)!.roles"

@@ -575,14 +575,15 @@ const columns = computed<TableColumn<UserProfile>[]>(() => [
       ])
     },
   },
-  {
-    id: 'state',
-    header: t('nuxtUiMongocamp.users.columnState'),
-    cell: ({ row }) => {
-      const badges = stateBadges(row.original)
-      return badges.length ? h('div', { class: 'flex flex-wrap gap-1' }, badges) : h('span', { class: 'text-muted' }, '—')
-    },
-  },
+  // nobody disabled or unverified ⇒ a column of dashes says nothing
+  ...(users.value.some(user => stateBadges(user).length > 0)
+    ? [{
+        id: 'state',
+        header: t('nuxtUiMongocamp.users.columnState'),
+        cell: ({ row }: { row: { original: UserProfile } }) =>
+          h('div', { class: 'flex flex-wrap gap-1' }, stateBadges(row.original)),
+      }]
+    : []),
   {
     id: 'lastLogin',
     accessorFn: user => lastLoginTime(user.lastLoginAt),

@@ -99,7 +99,6 @@ function changeText(row: HistoryRow): string {
           :label="t(`nuxtUiMongocamp.history.operations.${row.operation}`)"
           :color="OPERATION_COLORS[row.operation]"
           :variant="ui.badge.variant"
-          size="sm"
           data-test="history-operation"
         />
         <span class="text-sm font-medium">{{ row.user || t('nuxtUiMongocamp.history.unknownUser') }}</span>
