@@ -88,6 +88,24 @@ describe('MongocampAccount', () => {
     expect(component.text()).toContain('Regenerate API Key')
   })
 
+  it('a new api key needs the current password (server 3.6): typed in the dialog, a refusal stays in it', async () => {
+    const component = await mount()
+    await vi.waitFor(() => expect(component.text()).toContain('key-user'))
+    await component.findAll('button').find(button => button.text() === 'Regenerate API Key')!.trigger('click')
+    await vi.waitFor(() => expect(document.body.querySelector('[data-test="regenerate-password"]')).not.toBeNull())
+    const confirm = () => document.body.querySelector('[data-test="regenerate-confirm"]') as HTMLButtonElement
+    expect(confirm().disabled).toBe(true)
+    const input = document.body.querySelector('[data-test="regenerate-password"]') as HTMLInputElement
+    input.value = 'wrong'
+    input.dispatchEvent(new Event('input'))
+    regenerateApiKey.mockRejectedValueOnce(new Error('refused'))
+    await vi.waitFor(() => expect(confirm().disabled).toBe(false))
+    confirm().click()
+    await vi.waitFor(() => expect(document.body.querySelector('[data-test="regenerate-error"]')).not.toBeNull())
+    expect(regenerateApiKey).toHaveBeenCalledWith('wrong')
+    // the dialog stays open for another try
+    expect(document.body.querySelector('[data-test="regenerate-password"]')).not.toBeNull()
+  })
   it('server proxy mode: the profile of the api key user, but neither a password change nor a new api key (it would cut off the proxy)', async () => {
     state.proxy = true
     const component = await mount()

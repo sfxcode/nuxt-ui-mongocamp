@@ -1722,6 +1722,70 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
       expect(await json(ready)).toMatchObject({ status: 'ok', checks: expect.arrayContaining([{ name: 'shutdown', ok: true }]) })
     })
   })
+  describe('server 3.6 contract', () => {
+    const send = (url: string, method: string, body?: unknown, headers: Record<string, string> = auth()) => fetch(url, {
+      method,
+      headers: { ...headers, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    const user = 'e2e-v36'
+    const password = 'e2e-v36-password'
+    let own: Record<string, string> = {}
+    it('runs server core 3.6 or later', () => {
+      const [major, minor] = coreVersion.split('.').map(Number)
+      expect(major! > 3 || (major === 3 && minor! >= 6)).toBe(true)
+    })
+    it('creates a user; the profile carries no api key', async () => {
+      await $fetch(`${base}/admin/users`, { method: 'PUT', headers: auth(), body: { userId: user, password, roles: [] } })
+      const login = await $fetch<{ authToken: string, apiKey?: string | null }>(`${base}/auth/login`, { method: 'POST', body: { userId: user, password } })
+      own = { authorization: `Bearer ${login.authToken}` }
+      expect(login.apiKey ?? null).toBeNull()
+      expect((await (await send(`${base}/auth/profile`, 'GET', undefined, own)).json() as { apiKey?: unknown }).apiKey ?? null).toBeNull()
+    })
+    it('a new api key needs the current password (400 without, 401 code -1 when wrong), is answered once and works; the profile never shows it', async () => {
+      const url = `${base}/auth/profile/apikey`
+      expect((await send(url, 'PATCH', {}, own)).status).toBe(400)
+      const wrong = await send(url, 'PATCH', { currentPassword: 'wrong' }, own)
+      expect(wrong.status).toBe(401)
+      expect(await wrong.json()).toMatchObject({ code: -1, msg: 'the current password is not valid' })
+      const made = await send(url, 'PATCH', { currentPassword: password }, own)
+      expect(made.status).toBe(200)
+      const key = ((await made.json()) as { value: string }).value
+      expect(key).toEqual(expect.any(String))
+      const viaKey = await send(`${base}/auth/profile`, 'GET', undefined, { 'X-AUTH-APIKEY': key })
+      expect(viaKey.status).toBe(200)
+      expect(await viaKey.json()).toMatchObject({ user })
+      expect((await (await send(`${base}/auth/profile`, 'GET', undefined, own)).json() as { apiKey?: unknown }).apiKey ?? null).toBeNull()
+    })
+    it('mc_users reads leave out password, apiKey and apiKeyHash', async () => {
+      const rows = await (await send(`${base}/mongodb/collections/mc_users/documents?filter=${encodeURIComponent(`userId:${user}`)}`, 'GET')).json() as Array<Record<string, unknown>>
+      expect(rows).toHaveLength(1)
+      for (const field of ['password', 'apiKey', 'apiKeyHash']) expect(rows[0]).not.toHaveProperty(field)
+    })
+    it('the filter of the user list is text, not a regular expression', async () => {
+      const found = await send(`${base}/admin/users?filter=${encodeURIComponent('E2E-V3')}`, 'GET')
+      expect(((await found.json()) as Array<{ user: string }>).map(entry => entry.user)).toContain(user)
+      const bracket = await send(`${base}/admin/users?filter=${encodeURIComponent('(')}`, 'GET')
+      expect(bracket.status).toBe(200)
+    })
+    it('an own password change needs the current password too', async () => {
+      const url = `${base}/auth/profile/password`
+      expect((await send(url, 'PATCH', { password: `${password}2` }, own)).status).toBe(400)
+      const wrong = await send(url, 'PATCH', { password: `${password}2`, currentPassword: 'wrong' }, own)
+      expect(wrong.status).toBe(401)
+      expect(await wrong.json()).toMatchObject({ msg: 'the current password is not valid' })
+      expect((await send(url, 'PATCH', { password: `${password}2`, currentPassword: password }, own)).status).toBe(200)
+    })
+    it('an administrator cannot act for a disabled user (401)', async () => {
+      expect((await send(`${base}/admin/users/${user}`, 'PATCH', { disabled: true })).status).toBe(200)
+      const refused = await send(`${base}/mongodb/collections/e2e_owned/documents`, 'PUT', { name: 'x' }, { ...auth(), 'X-AUTH-ACT-AS': user })
+      expect(refused.status).toBe(401)
+      expect(await refused.json()).toMatchObject({ code: 4013, msg: 'the user is disabled' })
+    })
+    it('removes the user', async () => {
+      await send(`${base}/admin/users/${user}`, 'DELETE')
+    })
+  })
   // a test, not afterAll: setup() stops the server in its own afterAll, which runs first
   it('drops the test collection', async () => {
     await $fetch(`${base}/mongodb/collections/${collection}`, { method: 'DELETE', headers: auth() })

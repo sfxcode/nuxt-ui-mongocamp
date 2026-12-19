@@ -55,13 +55,19 @@ export function unknownActAsUser(status: number, body: unknown): string | undefi
   return UNKNOWN_USER.exec(msg.trim())?.[1]
 }
 
+/** Server 3.6: the target is a disabled user (`401`, code 4013, "the user is disabled") — refused like any call of that user. */
+export function isDisabledActAsTarget(status: number, body: unknown): boolean {
+  if (status !== 401 || typeof body !== 'object' || body === null) return false
+  const { code, msg } = body as { code?: unknown, msg?: unknown }
+  return code === 4013 && typeof msg === 'string' && /^the user is disabled$/i.test(msg.trim())
+}
 function carriesHeader(init: RequestInit | undefined): boolean {
   return new Headers(init?.headers).has(ACT_AS_HEADER)
 }
 
 /**
  * API middleware: adds the header to writes while a target of the signed-in user is active, and turns the 401 of an unknown
- * target into a `422` with the server's own message (the dependency would take any 401 for a dead session and log the
+ * (or, since server 3.6, disabled) target into a `422` with the server's own message (the dependency would take any 401 for a dead session and log the
  * administrator out) while dropping the target. `getState`/`clear` and `getSelf` are read per request.
  */
 export function createActAsMiddleware(getState: () => ActAsState | undefined, getSelf: () => string, clear: () => void): Middleware {
@@ -77,7 +83,8 @@ export function createActAsMiddleware(getState: () => ActAsState | undefined, ge
       if (response.status !== 401 || !carriesHeader(init)) return undefined
       try {
         const text = await response.clone().text()
-        if (!unknownActAsUser(401, JSON.parse(text))) return undefined
+        const body = JSON.parse(text)
+        if (!unknownActAsUser(401, body) && !isDisabledActAsTarget(401, body)) return undefined
         clear()
         return new Response(text, { status: 422, statusText: 'Unprocessable Entity', headers: new Headers(response.headers) })
       }

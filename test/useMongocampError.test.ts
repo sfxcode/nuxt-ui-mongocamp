@@ -177,6 +177,9 @@ describe('useMongocampError', () => {
     })
 
     // server 3.0 codes (plan 39 phase 1 answers)
+    it('server 3.6: a wrong current password (turned into a 422 by the client) is kind wrongPassword', async () => {
+      expect(await describeServerError(responseError(422, { code: -1, msg: 'the current password is not valid' }))).toEqual({ kind: 'wrongPassword', message: 'nuxtUiMongocamp.errors.wrongPassword' })
+    })
     it('server 3.0: says why a session ended (4013 disabled, 4014 refresh reused) but stays unauthorized', async () => {
       expect(await describeServerError(responseError(401, { code: 4013, msg: 'the user is disabled' }))).toEqual({ kind: 'unauthorized', message: 'nuxtUiMongocamp.errors.accountDisabled' })
       expect(await describeServerError(responseError(401, { code: 4014, msg: 'refresh token reused' }))).toEqual({ kind: 'unauthorized', message: 'nuxtUiMongocamp.errors.sessionRevoked' })

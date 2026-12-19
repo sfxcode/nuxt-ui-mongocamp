@@ -3,7 +3,7 @@ import { sensitiveFieldReferences, sensitiveFieldsOf, sensitiveFieldsOfPipeline,
 
 describe('sensitive fields', () => {
   it('hides the password hash and the API key of mc_users, nothing elsewhere', () => {
-    expect(sensitiveFieldsOf('mc_users')).toEqual(['password', 'apiKey'])
+    expect(sensitiveFieldsOf('mc_users')).toEqual(['password', 'apiKey', 'apiKeyHash'])
     expect(sensitiveFieldsOf('orders')).toEqual([])
     expect(sensitiveFieldsOf('constructor')).toEqual([])
   })
@@ -19,11 +19,11 @@ describe('sensitive fields', () => {
 
 describe('sensitive fields in aggregations', () => {
   it('knows which hidden fields a pipeline can reach: its own collection and every join', () => {
-    expect(sensitiveFieldsOfPipeline('mc_users', [{ stage: '$match', value: {} }])).toEqual(['password', 'apiKey'])
-    expect(sensitiveFieldsOfPipeline('orders', [{ stage: '$lookup', value: { from: 'mc_users', localField: 'u', foreignField: 'userId', as: 'user' } }])).toEqual(['password', 'apiKey'])
-    expect(sensitiveFieldsOfPipeline('orders', [{ stage: '$unionWith', value: 'mc_users' }])).toEqual(['password', 'apiKey'])
-    expect(sensitiveFieldsOfPipeline('orders', [{ stage: '$unionWith', value: { coll: 'mc_users', pipeline: [] } }])).toEqual(['password', 'apiKey'])
-    expect(sensitiveFieldsOfPipeline('orders', [{ stage: '$facet', value: { a: [{ $graphLookup: { from: 'mc_users', startWith: '$x', connectFromField: 'a', connectToField: 'b', as: 'g' } }] } }])).toEqual(['password', 'apiKey'])
+    expect(sensitiveFieldsOfPipeline('mc_users', [{ stage: '$match', value: {} }])).toEqual(['password', 'apiKey', 'apiKeyHash'])
+    expect(sensitiveFieldsOfPipeline('orders', [{ stage: '$lookup', value: { from: 'mc_users', localField: 'u', foreignField: 'userId', as: 'user' } }])).toEqual(['password', 'apiKey', 'apiKeyHash'])
+    expect(sensitiveFieldsOfPipeline('orders', [{ stage: '$unionWith', value: 'mc_users' }])).toEqual(['password', 'apiKey', 'apiKeyHash'])
+    expect(sensitiveFieldsOfPipeline('orders', [{ stage: '$unionWith', value: { coll: 'mc_users', pipeline: [] } }])).toEqual(['password', 'apiKey', 'apiKeyHash'])
+    expect(sensitiveFieldsOfPipeline('orders', [{ stage: '$facet', value: { a: [{ $graphLookup: { from: 'mc_users', startWith: '$x', connectFromField: 'a', connectToField: 'b', as: 'g' } }] } }])).toEqual(['password', 'apiKey', 'apiKeyHash'])
     expect(sensitiveFieldsOfPipeline('orders', [{ stage: '$lookup', value: { from: 'people', localField: 'a', foreignField: 'b', as: 'c' } }])).toEqual([])
   })
 
@@ -32,14 +32,14 @@ describe('sensitive fields in aggregations', () => {
       { stage: '$project', value: { x: '$password', name: '$userId' } },
       { stage: '$group', value: { _id: '$user.apiKey', n: { $sum: 1 } } },
       { stage: '$addFields', value: { v: '$$ROOT', p: '$passwordHint' } },
-    ], ['password', 'apiKey'])
+    ], ['password', 'apiKey', 'apiKeyHash'])
     expect(uses).toEqual([{ stageIndex: 0, reference: '$password' }, { stageIndex: 1, reference: '$user.apiKey' }])
     expect(sensitiveFieldReferences([{ stage: '$project', value: { x: '$password' } }], [])).toEqual([])
   })
 
   it('strips the hidden fields at any depth, without changing the input', () => {
     const row = { _id: 1, user: [{ userId: 'tom', password: 'h', apiKey: 'k', nested: { password: 'h2' } }] }
-    expect(withoutFieldsDeep(row, ['password', 'apiKey'])).toEqual({ _id: 1, user: [{ userId: 'tom', nested: {} }] })
+    expect(withoutFieldsDeep(row, ['password', 'apiKey', 'apiKeyHash'])).toEqual({ _id: 1, user: [{ userId: 'tom', nested: {} }] })
     expect(row.user[0]!.password).toBe('h')
   })
 })

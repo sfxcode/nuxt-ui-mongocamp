@@ -6,8 +6,8 @@ Wraps the `authApi` methods **not** already surfaced by `@sfxcode/nuxt-mongocamp
 const {
   changingPassword, // Ref<boolean>
   fetchProfile,     // () => Promise<UserProfile>
-  changePassword,   // (password: string) => Promise<boolean>
-  regenerateApiKey, // () => Promise<string>
+  changePassword,   // (password: string, currentPassword: string) => Promise<boolean>
+  regenerateApiKey, // (currentPassword: string) => Promise<string>
   updateDisplayName, // (name) => Promise<UserProfile> — server 3.1
 } = useMongocampAccount()
 ```
@@ -19,7 +19,7 @@ Returns the full `UserProfile` (`user`, `isAdmin`, `apiKey?`, `roles?`, `grants?
 ## `changePassword`
 
 ```ts
-const success = await changePassword('new-password')
+const success = await changePassword('new-password', 'the-current-password')
 ```
 
 Follows the same convention as `useMongocampFiles`'s `uploadFile`: owns its own loading flag (`changingPassword`), shows a success/error toast, and returns a boolean.
@@ -31,7 +31,7 @@ Follows the same convention as `useMongocampFiles`'s `uploadFile`: owns its own 
 ## `regenerateApiKey`
 
 ```ts
-const newKey = await regenerateApiKey()
+const newKey = await regenerateApiKey('the-current-password')
 ```
 
 Calls `authApi.generateNewApiKey()` and returns the raw key string. **This is the only time the new key is retrievable** — the server doesn't expose it again afterward, so the UI must display it prominently once (see [`MongocampAccount`](/components/mongocamp-account)) rather than just toasting a generic "success" message.

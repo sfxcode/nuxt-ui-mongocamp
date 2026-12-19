@@ -1,5 +1,6 @@
 import { useI18n } from '#imports'
 import type { ValidationIssue } from '../utils/serverError'
+import { WRONG_CURRENT_PASSWORD_MESSAGE } from '../utils/permissionDenied'
 import { ACCOUNT_DISABLED_CODE, AUTH_LINK_INVALID_CODE, EMAIL_TAKEN_CODE, EMAIL_UNVERIFIED_CODE, SESSION_REVOKED_CODE, VARIANTS_BUSY_CODE, ACCESS_DENIED_CODE, allowedTypes, BATCH_TOO_LARGE_CODE, BODY_TOO_LARGE_CODE, DEPENDENCY_MISSING_CODE, FILE_LINK_EXPIRED_CODE, formatIssues, IMPORT_TOO_LARGE_CODE, INTERNAL_ERROR_MESSAGE, INVALID_FILE_LINK_CODE, missingDependency, NOT_AN_IMAGE_CODE, notAllowedOperator, OPERATOR_NOT_ALLOWED_CODE, readServerError, SHOWN_ISSUES, unreadableField, UNSUPPORTED_MEDIA_TYPE_CODE, UPLOAD_TOO_LARGE_CODE, VERSION_CONFLICT_CODE, VERSION_REQUIRED_CODE } from '../utils/serverError'
 
 // `notAllowed`: the server refused an operator (code 4031). `invalid`: the server rejected the request body or
@@ -12,7 +13,7 @@ import { ACCOUNT_DISABLED_CODE, AUTH_LINK_INVALID_CODE, EMAIL_TAKEN_CODE, EMAIL_
 // (refresh token reused, session ended).
 export type MongocampErrorKind = 'network' | 'unauthorized' | 'forbidden' | 'notAllowed' | 'invalid' | 'notFound' | 'tooLarge'
   | 'rateLimited' | 'accessDenied' | 'unsupportedType' | 'linkInvalid' | 'linkExpired' | 'dependencyMissing'
-  | 'emailUnverified' | 'emailTaken' | 'authLinkInvalid' | 'busy' | 'other'
+  | 'emailUnverified' | 'emailTaken' | 'authLinkInvalid' | 'busy' | 'wrongPassword' | 'other'
 
 export interface DescribedError {
   kind: MongocampErrorKind
@@ -89,6 +90,8 @@ export function useMongocampError() {
         ? { kind: 'rateLimited', message: t('nuxtUiMongocamp.errors.rateLimitedFor', { seconds: server.retryAfter }), retryAfter: server.retryAfter }
         : base
     }
+    // server 3.6: the current password of an own password / api key change is wrong (a 401 turned into a 422)
+    if (server.status === 422 && server.message?.trim().toLowerCase() === WRONG_CURRENT_PASSWORD_MESSAGE) return { kind: 'wrongPassword', message: t('nuxtUiMongocamp.errors.wrongPassword') }
     // server 3.0: image variants are busy — try again, nothing to report
     if (server.code === VARIANTS_BUSY_CODE) return { kind: 'busy', message: t('nuxtUiMongocamp.errors.variantsBusy') }
     // server 3.0: auth flows

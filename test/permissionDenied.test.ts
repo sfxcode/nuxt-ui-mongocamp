@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { AdminApi, CollectionApi, Configuration } from '@sfxcode/nuxt-mongocamp-server/api'
 import { createMongocampApis } from '@sfxcode/nuxt-mongocamp-server/client'
-import { installPermissionDeniedMiddleware, isPermissionDeniedBody, permissionDeniedMiddleware } from '../src/runtime/utils/permissionDenied'
+import { installPermissionDeniedMiddleware, isPermissionDeniedBody, isWrongCurrentPasswordBody, permissionDeniedMiddleware } from '../src/runtime/utils/permissionDenied'
 
 const body = (msg: string, code = 4011) => JSON.stringify({ code, msg, additionalInfo: '' })
 
@@ -140,5 +140,22 @@ describe('installPermissionDeniedMiddleware on the APIs of createMongocampApis (
     await expect(apis.documentApi.listDocuments({ collectionName: 'x' })).rejects.toMatchObject({ response: { status: 403 } })
     await expect(apis.adminApi.listUsers({ filter: '' })).rejects.toMatchObject({ response: { status: 403 } })
     expect(clearSession).not.toHaveBeenCalled()
+  })
+})
+
+describe('wrong current password (server 3.6)', () => {
+  it('is recognised by its message on a 401 only', () => {
+    expect(isWrongCurrentPasswordBody(401, { code: -1, msg: 'the current password is not valid' })).toBe(true)
+    expect(isWrongCurrentPasswordBody(401, { code: -1, msg: ' The current password is not valid ' })).toBe(true)
+    expect(isWrongCurrentPasswordBody(401, { code: 4011, msg: 'user not authorized' })).toBe(false)
+    expect(isWrongCurrentPasswordBody(400, { code: -1, msg: 'the current password is not valid' })).toBe(false)
+    expect(isWrongCurrentPasswordBody(401, null)).toBe(false)
+  })
+  it('the middleware turns it into a 422, so the dependency does not end the session; a dead token stays 401', async () => {
+    const wrong = new Response(body('the current password is not valid', -1), { status: 401 })
+    const turned = await permissionDeniedMiddleware.post!({ response: wrong } as never)
+    expect(turned?.status).toBe(422)
+    expect(JSON.parse(await turned!.text()).msg).toBe('the current password is not valid')
+    expect(await permissionDeniedMiddleware.post!({ response: new Response(body('user not authorized'), { status: 401 }) } as never)).toBeUndefined()
   })
 })

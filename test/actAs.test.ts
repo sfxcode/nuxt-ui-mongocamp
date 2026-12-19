@@ -80,6 +80,16 @@ describe('createActAsMiddleware', () => {
     expect(clear).toHaveBeenCalledOnce()
   })
 
+  it('server 3.6: the 401 of a disabled target is a 422 too, and the target is dropped', async () => {
+    const { middleware, clear } = make()
+    const body = JSON.stringify({ code: 4013, msg: 'the user is disabled', additionalInfo: '' })
+    const replaced = await middleware.post!({ ...context({ method: 'PUT', headers: { [ACT_AS_HEADER]: 'ann' } }), response: new Response(body, { status: 401 }) })
+    expect(replaced!.status).toBe(422)
+    expect(clear).toHaveBeenCalledOnce()
+    // without the header it is the user's own disabled session: stays a 401
+    expect(await middleware.post!({ ...context({ method: 'PUT' }), response: new Response(body, { status: 401 }) })).toBeUndefined()
+  })
+
   it('leaves a dead-token 401 alone, and any 401 of a request without the header', async () => {
     const { middleware, clear } = make()
     const dead = JSON.stringify({ code: 4011, msg: 'user not authorized' })

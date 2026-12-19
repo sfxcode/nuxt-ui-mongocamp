@@ -1,11 +1,13 @@
 import { ref } from 'vue'
 import { useI18n, useMongocampClientApi, useMongocampStorage, useToast } from '#imports'
+import { useMongocampError } from './useMongocampError'
 import type { UserProfile } from '@sfxcode/nuxt-mongocamp-server'
 
 export function useMongocampAccount() {
   const { t } = useI18n()
   const { authApi } = useMongocampClientApi()
   const toast = useToast()
+  const { describeServerError } = useMongocampError()
 
   const changingPassword = ref(false)
 
@@ -13,15 +15,17 @@ export function useMongocampAccount() {
     return authApi.userProfile()
   }
 
-  async function changePassword(password: string): Promise<boolean> {
+  /** Server 3.6: the own password needs the current one (400 without, a wrong one is kind `wrongPassword`). */
+  async function changePassword(password: string, currentPassword: string): Promise<boolean> {
     changingPassword.value = true
     try {
-      const result = await authApi.updatePassword({ passwordUpdateRequest: { password } })
+      const result = await authApi.updatePassword({ passwordUpdateRequest: { password, currentPassword } })
       toast.add({ title: t('nuxtUiMongocamp.account.passwordChangedTitle'), description: t('nuxtUiMongocamp.account.passwordChangedDescription'), color: 'success' })
       return result.value
     }
     catch (e) {
-      toast.add({ title: t('nuxtUiMongocamp.account.changeFailedTitle'), description: e instanceof Error ? e.message : t('nuxtUiMongocamp.account.changeFailedFallback'), color: 'error' })
+      const described = await describeServerError(e, 'nuxtUiMongocamp.account.changeFailedFallback')
+      toast.add({ title: t('nuxtUiMongocamp.account.changeFailedTitle'), description: described.message, color: 'error' })
       return false
     }
     finally {
@@ -29,8 +33,9 @@ export function useMongocampAccount() {
     }
   }
 
-  async function regenerateApiKey(): Promise<string> {
-    const result = await authApi.generateNewApiKey()
+  /** Server 3.6: needs the current password; the key is answered once, the server stores only its hash. Rejects on a refusal. */
+  async function regenerateApiKey(currentPassword: string): Promise<string> {
+    const result = await authApi.generateNewApiKey({ currentPasswordRequest: { currentPassword } })
     return result.value
   }
 

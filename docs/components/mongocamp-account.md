@@ -26,12 +26,13 @@ Read-only: `user`, `isAdmin` (as a badge), and `roles` (as a badge list), fetche
 
 ## Change Password
 
-A single-field `FUDataEdit` form (`inputType: 'password'`, `validation: 'required|length:3'`, matching `MongocampLogin`'s rule).
+A `FUDataEdit` form with the **current password** and the new one (`inputType: 'password'`, `validation: 'required|length:3'`, matching `MongocampLogin`'s rule). Since server 3.6 the own password and api key can only be changed with the current password: without it the server answers `400`, a wrong one `401` (counted against `RATE_LIMIT_LOGIN`). The module turns that 401 into a `422` (kind `wrongPassword`, "The current password is wrong.") so the client library does not take it for a dead session and log the user out.
 
 ## API Key
 
 - **Regenerate** is behind a confirmation modal — regenerating immediately invalidates the current key.
 - The new key is displayed **once**, in a read-only copyable field with a visible warning that it won't be shown again (mirrors the copy-to-clipboard pattern in [`MongocampCollectionInfos`](/components/mongocamp-collection-infos)'s "Copy as TS Interface" button). A "Dismiss" button clears it from view once you've copied it.
+- **Regenerate API Key** asks for the current password in its dialog (a refusal stays in the dialog). Since server 3.6 the server stores only a hash of the key: it is answered once, by this call, and never read back (`apiKey` is `null` in every profile).
 - The component does not display the *current* API key anywhere — the server only returns a usable key at the moment it's (re)generated.
 
 ## Sessions

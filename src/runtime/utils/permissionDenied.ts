@@ -22,12 +22,23 @@ export function isPermissionDeniedBody(status: number, body: unknown): boolean {
   return code === NOT_AUTHORIZED_CODE && typeof msg === 'string' && /^user not authorized for\b/i.test(msg.trim())
 }
 
+/** Server 3.6: the refusal of a wrong `currentPassword` (own password / api key change) — `401`, code -1, this text. */
+export const WRONG_CURRENT_PASSWORD_MESSAGE = 'the current password is not valid'
+/** `true` for the 401 of a wrong current password: the token is fine, only the typed password is not. */
+export function isWrongCurrentPasswordBody(status: number, body: unknown): boolean {
+  if (status !== 401 || typeof body !== 'object' || body === null) return false
+  const { msg } = body as { msg?: unknown }
+  return typeof msg === 'string' && msg.trim().toLowerCase() === WRONG_CURRENT_PASSWORD_MESSAGE
+}
 export const permissionDeniedMiddleware: Middleware = {
   post: async ({ response }: ResponseContext): Promise<Response | undefined> => {
     if (response.status !== 401) return undefined
     try {
       const text = await response.clone().text()
-      if (!isPermissionDeniedBody(401, JSON.parse(text))) return undefined
+      const body = JSON.parse(text)
+      // a wrong current password is a 422 here: the dependency would take any 401 for a dead session and log the user out
+      if (isWrongCurrentPasswordBody(401, body)) return new Response(text, { status: 422, statusText: 'Unprocessable Entity', headers: new Headers(response.headers) })
+      if (!isPermissionDeniedBody(401, body)) return undefined
       return new Response(text, { status: 403, statusText: 'Forbidden', headers: new Headers(response.headers) })
     }
     catch {

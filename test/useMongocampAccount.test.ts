@@ -42,11 +42,11 @@ describe('changePassword', () => {
     mockAuthApi.updatePassword.mockResolvedValueOnce({ value: true })
 
     const { changePassword, changingPassword } = useMongocampAccount()
-    const promise = changePassword('new-password')
+    const promise = changePassword('new-password', 'old-password')
     expect(changingPassword.value).toBe(true)
     const result = await promise
 
-    expect(mockAuthApi.updatePassword).toHaveBeenCalledWith({ passwordUpdateRequest: { password: 'new-password' } })
+    expect(mockAuthApi.updatePassword).toHaveBeenCalledWith({ passwordUpdateRequest: { password: 'new-password', currentPassword: 'old-password' } })
     expect(result).toBe(true)
     expect(changingPassword.value).toBe(false)
     expect(mockToastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'success' }))
@@ -56,7 +56,7 @@ describe('changePassword', () => {
     mockAuthApi.updatePassword.mockRejectedValueOnce(new Error('boom'))
 
     const { changePassword, changingPassword } = useMongocampAccount()
-    const result = await changePassword('new-password')
+    const result = await changePassword('new-password', 'old-password')
 
     expect(result).toBe(false)
     expect(changingPassword.value).toBe(false)
@@ -65,13 +65,13 @@ describe('changePassword', () => {
 })
 
 describe('regenerateApiKey', () => {
-  it('calls authApi.generateNewApiKey with no arguments and returns the new key', async () => {
+  it('sends the current password (server 3.6) and returns the new key', async () => {
     mockAuthApi.generateNewApiKey.mockResolvedValueOnce({ value: 'new-api-key' })
 
     const { regenerateApiKey } = useMongocampAccount()
-    const result = await regenerateApiKey()
+    const result = await regenerateApiKey('my-password')
 
-    expect(mockAuthApi.generateNewApiKey).toHaveBeenCalledWith()
+    expect(mockAuthApi.generateNewApiKey).toHaveBeenCalledWith({ currentPasswordRequest: { currentPassword: 'my-password' } })
     expect(result).toBe('new-api-key')
   })
 })

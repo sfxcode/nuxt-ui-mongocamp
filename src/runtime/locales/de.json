@@ -564,6 +564,8 @@
       "passwordChangedDescription": "Ihr Passwort wurde aktualisiert.",
       "changeFailedTitle": "Änderung fehlgeschlagen",
       "changeFailedFallback": "Ihr Passwort konnte nicht geändert werden.",
+      "currentPassword": "Aktuelles Passwort",
+      "regenerateFailed": "Ein neuer API-Schlüssel konnte nicht erstellt werden.",
       "proxyNote": "Im Server-Proxy-Modus ist dies der Benutzer des API-Schlüssels des Servers. Sein Passwort und sein API-Schlüssel werden auf dem Server verwaltet — eine Änderung hier würde diese App aussperren.",
       "sessionsHeading": "Sitzungen",
       "sessionsHint": "Wo Sie angemeldet sind. Eine beendete Sitzung meldet das Gerät sofort ab.",
@@ -747,6 +749,7 @@
       "sessionRevoked": "Ihre Sitzung wurde zur Sicherheit beendet: Ihre Anmeldung wurde zweimal verwendet. Bitte melden Sie sich erneut an.",
       "emailUnverified": "Die E-Mail-Adresse ist noch nicht bestätigt. Öffnen Sie zuerst den Link der Bestätigungsmail.",
       "emailTaken": "Ein anderer Benutzer hat diese E-Mail-Adresse bereits.",
+      "wrongPassword": "Das aktuelle Passwort ist falsch.",
       "authLinkInvalid": "Dieser Link oder Code ist nicht mehr gültig (benutzt, abgelaufen oder unbekannt). Fordern Sie einen neuen an.",
       "variantsBusy": "Der Server erzeugt gerade Bilder. Versuchen Sie es gleich noch einmal."
     },

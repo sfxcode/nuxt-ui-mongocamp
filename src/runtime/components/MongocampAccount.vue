@@ -40,9 +40,17 @@ async function loadProfile() {
   }
 }
 
-const passwordData = ref({ password: '' })
+const passwordData = ref({ currentPassword: '', password: '' })
 
 const passwordSchema = reactive([
+  {
+    // server 3.6: the own password and api key can only be changed with the current password
+    $formkit: 'nuxtUIInput',
+    name: 'currentPassword',
+    label: t('nuxtUiMongocamp.account.currentPassword'),
+    inputType: 'password',
+    validation: 'required',
+  },
   {
     $formkit: 'nuxtUIInput',
     name: 'password',
@@ -53,26 +61,45 @@ const passwordSchema = reactive([
 ])
 
 async function handleChangePassword() {
-  const success = await changePassword(passwordData.value.password)
+  const success = await changePassword(passwordData.value.password, passwordData.value.currentPassword)
   if (success) {
-    passwordData.value = { password: '' }
+    passwordData.value = { currentPassword: '', password: '' }
   }
 }
 
 const isRegenerateModalOpen = ref(false)
 const newApiKey = ref<string | null>(null)
 
+// server 3.6: a new api key needs the current password (typed in the dialog, never kept)
+const regeneratePassword = ref('')
+const regenerateError = ref('')
+const regenerating = ref(false)
+
 function openRegenerateModal() {
+  regeneratePassword.value = ''
+  regenerateError.value = ''
   isRegenerateModalOpen.value = true
 }
 
 function closeRegenerateModal() {
   isRegenerateModalOpen.value = false
+  regeneratePassword.value = ''
 }
 
 async function handleRegenerateApiKey() {
-  newApiKey.value = await regenerateApiKey()
-  isRegenerateModalOpen.value = false
+  if (!regeneratePassword.value || regenerating.value) return
+  regenerating.value = true
+  regenerateError.value = ''
+  try {
+    newApiKey.value = await regenerateApiKey(regeneratePassword.value)
+    closeRegenerateModal()
+  }
+  catch (e) {
+    regenerateError.value = (await describeServerError(e, 'nuxtUiMongocamp.account.regenerateFailed')).message
+  }
+  finally {
+    regenerating.value = false
+  }
 }
 
 async function copyApiKey() {
@@ -463,6 +490,28 @@ if (!isProxyMode && !props.hideSessions) void loadSessions()
     >
       <template #body>
         <p>{{ t('nuxtUiMongocamp.account.confirmRegenerate') }}</p>
+        <UFormField
+          :label="t('nuxtUiMongocamp.account.currentPassword')"
+          class="mt-4"
+        >
+          <UInput
+            v-model="regeneratePassword"
+            type="password"
+            autocomplete="current-password"
+            class="w-full"
+            data-test="regenerate-password"
+            @keydown.enter="handleRegenerateApiKey"
+          />
+        </UFormField>
+        <UAlert
+          v-if="regenerateError"
+          class="mt-4"
+          color="error"
+          :variant="ui.alert.variant"
+          icon="i-lucide-circle-alert"
+          :description="regenerateError"
+          data-test="regenerate-error"
+        />
       </template>
       <template #footer>
         <UButton
@@ -474,6 +523,9 @@ if (!isProxyMode && !props.hideSessions) void loadSessions()
           :label="t('nuxtUiMongocamp.account.regenerate')"
           v-bind="ui.dangerAction"
           icon="i-lucide-key-round"
+          :disabled="!regeneratePassword"
+          :loading="regenerating"
+          data-test="regenerate-confirm"
           @click="handleRegenerateApiKey"
         />
       </template>
