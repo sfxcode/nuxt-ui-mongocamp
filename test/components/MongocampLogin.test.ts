@@ -23,7 +23,7 @@ function withUApp(component: unknown) {
 }
 
 function findInputByLabel(scope: DOMWrapper<Element>, labelText: string) {
-  const label = scope.findAll('label').find(l => l.text() === labelText)
+  const label = scope.findAll('label').find(l => l.text().replace(/\s*\*$/, '') === labelText)
   const id = label?.attributes('for')
   if (!id) throw new Error(`No label found with text "${labelText}"`)
   return scope.find(`#${id}`)

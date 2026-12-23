@@ -36,7 +36,7 @@ describe('MongocampVerifyEmail', () => {
     await vi.waitFor(() => expect(component.find('[role="alert"]').exists()).toBe(true))
     expect(component.find('[role="alert"]').text()).toContain('This link is no longer valid')
 
-    const id = component.findAll('label').find(l => l.text() === 'E-mail address')!.attributes('for')
+    const id = component.findAll('label').find(l => l.text().replace(/\s*\*$/, '') === 'E-mail address')!.attributes('for')
     await component.find(`#${id}`).setValue('me@example.org')
     await wait(200)
     // happy-dom: a click does not submit a non-modal form (see MongocampLogin.test.ts)

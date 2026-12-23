@@ -18,7 +18,7 @@ const mount = (route = '/', props: Record<string, unknown> = {}) =>
   mountSuspended(defineComponent({ setup: () => () => h(UApp, () => h(MongocampRegister, props)) }), { route })
 
 function input(scope: { findAll: DOMWrapper<Element>['findAll'], find: DOMWrapper<Element>['find'] }, label: string) {
-  const id = scope.findAll('label').find(l => l.text() === label)?.attributes('for')
+  const id = scope.findAll('label').find(l => l.text().replace(/\s*\*$/, '') === label)?.attributes('for')
   if (!id) throw new Error(`no label ${label}`)
   return scope.find(`#${id}`)
 }

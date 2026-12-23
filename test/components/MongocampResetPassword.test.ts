@@ -18,7 +18,7 @@ const failure = (status: number, body: unknown = {}) => Object.assign(new Error(
 type Mounted = Awaited<ReturnType<typeof mount>>
 async function fill(component: Mounted, values: Record<string, string>) {
   for (const [label, value] of Object.entries(values)) {
-    const id = component.findAll('label').find(l => l.text() === label)!.attributes('for')
+    const id = component.findAll('label').find(l => l.text().replace(/\s*\*$/, '') === label)!.attributes('for')
     await component.find(`#${id}`).setValue(value)
   }
   await wait(200)
