@@ -1,10 +1,8 @@
-import { existsSync } from 'node:fs'
 import { defineNuxtModule, addPlugin, addComponentsDir, createResolver, addImportsDir, addServerHandler } from '@nuxt/kit'
 import type { ModuleDependencies } from '@nuxt/schema'
 import { defu } from 'defu'
 import { consola } from 'consola'
 import { optionWarnings } from './optionWarnings'
-import { defaultFormkitConfigFile } from './formkitConfig'
 import type { MongocampPaths } from './runtime/utils/paths'
 import { DEFAULT_UI, uiClassNames } from './runtime/utils/uiTheme'
 import type { MongocampUiThemeInput } from './runtime/utils/uiTheme'
@@ -14,13 +12,6 @@ import type { MongocampUiThemeInput } from './runtime/utils/uiTheme'
 // `@nuxtjs/i18n`'s `langDir`) and inside `setup()`.
 const { resolve } = createResolver(import.meta.url)
 const runtimeDir = resolve('./runtime')
-
-// The app's own `formkit.config.*` wins; without one the module's default config is loaded, so the
-// forms of the module's components work without any FormKit setup in the app.
-function formkitDefaults(rootDir: string, configuredFile: string | undefined): { configFile?: string } {
-  const configFile = defaultFormkitConfigFile(rootDir, configuredFile, resolve(runtimeDir, 'formkit.config'), existsSync)
-  return configFile ? { configFile } : {}
-}
 
 // Module options TypeScript interface definition
 
@@ -184,15 +175,13 @@ export default defineNuxtModule<ModuleOptions>({
     // `paths` has no entry here: `useMongocampPaths()` fills in the defaults at runtime (`utils/paths.ts`).
   },
 
-  // A function, not an object: the FormKit entry depends on the app (does it bring its own config?).
-  // It has to be decided here — `@formkit/nuxt` is set up before this module's `setup()` runs, the
-  // same ordering trap as the i18n locales below.
-  moduleDependencies: (nuxt): ModuleDependencies => ({
+  // A function, not an object, because it has to be decided here — dependencies are set up before
+  // this module's `setup()` runs (the ordering trap of the i18n locales below). FormKit needs no entry
+  // of its own: `@sfxcode/nuxt-ui-formkit` >= 2 generates and registers the FormKit config.
+  moduleDependencies: (): ModuleDependencies => ({
     '@nuxt/ui': {},
     'unocss-nuxt-ui': {},
-    '@formkit/nuxt': {
-      defaults: formkitDefaults(nuxt.options.rootDir, (nuxt.options as { formkit?: { configFile?: string } }).formkit?.configFile),
-    },
+    '@formkit/nuxt': {},
     '@sfxcode/nuxt-ui-formkit': {},
     '@sfxcode/nuxt-mongocamp-server': {
       defaults: {

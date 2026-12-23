@@ -1,6 +1,6 @@
 # Server 2.0 and later
 
-The module needs **MongoCamp server 3.2** or later (3.6 is the tested one) (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^3.2.1) and `@sfxcode/nuxt-ui-formkit` ^1.8.0. It runs
+The module needs **MongoCamp server 3.2** or later (3.6 is the tested one) (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^3.2.1) and `@sfxcode/nuxt-ui-formkit` ^2.0.0. It runs
 **embedded** in your Nuxt app (`mongocamp.server.enabled`) or as the **standalone** image of the same package. The Scala
 `mongocamp-server` and the 1.x line are no longer supported, and there is no compatibility code for them.
 

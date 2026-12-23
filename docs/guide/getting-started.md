@@ -4,6 +4,8 @@
 
 ## Installation
 
+**Node 22.12 or newer** is required (a requirement of `@sfxcode/nuxt-ui-formkit` 2.x).
+
 ::: code-group
 
 ```bash [pnpm]
@@ -71,32 +73,25 @@ These modules are declared as `moduleDependencies` and are set up automatically 
 
 The module's dialogs are FormKit forms built from Nuxt UI inputs. Two things they need are set up for you:
 
-- **A FormKit config** with the Nuxt UI input types (`nuxtUIInput`, `nuxtUISwitch`, `nuxtUIListbox`, `nuxtUISelectMenu`, the repeater, …) and the asterisk on required fields. It is used when your app has no `formkit.config.ts` (or `.mjs` / `.js`) of its own.
+- **A FormKit config** with the Nuxt UI input types (`nuxtUIInput`, `nuxtUISwitch`, `nuxtUIListbox`, `nuxtUISelectMenu`, the repeater, …) and the asterisk on required fields. `@sfxcode/nuxt-ui-formkit` (2.0 or newer) generates and registers it, so no `formkit.config.ts` is needed.
 - **Default styles** for FormKit's label, help text, validation message and form spacing, built on Nuxt UI's colour tokens so they follow your theme. They load before your own stylesheets — any rule of yours wins — and `nuxtUiMongocamp: { formkitStyles: false }` switches them off.
 
 ### Your own FormKit config
 
-A `formkit.config.ts` in your app's root replaces the module's default completely. Register the inputs yourself, then add what you need:
+A `formkit.config.ts` in your app's root is **merged over** the generated config — you only add what you need (the inputs, icon loader and asterisk plugin are already there):
 
 ```ts
 // formkit.config.ts
 import type { DefaultConfigOptions } from '@formkit/vue'
-import { de, en } from '@formkit/i18n'
-import { nuxtUIInputs, nuxtUIOutputs } from '@sfxcode/nuxt-ui-formkit/definitions'
-import { addNuxtAsteriskPlugin } from '@sfxcode/nuxt-ui-formkit/plugins'
 
 const config: DefaultConfigOptions = {
-  locales: { en, de },
-  locale: 'en',
-  inputs: { ...nuxtUIInputs, ...nuxtUIOutputs }, // required by the module's forms
-  iconLoader: () => undefined,
-  plugins: [addNuxtAsteriskPlugin],
+  validationVisibility: 'blur',
 }
 
 export default config
 ```
 
-Without the `inputs` line the first dialog fails with FormKit error 600 (unknown input type).
+Locales, auto-animate and other switches are options of `@sfxcode/nuxt-ui-formkit` (`nuxtUiFormkit: { locales: ['en', 'de'], autoAnimate: true }`), see its [migration guide](https://sfxcode.github.io/nuxt-ui-formkit/getting-started/migration-2.0).
 
 If the dev server reloads the page the first time a form opens, Vite is optimising the FormKit packages late. Listing them avoids that; it is optional:
 

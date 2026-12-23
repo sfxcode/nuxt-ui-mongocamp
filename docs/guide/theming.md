@@ -147,7 +147,7 @@ The module's dialogs are FormKit forms. It ships small default styles for FormKi
 .formkit-label { font-weight: 600; color: var(--ui-text); }
 ```
 
-`nuxtUiMongocamp: { formkitStyles: false }` drops them entirely. A `formkit.config.ts` of your own replaces the module's FormKit config — see [Forms work without setup](/guide/getting-started#forms-work-without-setup).
+`nuxtUiMongocamp: { formkitStyles: false }` drops them entirely. A `formkit.config.ts` of your own is merged over the FormKit config that `@sfxcode/nuxt-ui-formkit` generates — see [Forms work without setup](/guide/getting-started#forms-work-without-setup).
 
 ## Layout
 
