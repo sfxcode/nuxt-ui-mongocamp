@@ -1,6 +1,22 @@
 # Changelog
 
 
+## v3.1.0
+
+[compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v3.0.7...v3.1.0)
+
+### 💅 Refactors
+
+- **forms:** Drop own formkit config, rely on nuxt-ui-formkit 2.0 auto-register ([1cd1f04](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/1cd1f04))
+
+### ✅ Tests
+
+- **users:** Wait for the async password update in CI ([6feac7e](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/6feac7e))
+
+### ❤️ Contributors
+
+- Sfxcode ([@sfxcode](https://github.com/sfxcode))
+
 ## v3.0.7
 
 [compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v3.0.6...v3.0.7)
