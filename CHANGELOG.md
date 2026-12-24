@@ -1,6 +1,18 @@
 # Changelog
 
 
+## v3.1.1
+
+[compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v3.1.0...v3.1.1)
+
+### 📦 Build
+
+- **deps:** Pin rolldown to 1.5.1 ([2d9e745](https://github.com/sfxcode/nuxt-ui-mongocamp/commit/2d9e745))
+
+### ❤️ Contributors
+
+- Sfxcode ([@sfxcode](https://github.com/sfxcode))
+
 ## v3.1.0
 
 [compare changes](https://github.com/sfxcode/nuxt-ui-mongocamp/compare/v3.0.7...v3.1.0)

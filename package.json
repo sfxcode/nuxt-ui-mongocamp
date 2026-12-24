@@ -1,6 +1,6 @@
 {
   "name": "@sfxcode/nuxt-ui-mongocamp",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "A Nuxt module that wraps @mongocamp/nuxt with ready-made UI components, composables, and a runtime plugin",
   "repository": "sfxcode/nuxt-ui-mongocamp",
   "homepage": "https://sfxcode.github.io/nuxt-ui-mongocamp/",
