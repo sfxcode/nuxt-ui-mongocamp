@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { useI18n, useMongocampClientApi, useMongocampStorage, useToast } from '#imports'
 import { useMongocampError } from './useMongocampError'
-import type { UserProfile } from '@sfxcode/nuxt-mongocamp-server'
+import type { UserProfile } from '@mongocamp/nuxt'
 
 export function useMongocampAccount() {
   const { t } = useI18n()

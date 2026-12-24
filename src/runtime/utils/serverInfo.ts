@@ -39,7 +39,7 @@ export interface CoreVersion {
 /**
  * The server core named by `GET /version` (server 2.8 `core: { name, version }`), or `null` when the answer has none or an
  * unusable one. `differs` compares the versions only — the stock server is `mongocamp-nitro-server` on
- * `@sfxcode/mongocamp-server-core` of the same version.
+ * `@mongocamp/server-core` of the same version.
  */
 export function coreVersionOf(version: unknown): CoreVersion | null {
   if (typeof version !== 'object' || version === null) return null

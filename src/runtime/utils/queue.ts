@@ -1,6 +1,6 @@
 // The job queue of server 3.0 (`GET /system/queue`, administrators): one-off jobs with retries; a job that used up its
 // attempts stays `failed` (dead letter) until it is retried or deleted. Pure helpers for `MongocampJobQueue`.
-import type { QueuedJob } from '@sfxcode/nuxt-mongocamp-server'
+import type { QueuedJob } from '@mongocamp/nuxt'
 
 export const QUEUE_STATES = ['pending', 'running', 'done', 'failed'] as const
 export type QueueState = typeof QUEUE_STATES[number]

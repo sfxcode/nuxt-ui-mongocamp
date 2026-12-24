@@ -1,5 +1,5 @@
 import { useMongocampClientApi } from '#imports'
-import type { DatabaseInfo, JobInformation } from '@sfxcode/nuxt-mongocamp-server'
+import type { DatabaseInfo, JobInformation } from '@mongocamp/nuxt'
 import { toCollectionStat } from '../utils/serverOverview'
 import type { CollectionStat } from '../utils/serverOverview'
 import { useMongocampJobs } from './useMongocampJobs'

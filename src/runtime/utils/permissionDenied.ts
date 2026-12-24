@@ -1,4 +1,4 @@
-import type { Middleware, ResponseContext } from '@sfxcode/nuxt-mongocamp-server/api'
+import type { Middleware, ResponseContext } from '@mongocamp/nuxt/api'
 
 // MongoCamp server 2.0 — by default, like 1.x before it — answers a request the user has no grant for — a collection without
 // a grant, a write with a read-only grant, every admin-only endpoint — with HTTP **401**, code 4011, and a message that says

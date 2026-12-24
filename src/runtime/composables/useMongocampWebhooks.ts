@@ -1,4 +1,4 @@
-import type { Webhook, WebhookRequest } from '@sfxcode/nuxt-mongocamp-server'
+import type { Webhook, WebhookRequest } from '@mongocamp/nuxt'
 import { useMongocampClientApi } from '#imports'
 import { ignoringNotFound } from '../utils/serverError'
 import { deliveryRow, webhookRow, type DeliveryRow, type WebhookRow } from '../utils/webhooks'

@@ -1,6 +1,6 @@
 // Own sessions of server 3.0 (`AUTH_SESSIONS=true`): `GET /auth/sessions` answers `{ id, createdAt, lastUsedAt, expiresAt,
 // userAgent?, ip?, current }` — pure helpers for the Sessions card of `MongocampAccount`.
-import type { Session } from '@sfxcode/nuxt-mongocamp-server'
+import type { Session } from '@mongocamp/nuxt'
 
 export interface SessionRow {
   id: string

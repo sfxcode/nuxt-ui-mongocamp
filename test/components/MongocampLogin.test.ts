@@ -34,7 +34,7 @@ const mockRequestLoginLink = vi.fn()
 const mockLoginWithLink = vi.fn()
 
 // useMongocampAuth is a genuine Nuxt auto-import (from '#imports', re-exported by
-// @sfxcode/nuxt-mongocamp-server) — mockNuxtImport is the right tool, same as
+// @mongocamp/nuxt) — mockNuxtImport is the right tool, same as
 // test/components/MongocampCollectionData.test.ts's useMongocampApi mock. `navigateTo` itself
 // is deliberately left real (not mocked) — Nuxt's own internals reference it during app boot,
 // before this file's top-level consts finish initializing, so mocking it here trips a

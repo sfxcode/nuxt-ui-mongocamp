@@ -1,4 +1,4 @@
-import { parseJsonKeepingLongs } from '@sfxcode/nuxt-mongocamp-server/client'
+import { parseJsonKeepingLongs } from '@mongocamp/nuxt/client'
 
 // MongoCamp sends a 64-bit integer as a bare JSON number with every digit (`"big": 9007199254740993`, verified on server
 // 1.6.3 with the raw response text), but the generated client reads a response with `JSON.parse`, which rounds anything

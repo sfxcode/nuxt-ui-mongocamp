@@ -3,7 +3,7 @@
 // user or on any of its roles) may do everything. Which grant counts where follows server 2.6 (utils/grantMatching.ts:
 // `COLLECTION` by name or `*`; a GridFS bucket by `BUCKET` / `BUCKET_META`, never by a collection grant on its `.files`).
 // A bucket is one column, keyed `bucket:<name>` (`bucketKey`), instead of its `.files` / `.chunks` collections.
-import type { Grant, Role, UserProfile } from '@sfxcode/nuxt-mongocamp-server'
+import type { Grant, Role, UserProfile } from '@mongocamp/nuxt'
 import { groupCollectionNames } from './collectionNames'
 import { bucketPermission, permissionFromGrants } from './grantMatching'
 import type { GrantPermission } from './grantMatching'

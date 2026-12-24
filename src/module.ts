@@ -70,7 +70,7 @@ export interface ModuleOptions {
    * the whole profile of the last login or token refresh — every grant and the API key — and a user with many grants
    * exceeds the browser's ~4 KB cookie limit, so the login silently fails. The module reads grants from the server
    * (`useMongocampPermissions`), never from the session; only `useMongocampAuth().userGrants` of
-   * `@sfxcode/nuxt-mongocamp-server` comes back empty with it. A larger cookie from before is shrunk on the next start.
+   * `@mongocamp/nuxt` comes back empty with it. A larger cookie from before is shrunk on the next start.
    * Default false.
    */
   compactSession?: boolean
@@ -183,7 +183,7 @@ export default defineNuxtModule<ModuleOptions>({
     'unocss-nuxt-ui': {},
     '@formkit/nuxt': {},
     '@sfxcode/nuxt-ui-formkit': {},
-    '@sfxcode/nuxt-mongocamp-server': {
+    '@mongocamp/nuxt': {
       defaults: {
         paginationSize: 500,
         refreshToken: true,

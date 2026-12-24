@@ -2,7 +2,7 @@
 // administrator's write carries the header: `createdBy`/`owner` become that user and the audit record names the user and, as
 // `actedBy`, the administrator. **The grants stay the administrator's** — it is attribution, not impersonation. Pure: only
 // type imports from the API, no Nuxt/Vue.
-import type { Middleware, RequestContext, ResponseContext } from '@sfxcode/nuxt-mongocamp-server/api'
+import type { Middleware, RequestContext, ResponseContext } from '@mongocamp/nuxt/api'
 
 export const ACT_AS_HEADER = 'X-AUTH-ACT-AS'
 /** The `useState` key of the active state (shared by the composable and the API middleware). */

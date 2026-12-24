@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { AdminApi, CollectionApi, Configuration } from '@sfxcode/nuxt-mongocamp-server/api'
-import { createMongocampApis } from '@sfxcode/nuxt-mongocamp-server/client'
+import { AdminApi, CollectionApi, Configuration } from '@mongocamp/nuxt/api'
+import { createMongocampApis } from '@mongocamp/nuxt/client'
 import { installPermissionDeniedMiddleware, isPermissionDeniedBody, isWrongCurrentPasswordBody, permissionDeniedMiddleware } from '../src/runtime/utils/permissionDenied'
 
 const body = (msg: string, code = 4011) => JSON.stringify({ code, msg, additionalInfo: '' })

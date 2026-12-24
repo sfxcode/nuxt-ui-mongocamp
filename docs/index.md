@@ -4,7 +4,7 @@ layout: home
 hero:
   name: nuxt-ui-mongocamp
   text: MongoCamp UI for Nuxt
-  tagline: Ready-made components, composables, and route protection on top of @sfxcode/nuxt-mongocamp-server, built with Nuxt UI and FormKit.
+  tagline: Ready-made components, composables, and route protection on top of @mongocamp/nuxt, built with Nuxt UI and FormKit.
   actions:
     - theme: brand
       text: Get Started

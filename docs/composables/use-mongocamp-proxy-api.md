@@ -1,6 +1,6 @@
 # useMongocampProxyApi
 
-Client-side drop-in for `@sfxcode/nuxt-mongocamp-server`'s `useMongocampApi()` — same returned shape (`adminApi`, `documentApi`, `collectionApi`, `fileApi`, …), but every API instance is pointed at this module's local proxy route instead of the real MongoCamp URL.
+Client-side drop-in for `@mongocamp/nuxt`'s `useMongocampApi()` — same returned shape (`adminApi`, `documentApi`, `collectionApi`, `fileApi`, …), but every API instance is pointed at this module's local proxy route instead of the real MongoCamp URL.
 
 ```ts
 const { adminApi, documentApi, /* ... */ } = useMongocampProxyApi()

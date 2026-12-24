@@ -20,7 +20,7 @@ const grants = [
 
 | Prop | Type | Description |
 |---|---|---|
-| `grants` | `Grant[]` | Required. The grants to list (the `Grant` type from `@sfxcode/nuxt-mongocamp-server`) |
+| `grants` | `Grant[]` | Required. The grants to list (the `Grant` type from `@mongocamp/nuxt`) |
 
 ## Behavior
 

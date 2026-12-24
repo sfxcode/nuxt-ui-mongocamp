@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { DatabaseInfo, JobInformation } from '@sfxcode/nuxt-mongocamp-server'
+import type { DatabaseInfo, JobInformation } from '@mongocamp/nuxt'
 import { nextJobs, overviewTotals, rankCollections, shareSlices, toCollectionStat } from '../src/runtime/utils/serverOverview'
 import type { CollectionStat } from '../src/runtime/utils/serverOverview'
 

@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n, useMongocampSystem } from '#imports'
 import { useNuxtApp } from '#app'
-import type { Capabilities, SystemStats } from '@sfxcode/nuxt-mongocamp-server'
+import type { Capabilities, SystemStats } from '@mongocamp/nuxt'
 import { useMongocampAutoRefresh } from '../composables/useMongocampAutoRefresh'
 import { formatBytes } from '../utils/formatBytes'
 import { connectionUsage, coreVersionOf, formatCount, formatUptime, OP_COUNTER_KEYS } from '../utils/serverInfo'

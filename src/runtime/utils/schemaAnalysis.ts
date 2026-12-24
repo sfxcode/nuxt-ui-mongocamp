@@ -1,4 +1,4 @@
-import type { SchemaAnalysis, SchemaAnalysisField } from '@sfxcode/nuxt-mongocamp-server'
+import type { SchemaAnalysis, SchemaAnalysisField } from '@mongocamp/nuxt'
 import { comparePaths } from './analyzeSamples'
 import type { FieldStatistic, SampleAnalysis, ValueKind } from './analyzeSamples'
 

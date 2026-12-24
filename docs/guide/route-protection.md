@@ -41,7 +41,7 @@ Route parts are glob patterns matched with [`minimatch`](https://www.npmjs.com/p
 
 This middleware is **UI-level gating**, not access control — it only decides which pages render, not which data is reachable. Actual data access is still protected server-side by MongoCamp's own tokens/api key, independently of this middleware.
 
-Login state lives in the `mongocamp-session` **cookie** (`{ token, profile }`, 30 days by default, shared by every tab of the same origin), which the browser sends with each request. Older versions of the underlying `@sfxcode/nuxt-mongocamp-server` kept it in `sessionStorage`, which server-side rendering can never see — if you are on such a version, an SSR app evaluates `isLoggedIn` as `false` on every server-rendered request and redirects logged-in users on a hard refresh. With the cookie, SSR can in principle read the session, but this module's own tests and playground all run with `ssr: false`, so `useGlobalAuthMiddleware` is not verified against an SSR app.
+Login state lives in the `mongocamp-session` **cookie** (`{ token, profile }`, 30 days by default, shared by every tab of the same origin), which the browser sends with each request. Older versions of the underlying `@mongocamp/nuxt` kept it in `sessionStorage`, which server-side rendering can never see — if you are on such a version, an SSR app evaluates `isLoggedIn` as `false` on every server-rendered request and redirects logged-in users on a hard refresh. With the cookie, SSR can in principle read the session, but this module's own tests and playground all run with `ssr: false`, so `useGlobalAuthMiddleware` is not verified against an SSR app.
 
 ## A stale session looks logged in
 
@@ -96,7 +96,7 @@ nuxtUiMongocamp: {
 
 ## Checking auth/role state in components
 
-`@sfxcode/nuxt-mongocamp-server`'s `useMongocampAuth()` exposes raw login state (`isLoggedIn`, `login`, `logout`); this module's [`useMongocampRoles`](/composables/use-mongocamp-roles) adds `isAdmin`/`isManager`/`isAllowedPathForRoute` on top — the same composable the middleware itself uses. Use it to conditionally render navigation, exactly like the playground's `default.vue` layout does:
+`@mongocamp/nuxt`'s `useMongocampAuth()` exposes raw login state (`isLoggedIn`, `login`, `logout`); this module's [`useMongocampRoles`](/composables/use-mongocamp-roles) adds `isAdmin`/`isManager`/`isAllowedPathForRoute` on top — the same composable the middleware itself uses. Use it to conditionally render navigation, exactly like the playground's `default.vue` layout does:
 
 ```ts
 const { isAdmin, isManager } = useMongocampRoles()

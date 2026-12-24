@@ -1,6 +1,6 @@
 // Outbound webhooks of server 3.0 (`/system/webhooks`, administrators): a signed POST per document event, retried through
 // the queue. Pure helpers for `MongocampWebhooks`.
-import type { Webhook, WebhookDelivery, WebhookRequest } from '@sfxcode/nuxt-mongocamp-server'
+import type { Webhook, WebhookDelivery, WebhookRequest } from '@mongocamp/nuxt'
 
 export const WEBHOOK_EVENTS = ['document:create', 'document:update', 'document:delete', 'document:restore'] as const
 export const ALL_EVENTS = '*'

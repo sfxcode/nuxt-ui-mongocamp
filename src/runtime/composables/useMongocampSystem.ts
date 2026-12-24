@@ -1,5 +1,5 @@
 import { useMongocampClientApi } from '#imports'
-import type { Capabilities, ClusterMemberInformation, DatabaseInfo, SystemStats } from '@sfxcode/nuxt-mongocamp-server'
+import type { Capabilities, ClusterMemberInformation, DatabaseInfo, SystemStats } from '@mongocamp/nuxt'
 import { buildConfigRows } from '../utils/configRows'
 import type { ConfigRow } from '../utils/configRows'
 

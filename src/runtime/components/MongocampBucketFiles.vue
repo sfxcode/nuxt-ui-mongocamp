@@ -2,7 +2,7 @@
 import { computed, h, onBeforeUnmount, ref, resolveComponent, watch } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import type { Column } from '@tanstack/vue-table'
-import type { FileInformation } from '@sfxcode/nuxt-mongocamp-server'
+import type { FileInformation } from '@mongocamp/nuxt'
 import { useI18n, useToast } from '#imports'
 import useMongocampCollectionPaging from '../composables/useMongocampCollectionPaging'
 import { useMongocampFiles } from '../composables/useMongocampFiles'

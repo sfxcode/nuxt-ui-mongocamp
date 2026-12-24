@@ -1,6 +1,6 @@
 # useMongocampClientApi
 
-The mode-switching indirection every other composable/component in this module calls instead of `@sfxcode/nuxt-mongocamp-server`'s `useMongocampApi()` directly — a drop-in with the exact same return shape.
+The mode-switching indirection every other composable/component in this module calls instead of `@mongocamp/nuxt`'s `useMongocampApi()` directly — a drop-in with the exact same return shape.
 
 ```ts
 const { adminApi, documentApi, collectionApi, /* ... */ } = useMongocampClientApi()

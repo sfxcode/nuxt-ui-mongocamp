@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Grant, Role, UserProfile } from '@sfxcode/nuxt-mongocamp-server'
+import type { Grant, Role, UserProfile } from '@mongocamp/nuxt'
 import { bucketKey, buildPermissionMatrix, cellCode, cellLetters, collectionsNobodyCan, filterMatrix, hasAnyPermission, matrixToCsvRows, usersWithoutRoles } from '../src/runtime/utils/permissionMatrix'
 
 const grant = (name: string, read: boolean, write = false, administrate = false, grantType: Grant['grantType'] = 'COLLECTION'): Grant => ({ name, read, write, administrate, grantType })

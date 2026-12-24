@@ -2,7 +2,7 @@ import { useMongocampClientApi } from '#imports'
 import useMongocampDocument from './useMongocampDocument'
 import { runBatchInsert } from '../utils/batchInsert'
 import type { BatchInsertResult } from '../utils/batchInsert'
-import type { ImportResponse } from '@sfxcode/nuxt-mongocamp-server'
+import type { ImportResponse } from '@mongocamp/nuxt'
 
 export type { BatchInsertResult } from '../utils/batchInsert'
 

@@ -27,8 +27,8 @@ const base = '/api/mongocamp-server'
 const collection = `e2e_embedded_${Date.now()}`
 // the server core that runs is the one installed (the baseline test below checks it is at least 2.11)
 // (the wrapper pins its core exactly; the packages' `exports` hide package.json from require.resolve)
-const wrapperManifest = JSON.parse(readFileSync(fileURLToPath(new URL('../node_modules/@sfxcode/nuxt-mongocamp-server/package.json', import.meta.url)), 'utf8')) as { dependencies: Record<string, string> }
-const coreVersion = wrapperManifest.dependencies['@sfxcode/mongocamp-server-core']!
+const wrapperManifest = JSON.parse(readFileSync(fileURLToPath(new URL('../node_modules/@mongocamp/nuxt/package.json', import.meta.url)), 'utf8')) as { dependencies: Record<string, string> }
+const coreVersion = wrapperManifest.dependencies['@mongocamp/server-core']!
 
 describe.skipIf(!available)('embedded MongoCamp server', async () => {
   await setup({
@@ -698,7 +698,7 @@ describe.skipIf(!available)('embedded MongoCamp server', async () => {
 
     it('answers the version of the server core', async () => {
       const version = await $fetch<{ name: string, version: string, core: { name: string, version: string } }>(`${base}/version`)
-      expect(version.core).toEqual({ name: '@sfxcode/mongocamp-server-core', version: coreVersion })
+      expect(version.core).toEqual({ name: '@mongocamp/server-core', version: coreVersion })
     })
 
     it('exposes the cursor header through CORS and denies $collStats/$indexStats by default', async () => {

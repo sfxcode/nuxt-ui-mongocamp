@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import type { SchemaAnalysis } from '@sfxcode/nuxt-mongocamp-server'
+import type { SchemaAnalysis } from '@mongocamp/nuxt'
 import { analysisSampleSize, analysisTimeoutMs, FULL_ANALYSIS_MAX_DOCUMENTS, kindOfServerType, statisticsFromSchemaAnalysis } from '../src/runtime/utils/schemaAnalysis'
 
 // shaped like the real answer of server 1.6.3 for a 5 000-document collection (recorded 2026-11-03)

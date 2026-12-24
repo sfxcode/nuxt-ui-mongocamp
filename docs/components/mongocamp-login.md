@@ -50,7 +50,7 @@ With `passwordless` the card asks for the address ⇒ `useMongocampAuth().reques
 ## Behavior
 
 - Fields: `userId` (email, required) and `password` (required, min length 3), rendered via `nuxtUIInput`. Both fill the card's width.
-- Calls `login(userId, password)` from `useMongocampAuth()` (provided by `@sfxcode/nuxt-mongocamp-server`).
+- Calls `login(userId, password)` from `useMongocampAuth()` (provided by `@mongocamp/nuxt`).
 - On success: saves `userId` to the `mongocamp_login` cookie and navigates to `redirectPath`.
 - On failure: shows a generic "Wrong Login or Password !" message — not the API's actual error message, so failures never leak server-side details into the UI.
 - Server 2.11 `RATE_LIMIT_LOGIN`: after too many failed logins the server refuses every login for a while (`429`, also with the right password) — the form says "Too many failed logins. Try again in 7 s." (the seconds from `Retry-After`; without the header, "Wait a moment and try again.").

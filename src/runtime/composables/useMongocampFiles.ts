@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { useI18n, useMongocampClientApi, useRuntimeConfig, useToast } from '#imports'
-import type { BucketInformation, FileInformation } from '@sfxcode/nuxt-mongocamp-server'
+import type { BucketInformation, FileInformation } from '@mongocamp/nuxt'
 import { BUCKET_COLLECTION_SUFFIX } from '../utils/collectionProtection'
 import { isFilterTooLong, MAX_ENCODED_FILTER_LENGTH } from '../utils/requestLimits'
 import { ignoringNotFound } from '../utils/serverError'

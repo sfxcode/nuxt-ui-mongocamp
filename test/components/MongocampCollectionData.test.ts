@@ -104,7 +104,7 @@ function serveTyped(doc: unknown) {
 }
 
 // useMongocampApi is a genuine Nuxt auto-import (from '#imports', re-exported by
-// @sfxcode/nuxt-mongocamp-server) — unlike this module's own composables (imported via
+// @mongocamp/nuxt) — unlike this module's own composables (imported via
 // relative paths, mocked with plain vi.mock elsewhere), so mockNuxtImport is the right tool
 // here. It also covers useMongocampFiles's internal useMongocampApi() call, since both
 // resolve through the same auto-import binding.

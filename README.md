@@ -6,13 +6,13 @@
 [![Nuxt][nuxt-src]][nuxt-href]
 [![Docs][docs-src]][docs-href]
 
-A Nuxt module that wraps [`@sfxcode/nuxt-mongocamp-server`](https://www.npmjs.com/package/@sfxcode/nuxt-mongocamp-server) with ready-made UI components, composables, and a runtime plugin. Add the module to your Nuxt app and get MongoCamp authentication, user/role management, and collection access out of the box — built on [Nuxt UI](https://ui.nuxt.com) and [FormKit](https://formkit.com).
+A Nuxt module that wraps [`@mongocamp/nuxt`](https://www.npmjs.com/package/@mongocamp/nuxt) with ready-made UI components, composables, and a runtime plugin. Add the module to your Nuxt app and get MongoCamp authentication, user/role management, and collection access out of the box — built on [Nuxt UI](https://ui.nuxt.com) and [FormKit](https://formkit.com).
 
 - [✨ Release Notes](/CHANGELOG.md)
 
 ## Requirements
 
-**Node 22.12 or newer** (required by `@sfxcode/nuxt-ui-formkit` 2.x). MongoCamp server **2.0** (`mongocamp-nitro-server`, with `@sfxcode/nuxt-mongocamp-server` ^2.0.0) — embedded in your Nuxt app (`mongocamp.server.enabled`) or as the standalone image. The Scala server and the 1.x line are not supported. The dependency runs on **Nitro 3**: add `nitro` to your app's dependencies. See [Server 2.0](https://sfxcode.github.io/nuxt-ui-mongocamp/guide/server-2-0).
+**Node 22.12 or newer** (required by `@sfxcode/nuxt-ui-formkit` 2.x). MongoCamp server **2.0** (`mongocamp-nitro-server`, with `@mongocamp/nuxt` ^2.0.0) — embedded in your Nuxt app (`mongocamp.server.enabled`) or as the standalone image. The Scala server and the 1.x line are not supported. The dependency runs on **Nitro 3**: add `nitro` to your app's dependencies. See [Server 2.0](https://sfxcode.github.io/nuxt-ui-mongocamp/guide/server-2-0).
 
 ## Features
 
@@ -32,7 +32,7 @@ These modules are declared as `moduleDependencies` and are automatically set up 
 | [`unocss-nuxt-ui`](https://www.npmjs.com/package/unocss-nuxt-ui) | UnoCSS preset that matches Nuxt UI's design tokens |
 | [`@formkit/nuxt`](https://formkit.com/getting-started/installation#with-nuxt) | FormKit core integration for Nuxt |
 | [`@sfxcode/nuxt-ui-formkit`](https://www.npmjs.com/package/@sfxcode/nuxt-ui-formkit) | Nuxt UI input types for FormKit (`nuxtUIInput`, `nuxtUISwitch`, `nuxtUIListbox`, `nuxtUISelectMenu`) |
-| [`@sfxcode/nuxt-mongocamp-server`](https://www.npmjs.com/package/@sfxcode/nuxt-mongocamp-server) | MongoCamp REST API client, auth state, and `useMongocampApi()` / `useMongocampAuth()` composables |
+| [`@mongocamp/nuxt`](https://www.npmjs.com/package/@mongocamp/nuxt) | MongoCamp REST API client, auth state, and `useMongocampApi()` / `useMongocampAuth()` composables |
 
 ## Quick Setup
 
@@ -52,7 +52,7 @@ export default defineNuxtConfig({
 })
 ```
 
-or with `mongocamp: { url: process.env.MONGOCAMP_URL }` for a running MongoCamp 2.0 server. The `mongocamp` key is forwarded to `@sfxcode/nuxt-mongocamp-server`; the embedded server uses MongoDB at `CONNECTION_HOST`/`CONNECTION_PORT` (default `localhost:27017`).
+or with `mongocamp: { url: process.env.MONGOCAMP_URL }` for a running MongoCamp 2.0 server. The `mongocamp` key is forwarded to `@mongocamp/nuxt`; the embedded server uses MongoDB at `CONNECTION_HOST`/`CONNECTION_PORT` (default `localhost:27017`).
 
 ## Components
 
@@ -258,7 +258,7 @@ nuxtUiMongocamp: {
 
 See [Configuration](https://sfxcode.github.io/nuxt-ui-mongocamp/guide/configuration) for details on each option, and [Server Proxy Auth](https://sfxcode.github.io/nuxt-ui-mongocamp/guide/server-proxy-auth) for the api-key-only, no-login mode `useServerProxy` enables.
 
-The MongoCamp server is configured separately, under the `mongocamp` key (provided by `@sfxcode/nuxt-mongocamp-server`):
+The MongoCamp server is configured separately, under the `mongocamp` key (provided by `@mongocamp/nuxt`):
 
 ```ts
 mongocamp: {

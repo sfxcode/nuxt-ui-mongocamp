@@ -1,6 +1,6 @@
 # useMongocampAccount
 
-Wraps the `authApi` methods **not** already surfaced by `@sfxcode/nuxt-mongocamp-server`'s own `useMongocampAuth()` (`login`, `logout`, `isAuthenticated`, `isLoggedIn`, `userRoles`, `userGrants`). Powers [`MongocampAccount`](/components/mongocamp-account).
+Wraps the `authApi` methods **not** already surfaced by `@mongocamp/nuxt`'s own `useMongocampAuth()` (`login`, `logout`, `isAuthenticated`, `isLoggedIn`, `userRoles`, `userGrants`). Powers [`MongocampAccount`](/components/mongocamp-account).
 
 ```ts
 const {
@@ -38,4 +38,4 @@ Calls `authApi.generateNewApiKey()` and returns the raw key string. **This is th
 
 ## No manual "refresh session" method
 
-`@sfxcode/nuxt-mongocamp-server`'s `useMongocampAuth()` already runs a background `setInterval` that calls `authApi.refreshToken()` automatically (gated by the module's `refreshToken`/`tokenRefreshInterval` options, both defaulted to `true`/`5000` in this module's `moduleDependencies`) for as long as the user is logged in. A manual refresh method here would just duplicate that — there's intentionally no `refreshSession()` export.
+`@mongocamp/nuxt`'s `useMongocampAuth()` already runs a background `setInterval` that calls `authApi.refreshToken()` automatically (gated by the module's `refreshToken`/`tokenRefreshInterval` options, both defaulted to `true`/`5000` in this module's `moduleDependencies`) for as long as the user is logged in. A manual refresh method here would just duplicate that — there's intentionally no `refreshSession()` export.

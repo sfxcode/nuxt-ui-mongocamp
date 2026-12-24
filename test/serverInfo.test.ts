@@ -46,7 +46,7 @@ describe('connectionUsage', () => {
 
 // server 2.8: `GET /version` names the server core that runs (the application above may have its own name and version)
 describe('coreVersionOf', () => {
-  const core = { name: '@sfxcode/mongocamp-server-core', version: '2.8.0' }
+  const core = { name: '@mongocamp/server-core', version: '2.8.0' }
 
   it('reads the core and says whether its version differs from the application\'s', () => {
     expect(coreVersionOf({ name: 'mongocamp-nitro-server', version: '2.8.0', core })).toEqual({ ...core, differs: false })

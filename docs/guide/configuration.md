@@ -49,7 +49,7 @@ export default defineNuxtConfig({
 
 **Nothing is protected by default.** With every route-part option left as `[]`, `useGlobalAuthMiddleware: false`, and no page under a protected path, an app that adds this module gets no access restrictions at all — you must explicitly opt in by enabling the middleware and listing your protected route patterns. This is a deliberate design: the module makes no assumption about your app's URL structure (earlier versions hardcoded `/admin`/`/secured` prefixes). See [`useMongocampRoles`](/composables/use-mongocamp-roles) for the composable backing all of this, and [Route Protection](/guide/route-protection) for a full walkthrough.
 
-All MongoCamp-server-specific configuration happens under the separate `mongocamp` key, which is forwarded to `@sfxcode/nuxt-mongocamp-server` (declared as a `moduleDependency`):
+All MongoCamp-server-specific configuration happens under the separate `mongocamp` key, which is forwarded to `@mongocamp/nuxt` (declared as a `moduleDependency`):
 
 ```ts
 export default defineNuxtConfig({

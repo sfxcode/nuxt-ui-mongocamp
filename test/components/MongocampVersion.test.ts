@@ -78,7 +78,7 @@ describe('MongocampVersion', () => {
 
 // server 2.8: the version answer names the server core (plan 37 phase 6)
 describe('MongocampVersion — server core', () => {
-  const core = { name: '@sfxcode/mongocamp-server-core', version: '2.8.0' }
+  const core = { name: '@mongocamp/server-core', version: '2.8.0' }
   let before: unknown
   beforeEach(() => {
     before = useNuxtApp().$mongocampVersion.value
@@ -94,7 +94,7 @@ describe('MongocampVersion — server core', () => {
   it('names the core in the tooltip, and in the badge only when its version differs from the application\'s', async () => {
     const same = await mountWith({ name: 'mongocamp-nitro-server', version: '2.8.0', core })
     expect(same.text()).toBe('mongocamp-nitro-server v2.8.0')
-    expect(same.attributes('title')).toBe('Server core: @sfxcode/mongocamp-server-core v2.8.0')
+    expect(same.attributes('title')).toBe('Server core: @mongocamp/server-core v2.8.0')
 
     const other = await mountWith({ name: 'my-app', version: '1.3.0', core })
     expect(other.text()).toBe('my-app v1.3.0 · core v2.8.0')

@@ -1,6 +1,6 @@
 # useMongocampRoles
 
-Role- and route-pattern-based access checks, built on top of `@sfxcode/nuxt-mongocamp-server`'s `useMongocampAuth()`/`useMongocampStorage()`. Powers the global navigation guard registered by this module's runtime [plugin](https://github.com/sfxcode/nuxt-ui-mongocamp/blob/main/src/runtime/plugin.ts).
+Role- and route-pattern-based access checks, built on top of `@mongocamp/nuxt`'s `useMongocampAuth()`/`useMongocampStorage()`. Powers the global navigation guard registered by this module's runtime [plugin](https://github.com/sfxcode/nuxt-ui-mongocamp/blob/main/src/runtime/plugin.ts).
 
 ```ts
 const {
@@ -19,7 +19,7 @@ const {
 
 ## Configuration
 
-Reads six options from `nuxtUiMongocamp` (this module's own config key, distinct from the `mongocamp` key that passes through to `@sfxcode/nuxt-mongocamp-server`) via `useRuntimeConfig().public.nuxtUiMongocampOptions`:
+Reads six options from `nuxtUiMongocamp` (this module's own config key, distinct from the `mongocamp` key that passes through to `@mongocamp/nuxt`) via `useRuntimeConfig().public.nuxtUiMongocampOptions`:
 
 ```ts
 export default defineNuxtConfig({
@@ -100,5 +100,5 @@ Disallowed routes redirect to `notAllowedPath` (default `'/'`; set it to e.g. `'
 
 ## Related
 
-- `@sfxcode/nuxt-mongocamp-server`'s `useMongocampAuth()` / `useMongocampStorage()` — the underlying login state and stored profile this composable reads
+- `@mongocamp/nuxt`'s `useMongocampAuth()` / `useMongocampStorage()` — the underlying login state and stored profile this composable reads
 - [`useMongocampAccount`](/composables/use-mongocamp-account) — profile self-service, not access control

@@ -117,8 +117,8 @@ describe('MongocampServerInfo — server core', () => {
   }
 
   it('lists the server core under the MongoCamp version', async () => {
-    const c = await mountWith({ name: 'mongocamp-nitro-server', version: '2.8.0', core: { name: '@sfxcode/mongocamp-server-core', version: '2.8.0' } })
-    expect(c.find('[data-testid="core-version"]').text()).toBe('@sfxcode/mongocamp-server-core v2.8.0')
+    const c = await mountWith({ name: 'mongocamp-nitro-server', version: '2.8.0', core: { name: '@mongocamp/server-core', version: '2.8.0' } })
+    expect(c.find('[data-testid="core-version"]').text()).toBe('@mongocamp/server-core v2.8.0')
   })
 
   it('has no such row when the server does not name its core', async () => {

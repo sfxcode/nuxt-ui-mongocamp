@@ -1,7 +1,7 @@
 // Typed numbers from the two places the server shows storage and index usage: `getCollectionInformation`
 // (`CollectionStatus`) and the `$indexStats` aggregation stage. Pure mapping — the server's own `ns` (database name),
 // `host` (database address) and the index `spec` are deliberately not carried over.
-import type { CollectionStatus } from '@sfxcode/nuxt-mongocamp-server'
+import type { CollectionStatus } from '@mongocamp/nuxt'
 
 export interface CollectionStorage {
   collectionType: string

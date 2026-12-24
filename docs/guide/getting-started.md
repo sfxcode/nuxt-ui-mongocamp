@@ -1,6 +1,6 @@
 # Getting Started
 
-`@sfxcode/nuxt-ui-mongocamp` is a Nuxt module that wraps [`@sfxcode/nuxt-mongocamp-server`](https://www.npmjs.com/package/@sfxcode/nuxt-mongocamp-server) with ready-made UI components, composables, and a runtime plugin. Add it to your Nuxt app and get MongoCamp authentication, user/role management, and collection browsing out of the box — built on [Nuxt UI](https://ui.nuxt.com) and [FormKit](https://formkit.com).
+`@sfxcode/nuxt-ui-mongocamp` is a Nuxt module that wraps [`@mongocamp/nuxt`](https://www.npmjs.com/package/@mongocamp/nuxt) with ready-made UI components, composables, and a runtime plugin. Add it to your Nuxt app and get MongoCamp authentication, user/role management, and collection browsing out of the box — built on [Nuxt UI](https://ui.nuxt.com) and [FormKit](https://formkit.com).
 
 ## Installation
 
@@ -54,7 +54,7 @@ export default defineNuxtConfig({
 })
 ```
 
-The `mongocamp` key is forwarded to `@sfxcode/nuxt-mongocamp-server` — see [Configuration](/guide/configuration) for the full option list and [Server 2.0](/guide/server-2-0) for what the server version means for your code.
+The `mongocamp` key is forwarded to `@mongocamp/nuxt` — see [Configuration](/guide/configuration) for the full option list and [Server 2.0](/guide/server-2-0) for what the server version means for your code.
 
 ## Module dependencies
 
@@ -66,7 +66,7 @@ These modules are declared as `moduleDependencies` and are set up automatically 
 | [`unocss-nuxt-ui`](https://www.npmjs.com/package/unocss-nuxt-ui) | UnoCSS preset matching Nuxt UI's design tokens |
 | [`@formkit/nuxt`](https://formkit.com/getting-started/installation#with-nuxt) | FormKit core integration for Nuxt |
 | [`@sfxcode/nuxt-ui-formkit`](https://www.npmjs.com/package/@sfxcode/nuxt-ui-formkit) | Nuxt UI input types for FormKit (`nuxtUIInput`, `nuxtUISwitch`, `nuxtUIListbox`, `nuxtUISelectMenu`) |
-| [`@sfxcode/nuxt-mongocamp-server`](https://www.npmjs.com/package/@sfxcode/nuxt-mongocamp-server) | MongoCamp REST API client, auth state, and `useMongocampApi()` / `useMongocampAuth()` composables |
+| [`@mongocamp/nuxt`](https://www.npmjs.com/package/@mongocamp/nuxt) | MongoCamp REST API client, auth state, and `useMongocampApi()` / `useMongocampAuth()` composables |
 | [`@nuxtjs/i18n`](https://i18n.nuxtjs.org) | English and German texts of the module's components (default locale `en`) |
 
 ## Forms work without setup

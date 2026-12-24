@@ -3,7 +3,7 @@
 Since MongoCamp server 2.3 an app can **declare** a collection in `server/mongocamp/<name>.ts` with
 `defineMongocampCollection` and switch behaviours on, one flag each: `timestamps`, `owner`, `softDelete`, `versioned`,
 `audit`, `protectedFields`. How to declare them is described in the
-[server's declared-collections guide](https://mongocamp.github.io/nuxt-mongocamp-server/server/declared-collections).
+[server's declared-collections guide](https://mongocamp.github.io/mongocamp-nuxt/server/declared-collections).
 This page describes what the module's components do with them.
 
 The components ask the server for the declaration of a collection (`GET …/declaration`, once per collection and signed-in

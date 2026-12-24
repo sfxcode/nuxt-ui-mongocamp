@@ -1,5 +1,5 @@
 import { useRuntimeConfig } from '#app'
-import { Configuration, createMongocampApis } from '@sfxcode/nuxt-mongocamp-server/client'
+import { Configuration, createMongocampApis } from '@mongocamp/nuxt/client'
 import { permissionDeniedMiddleware } from '../utils/permissionDenied'
 
 // Client-side drop-in for the dependency's session-authenticated `useMongocampApi()`: same

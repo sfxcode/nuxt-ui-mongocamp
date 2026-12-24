@@ -1,5 +1,5 @@
 import { useMongocampClientApi, useI18n } from '#imports'
-import type { FieldInfo, PipelineStage } from '@sfxcode/nuxt-mongocamp-server'
+import type { FieldInfo, PipelineStage } from '@mongocamp/nuxt'
 import { useMongocampError } from './useMongocampError'
 import { findForbidden, STATS_OPERATORS } from '../utils/aggregationPipeline'
 import type { RequestStage } from '../utils/aggregationPipeline'

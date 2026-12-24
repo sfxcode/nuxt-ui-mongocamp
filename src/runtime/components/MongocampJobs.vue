@@ -2,7 +2,7 @@
 import { computed, h, onMounted, reactive, ref, resolveComponent, watch } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import type { Column } from '@tanstack/vue-table'
-import type { JobConfig, JobInformation } from '@sfxcode/nuxt-mongocamp-server'
+import type { JobConfig, JobInformation } from '@mongocamp/nuxt'
 import { useI18n, useMongocampError, useMongocampJobs, useToast } from '#imports'
 import { useMongocampAutoRefresh } from '../composables/useMongocampAutoRefresh'
 import { useMongocampAdminGate } from '../composables/useMongocampAdminGate'

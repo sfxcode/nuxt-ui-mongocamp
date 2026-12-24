@@ -1,5 +1,5 @@
 import { useMongocampClientApi } from '#imports'
-import type { Grant, JsonSchema, JsonValueBoolean, Role, SchemaAnalysis, SuggestedValidator, UserProfile, UserUpdateRequest } from '@sfxcode/nuxt-mongocamp-server'
+import type { Grant, JsonSchema, JsonValueBoolean, Role, SchemaAnalysis, SuggestedValidator, UserProfile, UserUpdateRequest } from '@mongocamp/nuxt'
 import { analysisSampleSize, analysisTimeoutMs } from '../utils/schemaAnalysis'
 import { ignoringNotFound } from '../utils/serverError'
 

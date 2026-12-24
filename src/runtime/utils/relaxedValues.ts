@@ -16,7 +16,7 @@ const ID_WRAPPERS = new Set(['$oid', '$numberLong', '$numberInt', '$string'])
 /**
  * A document id as text: the hex of `{ $oid }`, the value of `{ $numberLong }` / `{ $numberInt }` / `{ $string }`, a plain
  * string or number as it is. `undefined` for anything else (an object id, a binary id). Mirrors `documentId` of
- * `@sfxcode/nuxt-mongocamp-server`, without needing `bson`.
+ * `@mongocamp/nuxt`, without needing `bson`.
  */
 export function idOf(value: unknown): string | undefined {
   if (typeof value === 'string') return value

@@ -7,7 +7,7 @@ import type { ImportColumnType, ImportError } from '../utils/importRows'
 import { detectImportFormat, prepareImport } from '../utils/importPipeline'
 import type { ImportFormat } from '../utils/importPipeline'
 import { formatBytes } from '../utils/formatBytes'
-import type { ImportResponse } from '@sfxcode/nuxt-mongocamp-server'
+import type { ImportResponse } from '@mongocamp/nuxt'
 import { useMongocampUi } from '../composables/useMongocampUi'
 import { useMongocampDeclaration } from '../composables/useMongocampDeclaration'
 

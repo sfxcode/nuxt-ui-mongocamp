@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, h, resolveComponent } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
-import type { Grant } from '@sfxcode/nuxt-mongocamp-server'
+import type { Grant } from '@mongocamp/nuxt'
 import { useI18n } from '#imports'
 import { useMongocampUi } from '../composables/useMongocampUi'
 import { grantKind } from '../utils/grantMatching'

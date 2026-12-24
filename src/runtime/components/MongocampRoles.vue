@@ -2,7 +2,7 @@
 import { computed, h, reactive, ref, resolveComponent } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import type { Column } from '@tanstack/vue-table'
-import type { Grant, Role } from '@sfxcode/nuxt-mongocamp-server'
+import type { Grant, Role } from '@mongocamp/nuxt'
 import { useI18n, useMongocampError, useMongocampPaths, useMongocampProxyMode, useMongocampSelf } from '#imports'
 import useMongocampAdmin from '../composables/useMongocampAdmin'
 import { actionsColumn } from '../utils/actionsColumn'

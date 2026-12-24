@@ -1,7 +1,7 @@
 <script setup lang='ts'>
 import { computed, h, reactive, ref, resolveComponent } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
-import type { Grant } from '@sfxcode/nuxt-mongocamp-server'
+import type { Grant } from '@mongocamp/nuxt'
 import { useI18n, useMongocampError, useToast } from '#imports'
 import useMongocampAdmin from '../composables/useMongocampAdmin'
 import { useMongocampAdminGate } from '../composables/useMongocampAdminGate'

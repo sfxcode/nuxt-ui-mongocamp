@@ -1,7 +1,7 @@
 # useMongocampCollectionPaging
 
 ::: info Renamed
-Until module 2.1 this was `useMongocampCollection`. Since `@sfxcode/nuxt-mongocamp-server` 2.3 that name is the dependency's **typed collection composable** (`useMongocampCollection(name)` — `find`, `insert`, `update`, …), which is auto-imported in its place. Replace `useMongocampCollection()` (no argument) with `useMongocampCollectionPaging()`.
+Until module 2.1 this was `useMongocampCollection`. Since `@mongocamp/nuxt` 2.3 that name is the dependency's **typed collection composable** (`useMongocampCollection(name)` — `find`, `insert`, `update`, …), which is auto-imported in its place. Replace `useMongocampCollection()` (no argument) with `useMongocampCollectionPaging()`.
 :::
 
 Reactive state for paginated collection queries. Each call returns a fresh, independent set of refs — call it once per component instance that owns a query.

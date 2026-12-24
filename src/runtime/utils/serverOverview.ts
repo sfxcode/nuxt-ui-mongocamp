@@ -1,5 +1,5 @@
 // Numbers behind MongocampServerOverview: which collections weigh most, totals, the share of storage and the next jobs. Pure.
-import type { DatabaseInfo, JobInformation } from '@sfxcode/nuxt-mongocamp-server'
+import type { DatabaseInfo, JobInformation } from '@mongocamp/nuxt'
 
 export interface CollectionStat {
   name: string

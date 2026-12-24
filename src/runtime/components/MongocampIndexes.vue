@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, h, ref, resolveComponent, watch } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
-import type { IndexInfo } from '@sfxcode/nuxt-mongocamp-server'
+import type { IndexInfo } from '@mongocamp/nuxt'
 import { useI18n, useMongocampError, useToast } from '#imports'
 import { useMongocampIndex } from '../composables/useMongocampIndex'
 import { useMongocampCollectionStats } from '../composables/useMongocampCollectionStats'

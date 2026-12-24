@@ -1,7 +1,7 @@
 <script setup lang='ts'>
 import { computed, reactive, ref, resolveComponent } from 'vue'
 import { useI18n, useMongocampAccount, useMongocampError, useMongocampProxyMode, useToast } from '#imports'
-import type { UserProfile } from '@sfxcode/nuxt-mongocamp-server'
+import type { UserProfile } from '@mongocamp/nuxt'
 import { useMongocampUi } from '../composables/useMongocampUi'
 import { lastLoginTime } from '../utils/userFields'
 import { useMongocampSessions } from '../composables/useMongocampSessions'

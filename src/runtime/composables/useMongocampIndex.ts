@@ -1,6 +1,6 @@
 import { useMongocampClientApi } from '#imports'
 import { ignoringNotFound } from '../utils/serverError'
-import type { IndexCreateResponse, IndexDropResponse, IndexInfo, IndexOptionsRequest, MongoIndex } from '@sfxcode/nuxt-mongocamp-server'
+import type { IndexCreateResponse, IndexDropResponse, IndexInfo, IndexOptionsRequest, MongoIndex } from '@mongocamp/nuxt'
 
 const REQUEST_TIMEOUT_MS = 15000
 

@@ -1,6 +1,6 @@
 # Server 2.0 and later
 
-The module needs **MongoCamp server 3.2** or later (3.6 is the tested one) (`mongocamp-nitro-server`, from `@sfxcode/nuxt-mongocamp-server` ^3.2.1) and `@sfxcode/nuxt-ui-formkit` ^2.0.0. It runs
+The module needs **MongoCamp server 3.2** or later (3.6 is the tested one) (`mongocamp-nitro-server`, from `@mongocamp/nuxt` ^3.2.1) and `@sfxcode/nuxt-ui-formkit` ^2.0.0. It runs
 **embedded** in your Nuxt app (`mongocamp.server.enabled`) or as the **standalone** image of the same package. The Scala
 `mongocamp-server` and the 1.x line are no longer supported, and there is no compatibility code for them.
 
@@ -17,7 +17,7 @@ export default defineNuxtConfig({
 })
 ```
 
-The server's own migration guide (`docs/migration-2.0.md` in `@sfxcode/nuxt-mongocamp-server`) covers the database side: moving
+The server's own migration guide (`docs/migration-2.0.md` in `@mongocamp/nuxt`) covers the database side: moving
 from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 
 ## What changes for your code
@@ -96,7 +96,7 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 
 ## Updating from 3.1 to 3.2
 
-- Raise `@sfxcode/nuxt-mongocamp-server` to ^3.2.1. What 3.2 changes:
+- Raise `@mongocamp/nuxt` to ^3.2.1. What 3.2 changes:
   - inserts, replaces and imports refuse field names that start with `$` (any depth) or contain `.` (top level) with a
     `400` naming the fields (`DOCUMENTS_CHECK_FIELD_NAMES`, default on; a declaration's `checkFieldNames: false` wins).
     A dotted name is unreachable anyway — every partial update, filter and sort reads `a.b` as a path. The
@@ -111,7 +111,7 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 
 ## Updating from 3.0 to 3.1
 
-- Raise `@sfxcode/nuxt-mongocamp-server` to ^3.1.0. Nothing breaks; the module uses what 3.1 adds:
+- Raise `@mongocamp/nuxt` to ^3.1.0. Nothing breaks; the module uses what 3.1 adds:
   - the capabilities announce the auth flows — **Invite User** in [`MongocampUsers`](/components/mongocamp-users) shows
     itself when the server runs `AUTH_REGISTRATION=invite` (the `invite` prop still forces it). The logged-out pages keep
     their props: the capabilities need a login;
@@ -124,7 +124,7 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 
 ## Updating from 2.11 to 3.0
 
-- Raise `@sfxcode/nuxt-mongocamp-server` to ^3.0.0 and read the server's own migration guide (`docs/migration/to-3.0.md`
+- Raise `@mongocamp/nuxt` to ^3.0.0 and read the server's own migration guide (`docs/migration/to-3.0.md`
   of the server): its breaking changes are server defaults, each with a way back.
 - What changes in the module, and what you may have to do:
 
@@ -164,7 +164,7 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 
 ## Updating from 2.8 to 2.11
 
-- Raise `@sfxcode/nuxt-mongocamp-server` to ^2.11.0.
+- Raise `@mongocamp/nuxt` to ^2.11.0.
 - **`useMongocampBucket` is renamed to [`useMongocampFiles`](/composables/use-mongocamp-files).** The dependency now
   auto-imports its own typed bucket composable `useMongocampBucket(name)` (`list`, `info`, `upload`, `update`, `remove`, `link` of one declared
   bucket), which wins the auto-import — a call of the old `useMongocampBucket()` without a name now reaches the dependency's
@@ -190,7 +190,7 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 
 ## Updating from 2.6 to 2.8
 
-- Raise `@sfxcode/nuxt-mongocamp-server` to ^2.8.0; nothing else to change in an app that only uses this module.
+- Raise `@mongocamp/nuxt` to ^2.8.0; nothing else to change in an app that only uses this module.
 - Your **own server code** calls the dependency's client `useMongocampEventApi(event, token?)` now; the server-side
   `useMongocampApi(event)` still works but is deprecated (it clashed with the browser composable) and goes in 3.0.
 - What the module uses since 2.8:
@@ -217,19 +217,19 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 
 ## Updating from 2.5 to 2.6
 
-- Raise `@sfxcode/nuxt-mongocamp-server` to ^2.6.0 and `@sfxcode/nuxt-ui-formkit` to ^1.8.0 (the reference picker needs 1.8: earlier FUSelectMenu versions empty the search box after every key); nothing else to change.
+- Raise `@mongocamp/nuxt` to ^2.6.0 and `@sfxcode/nuxt-ui-formkit` to ^1.8.0 (the reference picker needs 1.8: earlier FUSelectMenu versions empty the search box after every key); nothing else to change.
 - The edit form relies on nuxt-ui-formkit 1.6 for irregular documents: a field that is `null` where other rows hold an
   object opens as an empty group (its fields optional) and is saved as `null` again; system and protected fields use its
   `readonly` overrides.
 - `useMongocampBucket().listFiles` (now `useMongocampFiles`) has a `lucene` option (`POST …/files/search`); the JSON `filter` option still works.
   `uploadFiles` takes `maxBytes`. New: [`useMongocampLimits`](/composables/use-mongocamp-limits).
-- Server proxy mode builds its client with `createMongocampApis` of `@sfxcode/nuxt-mongocamp-server/client`;
+- Server proxy mode builds its client with `createMongocampApis` of `@mongocamp/nuxt/client`;
   `useMongocampAdmin().regenerateUserApiKey` calls `generateNewApiKeyForUser`.
 - Configurations can be reset: `DELETE /system/configurations/{key}` (the module's Settings page stays read-only).
 
 ## Updating from 2.3 to 2.5
 
-- Nothing to change in your code; the module's baseline is 2.5 (`@sfxcode/nuxt-mongocamp-server` ^2.5.0).
+- Nothing to change in your code; the module's baseline is 2.5 (`@mongocamp/nuxt` ^2.5.0).
 - New in the UI: declared indexes and references (2.4), the 2.5 limits and the request id — see the table above.
 - **Limits** are runtime settings (`PATCH /system/configurations/{key}`, no restart). `PAGING_MAX_ROWS`,
   `EXPORT_MAX_DOCUMENTS` and `GRIDFS_UPLOAD_MAX_BYTES` are off by default. (Since 2.6 every user reads them from
@@ -241,7 +241,7 @@ from the Scala server, password hashes, and `MIGRATION_DROP_SCALA_LEFTOVERS`.
 ## Updating from 2.2 to 2.3
 
 - **`useMongocampCollection` is renamed to `useMongocampCollectionPaging`.** The dependency now auto-imports its own
-  [typed collection composable](https://mongocamp.github.io/nuxt-mongocamp-server/server/declared-collections)
+  [typed collection composable](https://mongocamp.github.io/mongocamp-nuxt/server/declared-collections)
   `useMongocampCollection(name)` (`find`, `insert`, `update`, `remove`, `restore`, `history`, …), which wins the auto-import —
   a call of the old `useMongocampCollection()` without a name now reaches the dependency's composable. Replace it with
   `useMongocampCollectionPaging()`; the returned refs are unchanged.

@@ -2,7 +2,7 @@
 import { computed, h, ref, resolveComponent, watch } from 'vue'
 import { useI18n, useMongocampClientApi, useMongocampPaths, useMongocampSchema, useToast } from '#imports'
 import type { TableColumn } from '@nuxt/ui'
-import type { CollectionStatus } from '@sfxcode/nuxt-mongocamp-server'
+import type { CollectionStatus } from '@mongocamp/nuxt'
 import type { ColumnDefinition } from '../composables/useMongocampSchema'
 import MongocampIndexes from './MongocampIndexes.vue'
 import MongocampCollectionHistory from './MongocampCollectionHistory.vue'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Grant } from '@sfxcode/nuxt-mongocamp-server'
+import type { Grant } from '@mongocamp/nuxt'
 import { defineComponent, h } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { UApp } from '#components'

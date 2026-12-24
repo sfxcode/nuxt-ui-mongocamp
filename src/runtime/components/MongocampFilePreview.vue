@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import type { FileInformation } from '@sfxcode/nuxt-mongocamp-server'
+import type { FileInformation } from '@mongocamp/nuxt'
 import { useI18n } from '#imports'
 import { useMongocampFiles } from '../composables/useMongocampFiles'
 import { useMongocampError } from '../composables/useMongocampError'

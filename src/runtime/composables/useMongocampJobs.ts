@@ -1,5 +1,5 @@
 import { useMongocampClientApi } from '#imports'
-import type { JobConfig, JobInformation } from '@sfxcode/nuxt-mongocamp-server'
+import type { JobConfig, JobInformation } from '@mongocamp/nuxt'
 import { ignoringNotFound } from '../utils/serverError'
 
 export function useMongocampJobs() {

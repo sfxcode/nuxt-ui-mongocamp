@@ -1,6 +1,6 @@
 // Server 3.0 user fields (`email`, `emailVerified`, `displayName`, `disabled`, `lastLoginAt`) — what the users table
 // shows and what an edit sends with `PATCH /admin/users/{id}`.
-import type { UserProfile, UserUpdateRequest } from '@sfxcode/nuxt-mongocamp-server'
+import type { UserProfile, UserUpdateRequest } from '@mongocamp/nuxt'
 
 export interface UserFieldsForm {
   displayName: string

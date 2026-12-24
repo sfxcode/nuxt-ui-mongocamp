@@ -1,5 +1,5 @@
 /**
- * Module option `compactSession`: what of the user profile goes into the session cookie. `@sfxcode/nuxt-mongocamp-server`
+ * Module option `compactSession`: what of the user profile goes into the session cookie. `@mongocamp/nuxt`
  * stores the whole `userProfile` of a login or token refresh — grants and the API key included — so a user with many
  * grants pushes the cookie past the browser's ~4 KB limit and the login silently fails. The module itself never reads
  * grants from the session (`useMongocampPermissions` asks the server), so the cookie only needs who the user is.
