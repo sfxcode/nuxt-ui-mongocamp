@@ -6,3 +6,5 @@ allowBuilds:
   esbuild: false
   unrs-resolver: false
   vue-demi: false
+overrides:
+  rolldown: 1.5.1
